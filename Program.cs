@@ -2,6 +2,7 @@ using LHS_WEB_API.Data;
 using LHS_WEB_API.Helper;
 using LHS_WEB_API.Interface;
 using LHS_WEB_API.InterfaceServices;
+using LHS_WEB_API.Middlewares;
 using LHS_WEB_API.Models.ViewModel;
 using LHS_WEB_API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -11,7 +12,7 @@ using Microsoft.IdentityModel.Tokens;
 using Serilog;
 using System.Text;
 using static LHS_WEB_API.Models.ViewModel.ViewModel;
-using LHS_WEB_API.Middlewares;
+
 
 
 var builder = WebApplication.CreateBuilder(args);
