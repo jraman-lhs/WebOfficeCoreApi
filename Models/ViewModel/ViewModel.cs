@@ -1,0 +1,497 @@
+﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
+using System.Net.Mail;
+using static LHS_WEB_API.Models.TableModel.TableModel;
+
+namespace LHS_WEB_API.Models.ViewModel
+{
+    public class ViewModel
+    {
+        #region lhs web office        
+        public class EmailSettings
+        {
+            public string Email { get; set; }
+            public string Password { get; set; }
+            public string Host { get; set; }
+            public string DisplayName { get; set; }
+            public int Port { get; set; }
+        }
+        public class Mailrequest
+        {
+            public string Email { get; set; }
+            public string Subject { get; set; }
+            public string Emailbody { get; set; }
+
+            public List<(string FileName, byte[] FileBytes)> Attachments { get; set; } = new();
+        }
+
+        public class CandidateRegisterDto
+        {
+            [Required]
+            public string FullName { get; set; }
+
+            [Required, EmailAddress]
+            public string Email { get; set; }
+
+            [Required]
+            public string Mobile { get; set; }
+        }
+        public class CandidateLoginDto
+        {
+            [Required, EmailAddress]
+            public string Email { get; set; }
+
+            [Required]
+            public string OTP { get; set; }
+        }
+
+
+        public class CandidateModel
+        {
+            public string Username { get; set; }
+            public string Name { get; set; }
+            public string? Email { get; set; }
+            public string? Phone { get; set; }
+            public bool? Isactive { get; set; }
+            public string? Statusname { get; set; }
+            public string Role { get; set; }
+        }
+
+        public class UserRegister
+        {
+            public string UserName { get; set; }
+            public string Name { get; set; }
+            public string Email { get; set; }
+            public string Phone { get; set; }
+            public string Password { get; set; }
+        }
+
+        public class Confirmpassword
+        {
+            public int userid { get; set; }
+            public string username { get; set; }
+            public string otptext { get; set; }
+        }
+
+        public class Resetpassword
+        {
+            public string username { get; set; }
+            public string oldpassword { get; set; }
+            public string newpassword { get; set; }
+        }
+
+        public class Updatepassword
+        {
+            public string username { get; set; }
+            public string password { get; set; }
+            public string otptext { get; set; }
+        }
+
+        public class Updatestatus
+        {
+            public string username { get; set; }
+            public bool status { get; set; }
+        }
+
+        public class UpdateRole
+        {
+            public string username { get; set; }
+            public string role { get; set; }
+        }
+
+        public class APIResponse
+        {
+            public int ResponseCode { get; set; }
+            public string Result { get; set; }
+            public string Message { get; set; }
+        }
+        public class ApiResult
+        {
+            public bool IsSuccessful { get; set; }
+            public string Message { get; set; }
+        }
+
+        public class ApiResult<T>
+        {
+            public T Data { get; set; }
+            public bool IsSuccessful { get; set; }
+            public string Message { get; set; }
+        }
+
+        public class UserCred
+        {
+            public string username { get; set; }
+            public string password { get; set; }
+        }
+        public class TokenResponse
+        {
+            public string Token { get; set; }
+            public string RefreshToken { get; set; }
+            public string UserRole { get; set; }
+        }
+
+        public class JwtSettings
+        {
+            public string securitykey { get; set; }
+        }
+
+        public class Appmenu
+        {
+            public string code { get; set; }
+            public string Name { get; set; }
+        }
+
+        public class Menupermission
+        {
+            public string code { get; set; }
+            public string Name { get; set; }
+            public bool Haveview { get; set; }
+            public bool Haveadd { get; set; }
+            public bool Haveedit { get; set; }
+            public bool Havedelete { get; set; }
+        }
+
+        public class EmployeeViewModel
+        {
+            public int Id { get; set; }
+            [Display(Name = "Salary Type*")]
+            public int? SalMasterId { get; set; }
+            [Display(Name = "Salary Type*")]
+            public string SalMasterName { get; set; }
+            [Display(Name = "Salary Type*")]
+            public string SalMasterType { get; set; }
+            [Display(Name = "Emp Code")]
+            public string EmpCode { get; set; }
+            [Required, Display(Name = "Name*")]
+            public string EmpName { get; set; }
+            [Display(Name = "Gender*")]
+            public string Gender { get; set; }
+            [Display(Name = "DOB*")]
+            [DisplayFormat(DataFormatString = "{0:dd/MM/yyyy}", ApplyFormatInEditMode = true)]
+            public DateTime? DOB { get; set; }
+            [Display(Name = "Mobile No")]
+            public string Mobile_No { get; set; }
+            public string Email { get; set; }
+            [Display(Name = "DOJ*")]
+            [DisplayFormat(DataFormatString = "{0:dd/MM/yyyy}", ApplyFormatInEditMode = true)]
+            public DateTime? DOJ { get; set; }
+            [Display(Name = "Qualification")]
+            public string Qualification { get; set; }
+            [Display(Name = "Designation")]
+            public string Designation { get; set; }
+            [Display(Name = "Pan No")]
+            public string PAN { get; set; }
+            [Display(Name = "Aadhaar No")]
+            public string AadhaarNo { get; set; }
+            [Display(Name = "PF Applicable*")]
+            public bool PFInd { get; set; }
+            [Display(Name = "PF No")]
+            public string PFNo { get; set; }
+            [Display(Name = "UAN")]
+            public string UAN { get; set; }
+            [Display(Name = "ESI No")]
+            public string ESINo { get; set; }
+            [Display(Name = "ESI Applicable*")]
+            public bool ESIInd { get; set; }
+            [Display(Name = "Leave Applicable*")]
+            public bool LeaveInd { get; set; }
+            [Display(Name = "Bonus Applicable*")]
+            public bool BonusInd { get; set; }
+            [Display(Name = "Gross Salary")]
+            public decimal? GrossSalary { get; set; }
+            [Display(Name = "Client*")]
+            public string ClientId { get; set; }
+            [Display(Name = "Client*")]
+            public string ClientName { get; set; }
+            [Display(Name = "Company*")]
+            public string CompanyId { get; set; }
+            public int? DepartmentId { get; set; }
+            [Display(Name = "Department")]
+            public string DepartmentName { get; set; }
+            [Display(Name = "Fathers Name*")]
+            public string FathersName { get; set; }
+            [Display(Name = "Company % Type*")]
+            public string Com_perc_type { get; set; }
+            [Display(Name = "Company %*")]
+            public decimal Com_perc { get; set; }
+            [Display(Name = "Head")]
+            public string Head { get; set; }
+            [Display(Name = "Blood Group")]
+            public string BloodGroup { get; set; }
+            public bool IsActive { get; set; }
+            public string EmployeeType { get; set; }
+            public EmployeeBank EmployeeBank { get; set; }
+            public List<EmpDocWizardViewModel> EmpDocWizardViewModel { get; set; }
+        }
+
+        public class EmpDocWizardViewModel
+        {
+            public int Id { get; set; }
+            public int EMPID { get; set; }
+            public int DOCID { get; set; }
+            public string DocName { get; set; }
+            public string DocDesc { get; set; }
+            public Boolean Uploaded { get; set; }
+            public Boolean Validate { get; set; }
+            public DateTime? ValidityTill { get; set; }
+            public Boolean IsActive { get; set; }
+            public string Remarks { get; set; }
+            public DateTime UpdatedOn { get; set; }
+            public string UpdatedBy { get; set; }
+        }
+
+
+        public class ExistingEmployeeDTO
+        {
+            public int Id { get; set; }
+            public string EmpCode { get; set; }
+            public string EmpName { get; set; }
+            public string Email { get; set; }
+
+        }
+
+            public class EmployeeDTO
+        {
+            public int? Id { get; set; }
+            public int? SalMasterId { get; set; }
+            public string EmpCode { get; set; }
+            public string EmpName { get; set; }
+            public string? Gender { get; set; }
+            public string? DOB { get; set; }
+            public string? Mobile_No { get; set; }
+            public string Email { get; set; }
+            public string? DOJ { get; set; }
+            public string? Qualification { get; set; }
+            public string? Designation { get; set; }
+            public string? PANNo { get; set; }
+            public string? AadhaarNo { get; set; }
+            public bool? PFInd { get; set; }
+            public string? PFNo { get; set; }
+            public string? UAN { get; set; }
+            public bool? ESIInd { get; set; }
+            public string? ESINo { get; set; }
+            public bool? LeaveInd { get; set; } = false;
+            public bool? BonusInd { get; set; } = false;
+            public decimal? GrossSalary { get; set; }
+            public string? ClientId { get; set; }
+            public string? CompanyId { get; set; }
+            public int? DeptId { get; set; }
+            public string? Dept { get; set; }
+            public string? FathersName { get; set; }
+            public string? Com_perc_type { get; set; }
+            public decimal? Com_perc { get; set; }
+            public string? Head { get; set; }
+            public string? BloodGroup { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+            public string? EmployeeType { get; set; }
+            public string? EmployeeBanksJson { get; set; }
+            public List<EmployeeBankDTO>? EmployeeBanks { get; set; }
+            public string? PermanentAddress { get; set; }
+            public string? LocalAddress { get; set; }
+            // File attachments from Form
+            public IFormFile? Image { get; set; }
+            public IFormFile? Resume { get; set; }
+            public IFormFile? Aadhaar { get; set; }
+            public IFormFile? Pan { get; set; }
+            public IFormFile? HigherQualificationDoc { get; set; }
+            public List<IFormFile>? OtherDocs { get; set; }
+
+
+
+            public string? ImagePath { get; set; }
+            public string? ResumePath { get; set; }
+            public string? AadhaarPath { get; set; }
+            public string? PanPath { get; set; }
+            public string? HigherQualificationDocPath { get; set; }
+            public List<string>? OtherDocPaths { get; set; }
+        }
+        public class EmployeeBankDTO
+        {
+            public string? AccountNumber { get; set; }
+            public string? BankName { get; set; }
+            public string? IFSC { get; set; }
+            public string? Branch { get; set; }
+            public bool? IsPrimary { get; set; }
+            public bool? IsActive { get; set; }
+        }
+
+        public class EmployeeUpdateDTO
+        {
+            public int? Id { get; set; }
+            public int? SalMasterId { get; set; }
+            public string EmpCode { get; set; }
+            public string EmpName { get; set; }
+            public string? Gender { get; set; }
+            public string? DOB { get; set; }
+            public string? Mobile_No { get; set; }
+            public string Email { get; set; }
+            public string? DOJ { get; set; }
+            public string? Qualification { get; set; }
+            public string? Designation { get; set; }
+            public string? PANNo { get; set; }
+            public string? AadhaarNo { get; set; }
+            public bool? PFInd { get; set; }
+            public string? PFNo { get; set; }
+            public string? UAN { get; set; }
+            public bool? ESIInd { get; set; }
+            public string? ESINo { get; set; }
+            public bool? LeaveInd { get; set; } = false;
+            public bool? BonusInd { get; set; } = false;
+            public decimal? GrossSalary { get; set; }
+            public string? ClientId { get; set; }
+            public string? CompanyId { get; set; }
+            public int? DeptId { get; set; }
+            public string? Dept { get; set; }
+            public string? FathersName { get; set; }
+            public string? Com_perc_type { get; set; }
+            public decimal? Com_perc { get; set; }
+            public string? Head { get; set; }
+            public string? BloodGroup { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+            public string? EmployeeType { get; set; }
+            public string? EmployeeBanksJson { get; set; }
+            public List<EmployeeBankDTO>? EmployeeBanks { get; set; }
+            public string? PermanentAddress { get; set; }
+            public string? LocalAddress { get; set; }    
+        }
+        public class EmployeeAttendanceDailyModel
+        {
+            public int Id { get; set; }
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+            public string Month { get; set; }
+            public int Year { get; set; }
+            public DateTime AttendanceDate { get; set; }
+            public string InTime { get; set; }
+            public string OutTime { get; set; }
+            public string Remarks { get; set; }
+            public string AttendanceStatus { get; set; }
+            public string AttendanceRemarks { get; set; }
+            public string CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; }
+            public string UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public Boolean IsActive { get; set; }
+        }
+
+        public class AttendanceDailyModel
+        {
+            public string AttendanceDate { get; set; }
+            public string? InTime { get; set; }
+            public string? OutTime { get; set; }
+            public string AttendanceRemarks { get; set; }
+            public string Status { get; set; }
+        }
+
+        public class EmployeeQueryParameters
+        {
+            public int Page { get; set; } = 0;
+            public int PageSize { get; set; } = 10;
+
+            public string? SortField { get; set; }
+            public string? SortDirection { get; set; } = "asc";
+
+            public Dictionary<string, string>? Filters { get; set; } = new();
+        }
+        public class EmpUploadAttchmentDTO
+        {            
+            public int EmpId { get; set; }        
+            public string EmpCode { get; set; }
+            public string UserName { get; set; }
+            public IFormFile? Image { get; set; }
+            public IFormFile? Resume { get; set; }
+            public IFormFile? Aadhaar { get; set; }
+            public IFormFile? Pan { get; set; }
+            public IFormFile? HigherQualificationDoc { get; set; }
+            public List<IFormFile>? OtherDocs { get; set; }
+
+        }
+
+        public class JobApplicationDto
+        {
+            public string FullName { get; set; }
+            public string Phone { get; set; }
+            public string Email { get; set; }
+            public string Address { get; set; }
+            public string Position { get; set; }
+            public string CoverLetter { get; set; }
+
+            public IFormFile CvFile { get; set; }
+        }
+
+        #endregion
+
+        #region Auth
+        // ViewModels/AccountDtos.cs
+        public class ForgotUsernameDto { public string Email { get; set; } }
+        public class ForgotPasswordDto { public string Email { get; set; } }
+        //public class ResetPasswordDto { public string Email, Token, NewPassword, ConfirmPassword; }
+        public class ResetPasswordDto
+        {
+            public string Username { get; set; }
+            public string OldPassword { get; set; }
+            public string NewPassword { get; set; }
+            public string Otp { get; set; }
+        }
+
+        public class OtpRequestDto { public string Email { get; set; } }
+        public class OtpVerifyDto
+        {
+            public string Email { get; set; }
+            public string OtpCode { get; set; }
+        }
+        public class RegisterVM
+        {
+            public string FirstName { get; set; }
+            public string LastName { get; set; }
+            public string Email { get; set; }
+            public string Password { get; set; }
+        }
+
+        public class UpdateUserVM
+        {
+            public string FirstName { get; set; }
+            public string LastName { get; set; }
+            public string Email { get; set; }
+        }
+
+        public class RoleAssignVM
+        {
+            public string UserId { get; set; }
+            public List<string> Roles { get; set; }
+        }
+
+        public class ApiResponse<T>
+        {
+            public bool Success { get; set; }
+            public string Message { get; set; }
+            public T? Data { get; set; }
+            public object? Errors { get; set; }
+
+            public ApiResponse(bool success, string message = "", T? data = default, object? errors = null)
+            {
+                Success = success;
+                Message = message;
+                Data = data;
+                Errors = errors;
+            }
+        }
+
+        public class EmailRequest
+        {
+            public string Name { get; set; }
+            public string Email { get; set; }
+            public string Subject { get; set; }
+            public string Message { get; set; }
+        }
+        #endregion
+    }
+}

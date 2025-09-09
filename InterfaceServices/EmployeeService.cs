@@ -1,0 +1,1191 @@
+﻿using System;
+using System.Linq.Expressions;
+using System.Reflection;
+using System.Text;
+using LHS_WEB_API.Data;
+using LHS_WEB_API.Helper.EmailTemplates;
+using LHS_WEB_API.Interface;
+using LHS_WEB_API.Models.ViewModel;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.WebUtilities;
+using Microsoft.EntityFrameworkCore;
+using static System.Net.Mime.MediaTypeNames;
+using static LHS_WEB_API.Models.TableModel.TableModel;
+using static LHS_WEB_API.Models.ViewModel.ViewModel;
+
+namespace LHS_WEB_API.InterfaceServices
+{
+    public class EmployeeService : IEmployeeService
+    {
+        private readonly ApplicationDbContext _context;
+        private readonly ILogger<EmployeeService> _logger;
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly RoleManager<IdentityRole> _roleManager;
+        private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly IWebHostEnvironment _env;
+        private readonly ICurrentUserService _appUserService;
+        private readonly IEmailService _emailService;
+        private readonly IConfiguration _configuration;
+        public EmployeeService(ApplicationDbContext context,
+                                   ILogger<EmployeeService> logger,
+                                   UserManager<ApplicationUser> userManager,
+                                   RoleManager<IdentityRole> roleManager,
+                                   IHttpContextAccessor httpContextAccessor,
+                                   IWebHostEnvironment env,
+                                   ICurrentUserService appUserService,
+                                   IEmailService emailService,
+                                   IConfiguration configuration)
+        {
+            _context = context;
+            _logger = logger;
+            _userManager = userManager;
+            _roleManager = roleManager;
+            _httpContextAccessor = httpContextAccessor;
+            _env = env;
+            _appUserService = appUserService;
+            _emailService = emailService;
+            _configuration = configuration;
+        }
+
+        private const double OfficeLatitude = 22.8084883; // Kadma office latitude
+        private const double OfficeLongitude = 86.1599529; // Kadma office longitude
+        private const double MaxDistanceKm = 0.1; // Max allowed distance in km (e.g., 0.1km)
+
+        public async Task<(IEnumerable<Employee> Items, int TotalCount)> GetFilteredAsync(EmployeeQueryParameters query)
+        {
+            var data = _context.Employees.AsQueryable();
+
+            // Filtering logic
+            if (query.Filters != null && query.Filters.Any())
+            {
+                var parameter = Expression.Parameter(typeof(Employee), "e");
+                Expression? predicate = null;
+
+                foreach (var filter in query.Filters)
+                {
+                    var propertyName = filter.Key;
+                    var filterValue = filter.Value;
+
+                    if (string.IsNullOrWhiteSpace(filterValue))
+                        continue;
+
+                    var propertyInfo = typeof(Employee).GetProperty(
+                        propertyName,
+                        BindingFlags.IgnoreCase | BindingFlags.Public | BindingFlags.Instance);
+
+                    if (propertyInfo == null)
+                        continue;
+
+                    var propertyType = propertyInfo.PropertyType;
+                    var propertyAccess = Expression.Property(parameter, propertyInfo);
+                    Expression? filterExpression = null;
+
+                    if (propertyType == typeof(string))
+                    {
+                        var efFunctions = Expression.Property(null, typeof(EF).GetProperty(nameof(EF.Functions))!);
+                        var likeMethod = typeof(DbFunctionsExtensions).GetMethod(
+                            nameof(DbFunctionsExtensions.Like),
+                            new[] { typeof(DbFunctions), typeof(string), typeof(string) })!;
+
+                        var pattern = Expression.Constant($"%{filterValue}%");
+
+                        filterExpression = Expression.Call(
+                            likeMethod,
+                            efFunctions,
+                            propertyAccess,
+                            pattern);
+                    }
+                    else if (propertyType == typeof(int) || propertyType == typeof(int?))
+                    {
+                        if (int.TryParse(filterValue, out var intValue))
+                        {
+                            var constant = Expression.Constant(intValue, propertyType);
+                            filterExpression = Expression.Equal(propertyAccess, constant);
+                        }
+                    }
+                    else if (propertyType == typeof(DateTime) || propertyType == typeof(DateTime?))
+                    {
+                        if (DateTime.TryParse(filterValue, out var dateValue))
+                        {
+                            var constant = Expression.Constant(dateValue, propertyType);
+                            filterExpression = Expression.Equal(propertyAccess, constant);
+                        }
+                    }
+                    else if (propertyType == typeof(bool) || propertyType == typeof(bool?))
+                    {
+                        if (bool.TryParse(filterValue, out var boolValue))
+                        {
+                            var constant = Expression.Constant(boolValue, propertyType);
+                            filterExpression = Expression.Equal(propertyAccess, constant);
+                        }
+                    }
+
+                    if (filterExpression != null)
+                    {
+                        predicate = predicate == null
+                            ? filterExpression
+                            : Expression.AndAlso(predicate, filterExpression);
+                    }
+                }
+
+                if (predicate != null)
+                {
+                    var lambda = Expression.Lambda<Func<Employee, bool>>(predicate, parameter);
+                    data = data.Where(lambda);
+                }
+            }
+
+            // Sorting logic
+            if (!string.IsNullOrWhiteSpace(query.SortField))
+            {
+                var propertyInfo = typeof(Employee).GetProperty(
+                    query.SortField,
+                    BindingFlags.IgnoreCase | BindingFlags.Public | BindingFlags.Instance);
+
+                if (propertyInfo != null)
+                {
+                    var propertyType = propertyInfo.PropertyType;
+
+                    var parameter = Expression.Parameter(typeof(Employee), "e");
+                    var propertyAccess = Expression.Property(parameter, propertyInfo);
+                    var lambda = Expression.Lambda(propertyAccess, parameter);
+
+                    string methodName = query.SortDirection?.ToLower() == "desc"
+                        ? nameof(Queryable.OrderByDescending)
+                        : nameof(Queryable.OrderBy);
+
+                    var method = typeof(Queryable).GetMethods()
+                        .Where(m => m.Name == methodName && m.GetParameters().Length == 2)
+                        .Single()
+                        .MakeGenericMethod(typeof(Employee), propertyType);
+
+                    data = (IQueryable<Employee>)method.Invoke(null, new object[] { data, lambda })!;
+                }
+            }
+
+            // Count and Pagination
+            var totalCount = await data.CountAsync();
+
+            var items = await data
+                .Skip(query.Page * query.PageSize)
+                .Take(query.PageSize)
+                .ToListAsync();
+
+            return (items, totalCount);
+        }
+
+        public class BadRequestException : Exception
+        {
+            public BadRequestException(string message) : base(message) { }
+        }
+
+        public async Task<Employee> GetByIdAsync(int id)
+        {
+            return await _context.Employees.FindAsync(id);
+        }
+        public static EmployeeDTO ToDto(Employee employee)
+        {
+            var employeeBanksDto = employee.EmployeeBanks?
+                .Where(b => b.IsActive == true)
+                .Select(b => new EmployeeBankDTO
+                {
+                    AccountNumber = b.ACNo,
+                    BankName = b.Bank,
+                    Branch = b.Branch,
+                    IFSC = b.IFSC,
+                    IsPrimary = false, // Add your logic here
+                    IsActive = b.IsActive ?? true
+                }).ToList();
+
+            return new EmployeeDTO
+            {
+                Id = employee.Id,
+                SalMasterId = employee.SalMasterId,
+                EmpCode = employee.EmpCode,
+                EmpName = employee.EmpName,
+                Gender = employee.Gender,
+                DOB = employee.DOB.ToString(),
+                Mobile_No = employee.Mobile_No,
+                Email = employee.Email,
+                DOJ = employee.DOJ.ToString(),
+                Qualification = employee.Qualification,
+                Designation = employee.Designation,
+                PANNo = employee.PAN,
+                AadhaarNo = employee.AadhaarNo,
+                PFInd = employee.PFInd ?? false,
+                PFNo = employee.PFNo,
+                UAN = employee.UAN,
+                ESIInd = employee.ESIInd ?? false,
+                ESINo = employee.ESINo,
+                LeaveInd = employee.LeaveInd ?? false,
+                BonusInd = employee.BonusInd ?? false,
+                GrossSalary = employee.GrossSalary,
+                ClientId = employee.ClientId,
+                CompanyId = employee.CompanyId,
+                DeptId = employee.DeptId,
+                Dept = employee.Dept,
+                FathersName = employee.FathersName,
+                Com_perc_type = employee.Com_perc_type,
+                Com_perc = employee.Com_perc ?? 0,
+                Head = employee.Head,
+                BloodGroup = employee.BloodGroup,
+                CreatedBy = employee.CreatedBy,
+                CreatedDate = employee.CreatedDate,
+                UpdatedBy = employee.UpdatedBy,
+                UpdatedDate = employee.UpdatedDate,
+                IsActive = employee.IsActive,
+                EmployeeType = employee.EmployeeType,
+                PermanentAddress = employee.PermanentAddress,
+                LocalAddress = employee.LocalAddress,
+
+                EmployeeBanks = employeeBanksDto,
+               
+
+                // Serialize only DTO to avoid cycles:
+                //EmployeeBanksJson = employeeBanksDto != null
+                //    ? System.Text.Json.JsonSerializer.Serialize(employeeBanksDto)
+                //    : null
+            };
+        }
+
+        public async Task<EmployeeDTO> GetEmployeeByUserName(string userName)
+        {
+            var user = await _userManager.FindByNameAsync(userName);
+            if (user == null || string.IsNullOrWhiteSpace(user.EmpCode))
+                throw new BadRequestException("User or associated employee or Employee Code not found");
+            var id = await _context.Employees.Where(e => e.EmpCode == user.EmpCode).Select(e => e.Id).FirstOrDefaultAsync();
+            if (id == 0)
+                throw new BadRequestException("Employee not found for the given user");
+
+            var employee = await _context.Employees
+                .Include(e => e.EmployeeBanks).Where(w => w.IsActive == true)
+                .Include(e => e.EmployeeDocuments).Where(w => w.IsActive == true)
+                .FirstOrDefaultAsync(e => e.EmpCode == user.EmpCode);
+
+            var dto = ToDto(employee);
+            dto.ImagePath = employee.ImagePath;
+            dto.ResumePath = employee.ResumePath;
+            dto.AadhaarPath = employee.AadhaarPath;
+            dto.PanPath = employee.PanPath;
+            dto.HigherQualificationDocPath = employee.HigherQualificationDocPath;
+            dto.OtherDocPaths = employee.EmployeeDocuments.Select(d => d.FilePath).ToList();
+            if (employee == null)
+                throw new BadRequestException("Employee not found for the given user");
+
+            return dto;
+        }
+
+        public async Task<Employee> AddWithAttachmentsAsync(
+                                                Employee employee,
+                                                IFormFile? image,
+                                                IFormFile? resume,
+                                                IFormFile? aadhaar,
+                                                IFormFile? pan,
+                                                IFormFile? higherQualificationDoc,
+                                                List<IFormFile>? otherDocs)
+        {
+            try
+            {
+                var user = await _appUserService.GetUserAsync();
+                var existingUser = await _userManager.FindByEmailAsync(employee.Email);
+                if (existingUser != null)
+                    throw new Exception($"An existing account is using {employee.Email}, please try another.");
+
+                var newEmployeeCode = await GenerateNextEmployeeCodeAsync();
+                employee.EmpCode = newEmployeeCode;
+                employee.IsActive = true;
+                employee.CreatedBy = user.Id;
+                employee.CreatedDate = DateTime.Now;
+
+                _context.Employees.Add(employee);
+                await _context.SaveChangesAsync(); // Save to get Employee Id
+
+                // Create ASP.NET Identity user
+                var userToAdd = new ApplicationUser
+                {
+                    FirstName = employee.EmpName,
+                    LastName = "",
+                    UserName = employee.Email,
+                    Email = employee.Email,
+                    EmailConfirmed = false,
+                    IsActive = true,
+                    EmpCode = newEmployeeCode,
+                    CreatedAt = DateTime.Now,
+                    CreatedBy = user.Id
+                };
+
+                var dummyPassword = GenerateDummyPassword(16);
+                var identityResult = await _userManager.CreateAsync(userToAdd, dummyPassword);
+
+                if (!identityResult.Succeeded)
+                {
+                    var errorMessages = string.Join(", ", identityResult.Errors.Select(e => e.Description));
+                    throw new Exception($"Failed to create identity user: {errorMessages}");
+                }
+
+                if (!await _roleManager.RoleExistsAsync("Employee"))
+                {
+                    await _roleManager.CreateAsync(new IdentityRole("Employee"));
+                }
+
+                await _userManager.AddToRoleAsync(userToAdd, "Employee");
+
+                var token = await _userManager.GenerateEmailConfirmationTokenAsync(userToAdd);
+                var tokenBytes = Encoding.UTF8.GetBytes(token);
+                var encodedToken = WebEncoders.Base64UrlEncode(tokenBytes);
+
+                //var confirmationLink = $"{_httpContextAccessor.HttpContext?.Request.Scheme}://" +
+                //                       $"{_httpContextAccessor.HttpContext?.Request.Host}" +
+                //                       $"/api/Account/ConfirmEmail?email={userToAdd.Email}&token={encodedToken}";
+
+
+                var request = _httpContextAccessor.HttpContext?.Request;
+
+                if (request == null)
+                    throw new InvalidOperationException("Unable to determine request context.");
+
+                string basePath = _configuration["AppSettings:BasePath"];
+                // Build base URL from current request
+                string baseUrl = $"{request.Scheme}://{request.Host}{basePath}";
+
+                // Build URLs
+                string confirmationLink = $"{baseUrl}/api/Account/ConfirmEmail?email={userToAdd.Email}&token={encodedToken}";
+                string siteUrl = baseUrl;
+                string logoUrl = $"{baseUrl}/assets/logo.png";
+                string bannerUrl = $"{baseUrl}/assets/welcome-banner.jpeg";
+
+                // Generate email body
+                var emailBody = EmailTemplateBuilder.BuildEmployeeAccountCreationEmail(
+                    userToAdd.FirstName + userToAdd.LastName,
+                    userToAdd.UserName,
+                    dummyPassword,
+                    confirmationLink,
+                    siteUrl,
+                    logoUrl,
+                    bannerUrl
+                );
+
+                var mailRequest = new Mailrequest
+                {
+                    Email = userToAdd.Email,
+                    Subject = "Confirm your employee account",
+                    Emailbody = emailBody
+                };
+
+                await _emailService.SendEmail(mailRequest);
+
+                // Save attachments newmodel.EmpCode?.Trim()
+
+                // ⬇️ File saving modified to use EmpCode as folder and naming convention
+                var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+                var empCodeFolder = Path.Combine(webRoot, "employee-attachments", employee.EmpCode?.Trim());
+
+                if (!Directory.Exists(empCodeFolder))
+                {
+                    Directory.CreateDirectory(empCodeFolder);
+                    _logger.LogInformation("Created folder path: {Path}", empCodeFolder);
+                }
+
+                async Task<string?> SaveFileAsync(IFormFile? file, string prefix)
+                {
+                    if (file == null || file.Length == 0) return null;
+
+                    var sanitizedFileName = Path.GetFileName(file.FileName).Replace(" ", "_");
+                    var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+                    var fileName = $"{employee.EmpCode.Replace(" ", "")?.Trim()}_{prefix}_{timestamp}_{sanitizedFileName}";
+                    var filePath = Path.Combine(empCodeFolder, fileName);
+
+                    using var stream = new FileStream(filePath, FileMode.Create);
+                    await file.CopyToAsync(stream);
+
+                    // Return relative path for saving in DB
+                    return $"employee-attachments/{employee.EmpCode?.Trim()}/{fileName}".Replace("\\", "/");
+                }
+
+                employee.ImagePath = await SaveFileAsync(image, "image");
+                employee.ResumePath = await SaveFileAsync(resume, "resume");
+                employee.AadhaarPath = await SaveFileAsync(aadhaar, "aadhaar");
+                employee.PanPath = await SaveFileAsync(pan, "pan");
+                employee.HigherQualificationDocPath = await SaveFileAsync(higherQualificationDoc, "higherQualificationDoc");
+
+                if (otherDocs != null && otherDocs.Any())
+                {
+                    employee.EmployeeDocuments = new List<EmployeeDocument>();
+
+                    foreach (var doc in otherDocs)
+                    {
+                        try
+                        {
+                            var path = await SaveFileAsync(doc, "doc");
+                            if (path != null)
+                            {
+                                employee.EmployeeDocuments.Add(new EmployeeDocument
+                                {
+                                    FileName = Path.GetFileName(path),
+                                    FilePath = path,
+                                    EmployeeId = employee.Id,
+                                    EmpCode = employee.EmpCode,
+                                    IsActive = true,
+                                    CreatedBy = user.Id,
+                                    CreatedDate = DateTime.Now
+                                });
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "Skipping file {FileName} due to error", doc.FileName);
+                        }
+                    }
+                }
+
+                await _context.SaveChangesAsync();
+                return employee;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to add employee with attachments");
+                throw; // Let the controller handle the exception and convert it to HTTP error
+            }
+        }
+
+
+        //for updateing/uploading attchement by employee after profile creation by admin.
+        public async Task<ApiResult<string>> UploadAttachemnt(EmpUploadAttchmentDTO model)
+        {
+            ApiResult<string> result = new ApiResult<string> { Data = null, IsSuccessful = false };
+            if (model == null)
+            {
+                result.Message = "No data found to save .Plese try again.";
+                return (result);
+            }
+            if (model != null)
+            {
+                var employee = await _context.Employees.Where(w => w.EmpCode == model.EmpCode && w.IsActive == true).FirstOrDefaultAsync();
+                if (employee == null)
+                {
+                    result.Message = $"Employee code '{model.EmpCode}' was not found or the employee is inactive. Please contact the administrator.";
+                    return (result);
+                }
+                var user = await _appUserService.GetUserAsync();
+                // ⬇️ File saving modified to use EmpCode as folder and naming convention
+                var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+                var empCodeFolder = Path.Combine(webRoot, "employee-attachments", model.EmpCode?.Trim());
+
+                if (!Directory.Exists(empCodeFolder))
+                {
+                    Directory.CreateDirectory(empCodeFolder);
+                    _logger.LogInformation("Created folder path: {Path}", empCodeFolder);
+                }
+
+                async Task<string?> SaveFileAsync(IFormFile? file, string prefix)
+                {
+                    try
+                    {
+                        if (file == null || file.Length == 0) return null;
+
+                        var sanitizedFileName = Path.GetFileName(file.FileName).Replace(" ", "_");
+                        var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+                        var fileName = $"{model.EmpCode.Replace(" ", "")?.Trim()}_{prefix}_{timestamp}_{sanitizedFileName}";
+                        var filePath = Path.Combine(empCodeFolder, fileName);
+
+                        using var stream = new FileStream(filePath, FileMode.Create);
+                        await file.CopyToAsync(stream);
+
+                        return $"employee-attachments/{employee.EmpCode?.Trim()}/{fileName}".Replace("\\", "/");
+                    }
+                    catch (Exception e)
+                    {
+                        _logger.LogInformation("SaveFileAsync", e);
+                    }
+                    return null;
+
+                }
+
+                if (model.Image != null)
+                {
+                    employee.ImagePath = await SaveFileAsync(model.Image, "image");
+                }
+                if (model.Resume != null)
+                {
+                    employee.ResumePath = await SaveFileAsync(model.Resume, "resume");
+                }
+                if (model.Aadhaar != null)
+                {
+                    employee.AadhaarPath = await SaveFileAsync(model.Aadhaar, "aadhaar");
+                }
+                if (model.Pan != null)
+                {
+                    employee.PanPath = await SaveFileAsync(model.Pan, "pan");
+                }
+                if (model.HigherQualificationDoc != null)
+                {
+                    employee.HigherQualificationDocPath = await SaveFileAsync(model.HigherQualificationDoc, "higherQualificationDoc");
+                }
+                            
+                if (model.OtherDocs != null && model.OtherDocs.Any())
+                {
+                    employee.EmployeeDocuments = new List<EmployeeDocument>();
+
+                    foreach (var doc in model.OtherDocs)
+                    {
+                        try
+                        {
+                            var path = await SaveFileAsync(doc, "doc");
+                            if (path != null)
+                            {
+                                employee.EmployeeDocuments.Add(new EmployeeDocument
+                                {
+                                    FileName = Path.GetFileName(path),
+                                    FilePath = path,
+                                    EmployeeId = employee.Id,
+                                    EmpCode = employee.EmpCode,
+                                    IsActive = true,
+                                    CreatedBy = user.Id,
+                                    CreatedDate = DateTime.Now
+                                });
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "Skipping file {FileName} due to error", doc.FileName);
+                        }
+                    }
+                }
+            }
+
+            var res = await _context.SaveChangesAsync();
+            if (res > 0)
+            {
+                result.Message = $"Documents uploaded succesfully for emp:{model.EmpCode}.";
+                result.IsSuccessful = true;
+                result.Data = null;
+            }
+            else { result.Message = $"Unable to save documents uploaded for emp:{model.EmpCode}. Please try again."; }
+            return result;
+
+        }
+
+
+        public async Task<Employee> AddExistingEmployee(Employee employee)
+        {
+            try
+            {
+                var user = await _appUserService.GetUserAsync();
+                var existingUser = await _userManager.FindByEmailAsync(employee.Email);
+                if (existingUser != null)
+                    throw new Exception($"An existing account is already registerd with Email Id {employee.Email}, please update Email Id and try again.");
+
+                var EmpDetails = await _context.Employees
+                                    .Where(e => e.EmpCode == employee.EmpCode && e.Email == employee.Email)
+                                    .FirstOrDefaultAsync();
+                if (EmpDetails == null)
+                    throw new Exception($"An existing account with Emp Code {EmpDetails.EmpCode} not found, please try another.");
+
+                if (EmpDetails.IsActive == false)
+                    throw new Exception($"Employee with Name:{EmpDetails.EmpName} and Emp Code:{EmpDetails.EmpCode} is inactive,Please activate the Employee and try again.");
+
+                // Create ASP.NET Identity user
+                var userToAdd = new ApplicationUser
+                {
+                    FirstName = employee.EmpName,
+                    LastName = "",
+                    UserName = employee.Email,
+                    Email = employee.Email,
+                    EmailConfirmed = false,
+                    IsActive = true,
+                    EmpCode = EmpDetails.EmpCode,
+                    CreatedAt = DateTime.Now,
+                    CreatedBy = user.Id
+                };
+
+                var dummyPassword = GenerateDummyPassword(16);
+                var identityResult = await _userManager.CreateAsync(userToAdd, dummyPassword);
+
+                if (!identityResult.Succeeded)
+                {
+                    var errorMessages = string.Join(", ", identityResult.Errors.Select(e => e.Description));
+                    throw new Exception($"Failed to create identity user: {errorMessages}");
+                }
+
+                if (!await _roleManager.RoleExistsAsync("Employee"))
+                {
+                    await _roleManager.CreateAsync(new IdentityRole("Employee"));
+                }
+
+                await _userManager.AddToRoleAsync(userToAdd, "Employee");
+
+                var token = await _userManager.GenerateEmailConfirmationTokenAsync(userToAdd);
+                var tokenBytes = Encoding.UTF8.GetBytes(token);
+                var encodedToken = WebEncoders.Base64UrlEncode(tokenBytes);
+
+                //var confirmationLink = $"{_httpContextAccessor.HttpContext?.Request.Scheme}://" +
+                //                       $"{_httpContextAccessor.HttpContext?.Request.Host}" +
+                //                       $"/api/Account/ConfirmEmail?email={userToAdd.Email}&token={encodedToken}";
+
+
+                var request = _httpContextAccessor.HttpContext?.Request;
+
+                if (request == null)
+                    throw new InvalidOperationException("Unable to determine request context.");
+                string basePath = _configuration["AppSettings:BasePath"];
+                // Build base URL from current request
+                string baseUrl = $"{request.Scheme}://{request.Host}{basePath}";
+
+                // Build URLs
+                string confirmationLink = $"{baseUrl}/api/Account/ConfirmEmail?email={userToAdd.Email}&token={encodedToken}";
+                string siteUrl = baseUrl;
+                string logoUrl = $"{baseUrl}/assets/logo.png";
+                string bannerUrl = $"{baseUrl}/assets/welcome-banner.jpeg";
+
+                // Generate email body
+                var emailBody = EmailTemplateBuilder.BuildEmployeeAccountCreationEmail(
+                    userToAdd.FirstName + userToAdd.LastName,
+                    userToAdd.UserName,
+                    dummyPassword,
+                    confirmationLink,
+                    siteUrl,
+                    logoUrl,
+                    bannerUrl
+                );
+
+                var mailRequest = new Mailrequest
+                {
+                    Email = userToAdd.Email,
+                    Subject = "Confirm your employee account",
+                    Emailbody = emailBody
+                };
+
+                await _emailService.SendEmail(mailRequest);
+                await _context.SaveChangesAsync();
+                return employee;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to add employee.Please try again !!");
+                throw;
+            }
+        }
+
+
+        private static readonly SemaphoreSlim _codeLock = new SemaphoreSlim(1, 1); // To prevent race condition
+
+        public string GenerateDummyPassword(int length = 16)
+        {
+            if (length < 4)
+                throw new ArgumentException("Password length must be at least 4 to include all required character types.");
+
+            const string upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            const string lower = "abcdefghijklmnopqrstuvwxyz";
+            const string digits = "0123456789";
+            const string special = "!@#$%^&*()?_-";
+            const string allChars = upper + lower + digits + special;
+
+            var random = new Random();
+            var chars = new List<char>
+                {
+                    upper[random.Next(upper.Length)],      // Ensure at least one uppercase
+                    lower[random.Next(lower.Length)],      // Ensure at least one lowercase
+                    digits[random.Next(digits.Length)],    // Ensure at least one digit
+                    special[random.Next(special.Length)]   // Ensure at least one special character
+                };
+
+            // Fill the rest of the characters
+            for (int i = chars.Count; i < length; i++)
+            {
+                chars.Add(allChars[random.Next(allChars.Length)]);
+            }
+
+            // Shuffle the characters to make the position random
+            return new string(chars.OrderBy(_ => random.Next()).ToArray());
+        }
+
+
+        public async Task<string> GenerateNextEmployeeCodeAsync()
+        {
+            const string prefix = "LHS";
+            //const int padLength = 8; 
+
+            await _codeLock.WaitAsync(); // Prevent concurrent access
+            try
+            {
+                // Get last code (order by code DESC to get the latest)
+                var lastCode = await _context.Employees
+                    .OrderByDescending(e => e.EmpCode)
+                    .Select(e => e.EmpCode)
+                    .FirstOrDefaultAsync();
+
+                int nextNumber = 1;
+
+                if (!string.IsNullOrWhiteSpace(lastCode) && lastCode.StartsWith(prefix))
+                {
+                    var numberPart = lastCode.Substring(prefix.Length); // safely get numeric part
+                    if (int.TryParse(numberPart, out int lastNumber))
+                    {
+                        nextNumber = lastNumber + 1;
+                    }
+                }
+
+                // Format new code with padded number
+                string newCode = prefix + nextNumber;
+
+                return newCode;
+            }
+            finally
+            {
+                _codeLock.Release(); // Release lock
+            }
+        }
+
+        private void MapEmployeeUpdateFields(Employee existing, Employee updated)
+        {
+            if (updated.SalMasterId.HasValue)
+                existing.SalMasterId = updated.SalMasterId;
+
+            if (!string.IsNullOrWhiteSpace(updated.EmpCode))
+                existing.EmpCode = updated.EmpCode;
+
+            if (!string.IsNullOrWhiteSpace(updated.EmpName))
+                existing.EmpName = updated.EmpName;
+
+            if (!string.IsNullOrWhiteSpace(updated.Gender))
+                existing.Gender = updated.Gender;
+
+            if (updated.DOB.HasValue)
+                existing.DOB = updated.DOB;
+
+            if (!string.IsNullOrWhiteSpace(updated.Mobile_No))
+                existing.Mobile_No = updated.Mobile_No;
+
+            if (!string.IsNullOrWhiteSpace(updated.Email))
+                existing.Email = updated.Email;
+
+            if (updated.DOJ.HasValue)
+                existing.DOJ = updated.DOJ;
+
+            if (!string.IsNullOrWhiteSpace(updated.Qualification))
+                existing.Qualification = updated.Qualification;
+
+            if (!string.IsNullOrWhiteSpace(updated.Designation))
+                existing.Designation = updated.Designation;
+
+            if (!string.IsNullOrWhiteSpace(updated.PAN))
+                existing.PAN = updated.PAN;
+
+            if (!string.IsNullOrWhiteSpace(updated.AadhaarNo))
+                existing.AadhaarNo = updated.AadhaarNo;
+
+            if (updated.PFInd.HasValue)
+                existing.PFInd = updated.PFInd;
+
+            if (!string.IsNullOrWhiteSpace(updated.PFNo))
+                existing.PFNo = updated.PFNo;
+
+            if (!string.IsNullOrWhiteSpace(updated.UAN))
+                existing.UAN = updated.UAN;
+
+            if (updated.ESIInd.HasValue)
+                existing.ESIInd = updated.ESIInd;
+
+            if (!string.IsNullOrWhiteSpace(updated.ESINo))
+                existing.ESINo = updated.ESINo;
+
+            if (updated.LeaveInd.HasValue)
+                existing.LeaveInd = updated.LeaveInd;
+
+            if (updated.BonusInd.HasValue)
+                existing.BonusInd = updated.BonusInd;
+
+            if (updated.GrossSalary.HasValue)
+                existing.GrossSalary = updated.GrossSalary;
+
+            if (!string.IsNullOrWhiteSpace(updated.ClientId))
+                existing.ClientId = updated.ClientId;
+
+            if (!string.IsNullOrWhiteSpace(updated.CompanyId))
+                existing.CompanyId = updated.CompanyId;
+
+            if (updated.DeptId.HasValue)
+                existing.DeptId = updated.DeptId;
+
+            if (!string.IsNullOrWhiteSpace(updated.Dept))
+                existing.Dept = updated.Dept;
+
+            if (!string.IsNullOrWhiteSpace(updated.FathersName))
+                existing.FathersName = updated.FathersName;
+
+            if (!string.IsNullOrWhiteSpace(updated.Com_perc_type))
+                existing.Com_perc_type = updated.Com_perc_type;
+
+            if (updated.Com_perc.HasValue)
+                existing.Com_perc = updated.Com_perc;
+
+            if (!string.IsNullOrWhiteSpace(updated.Head))
+                existing.Head = updated.Head;
+
+            if (!string.IsNullOrWhiteSpace(updated.BloodGroup))
+                existing.BloodGroup = updated.BloodGroup;
+
+
+            if (!string.IsNullOrWhiteSpace(updated.PermanentAddress))
+                existing.PermanentAddress = updated.PermanentAddress;
+
+            if (!string.IsNullOrWhiteSpace(updated.LocalAddress))
+                existing.LocalAddress = updated.LocalAddress;
+        }
+
+        public async Task<Employee> UpdateAsync(Employee updatedEmployee)
+        {
+            var existing = await _context.Employees
+                .Include(e => e.EmployeeBanks)
+                .FirstOrDefaultAsync(e => e.Id == updatedEmployee.Id);
+
+            if (existing == null)
+                throw new Exception("Employee not found");
+
+            existing.UpdatedBy = _appUserService.UserId;
+            existing.UpdatedDate = DateTime.Now;
+
+            // 🔁 Only updates allowed fields
+            MapEmployeeUpdateFields(existing, updatedEmployee);
+
+            // Update scalar properties
+            // _context.Entry(existing).CurrentValues.SetValues(updatedEmployee);
+
+            // Optional: Update EmployeeBanks (carefully!)
+            if (updatedEmployee.EmployeeBanks != null)
+            {
+                // Remove banks not in the updated list
+                foreach (var existingBank in existing.EmployeeBanks.ToList())
+                {
+                    if (!updatedEmployee.EmployeeBanks.Any(b => b.Id == existingBank.Id))
+                        _context.EmployeeBanks.Remove(existingBank);
+                }
+
+                // Add or update banks
+                foreach (var updatedBank in updatedEmployee.EmployeeBanks)
+                {
+                    var existingBank = existing.EmployeeBanks
+                        .FirstOrDefault(b => b.Id == updatedBank.Id);
+
+                    if (existingBank != null)
+                    {
+                        existingBank.UpdatedBy = _appUserService.UserId;
+                        existingBank.UpdatedDate = DateTime.Now;
+
+                        // Update existing bank
+                        _context.Entry(existingBank).CurrentValues.SetValues(updatedBank);
+                    }
+                    else
+                    {
+                        var bank = new EmployeeBank()
+                        {
+                            EmpId = existing.Id,
+                            EmpCode = existing.EmpCode,
+                            Bank = updatedBank.Bank,
+                            Branch = updatedBank.Branch,
+                            ACNo = updatedBank.ACNo,
+                            IFSC = updatedBank.IFSC,
+                            IsActive = true,
+                            CreatedBy = _appUserService.UserId,
+                            CreatedDate = DateTime.Now
+                        };
+                        // Add new bank
+                        existing.EmployeeBanks.Add(bank);
+                    }
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            return existing;
+        }
+
+
+        public async Task<bool> DeleteAsync(int id)
+        {
+            var emp = await _context.Employees.FindAsync(id);
+            if (emp == null) return false;
+
+            emp.IsActive = false;
+            emp.UpdatedDate = DateTime.Now;
+            emp.UpdatedBy = _appUserService.UserId;
+            _context.Employees.Update(emp);
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+        public async Task<bool> DeactivateAsync(int id)
+        {
+            var emp = await _context.Employees.FindAsync(id);
+            if (emp == null) return false;
+
+            emp.IsActive = false;
+            emp.UpdatedDate = DateTime.Now;
+            emp.UpdatedBy = _appUserService.UserId;
+            _context.Employees.Update(emp);
+            await _context.SaveChangesAsync();
+            return true;
+        }
+
+
+
+        public async Task<IEnumerable<object>> GetAttendanceDataAsync()
+        {
+            var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
+            var empCode = code.EmpCode;
+            if (string.IsNullOrWhiteSpace(empCode))
+                return Enumerable.Empty<object>();
+            var firstDayOfMonth = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+            var currentDate = DateTime.Now;
+            var lastDayOfMonth = firstDayOfMonth.AddMonths(1).AddDays(-1);
+            var validEndDate = currentDate < lastDayOfMonth ? currentDate : lastDayOfMonth;
+
+            var data = await _context.EmployeeAttendanceDaily
+                     .Where(a => a.IsActive && a.EmpCode == empCode && a.AttendanceDate >= firstDayOfMonth && a.AttendanceDate <= validEndDate)
+                     .Select(a => new
+                     {
+                         a.AttendanceDate,
+                         InTime = a.InTime ?? string.Empty,              // handle nulls
+                         OutTime = a.OutTime ?? string.Empty,            // handle nulls
+                         AttendanceRemarks = a.AttendanceRemarks ?? string.Empty, // handle nulls
+                         Status = a.AttendanceStatus ?? string.Empty
+                     })
+                     .ToListAsync();
+
+            return data;
+        }
+
+        public async Task<ApiResult> SubmitDailyAttendanceAsync(List<AttendanceDailyModel> attendanceModels, double userLat, double userLon)
+        {
+            var result = new ApiResult();
+            var currentTime = DateTime.Now;
+            var thresholdTime = DateTime.Today.AddHours(18);
+
+            var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
+            var empCode = code.EmpCode;
+            if (string.IsNullOrWhiteSpace(empCode))
+                return (ApiResult)Enumerable.Empty<object>();
+
+            var empId = await _context.Employees.Where(e => e.EmpCode == empCode).Select(e => e.Id).FirstOrDefaultAsync();
+
+            foreach (var model in attendanceModels)
+            {
+                if (!DateTime.TryParse(model.AttendanceDate, out var parsedDate))
+                {
+                    return new ApiResult { IsSuccessful = false, Message = "Invalid attendance date format." };
+                }
+
+                // Now you can compare parsedDate with your DB DateTime
+                var attendance = await _context.EmployeeAttendanceDaily
+                    .FirstOrDefaultAsync(a => a.EmpCode == empCode && a.AttendanceDate.Date == parsedDate.Date);
+
+                if (attendance == null)
+                {
+                    if (currentTime < thresholdTime)
+                    {
+                        if ((model.InTime) == "00:00")
+                            return new ApiResult { IsSuccessful = false, Message = "Invalid InTime !!" };
+
+                        attendance = new EmployeeAttendanceDaily
+                        {
+                            EmpId = empId,
+                            EmpCode = empCode,
+                            AttendanceDate = parsedDate.Date,
+                            InTime = model.InTime == "" ? null : model.InTime,
+                            OutTime = model.OutTime == "" ? null : model.OutTime,
+                            AttendanceRemarks = model.AttendanceRemarks,
+                            AttendanceStatus = model.Status,
+                            //CreatedBy = userId,
+                            CreatedBy = _appUserService.UserId,
+                            CreatedDate = DateTime.Now,
+                            IsActive = true
+                        };
+                        _context.EmployeeAttendanceDaily.Add(attendance);
+                    }
+                    else
+                    {
+                        attendance = new EmployeeAttendanceDaily
+                        {
+                            EmpId = empId,
+                            EmpCode = empCode,
+                            AttendanceDate = parsedDate.Date,
+                            OutTime = model.OutTime == "" ? null : model.OutTime,
+                            AttendanceRemarks = model.AttendanceRemarks,
+                            AttendanceStatus = model.Status,
+                            //CreatedBy = userId,
+                            CreatedBy = _appUserService.UserId,
+                            CreatedDate = DateTime.Now,
+                            IsActive = true
+                        };
+                        _context.EmployeeAttendanceDaily.Add(attendance);
+                    }
+                }
+                else
+                {
+                    if (model.InTime != null && currentTime < thresholdTime)
+                    {
+                        attendance.InTime = model.InTime == "" ? null : model.InTime;
+                        attendance.AttendanceRemarks = model.AttendanceRemarks;
+                        //attendance.UpdatedBy = userId;
+                        attendance.UpdatedBy = _appUserService.UserId;
+                        attendance.UpdatedDate = DateTime.Now;
+                    }
+                    else if (model.OutTime != null && currentTime >= thresholdTime)
+                    {
+                        attendance.OutTime = model.OutTime == "" ? null : model.OutTime;
+                        attendance.AttendanceRemarks = model.AttendanceRemarks;
+                        //attendance.UpdatedBy = userId;
+                        attendance.UpdatedBy = _appUserService.UserId;
+                        attendance.UpdatedDate = DateTime.Now;
+                    }
+                    else
+                    {
+                        return new ApiResult { IsSuccessful = false, Message = "Can't save Out Time before 6:00 PM !!" };
+                    }
+                }
+            }
+
+            var saveResult = await _context.SaveChangesAsync();
+            result.IsSuccessful = saveResult > 0;
+            result.Message = result.IsSuccessful ? "Attendance Saved Successfully!" : "Failed to save attendance.";
+
+            return result;
+        }
+
+
+        public async Task<ApiResult> UpdateSubmittedAttendanceAsync(List<AttendanceDailyModel> attendanceModels)
+        {
+            var result = new ApiResult();
+            try
+            {
+                var currentTime = DateTime.Now;
+                var thresholdTime = DateTime.Today.AddHours(18);
+
+                var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
+                var empCode = code.EmpCode;
+                if (string.IsNullOrWhiteSpace(empCode))
+                    return (ApiResult)Enumerable.Empty<object>();
+                var empId = await _context.Employees
+                    .Where(e => e.EmpCode == empCode)
+                    .Select(e => e.Id)
+                    .FirstOrDefaultAsync();
+
+                foreach (var model in attendanceModels)
+                {
+                    if (!DateTime.TryParse(model.AttendanceDate, out var parsedDate))
+                    {
+                        return new ApiResult { IsSuccessful = false, Message = "Invalid attendance date format." };
+                    }
+
+                    // Now you can compare parsedDate with your DB DateTime
+                    var attendance = await _context.EmployeeAttendanceDaily
+                        .FirstOrDefaultAsync(a => a.EmpCode == empCode && a.AttendanceDate.Date == parsedDate.Date);
+
+                    if (attendance == null)
+                    {
+                        if (currentTime < thresholdTime)
+                        {
+                            attendance = new EmployeeAttendanceDaily
+                            {
+                                EmpId = empId,
+                                EmpCode = empCode,
+                                AttendanceDate = parsedDate.Date,
+                                InTime = model.InTime == "" ? null : model.InTime,
+                                OutTime = model.OutTime == "" ? null : model.OutTime,
+                                AttendanceRemarks = model.AttendanceRemarks,
+                                AttendanceStatus = model.Status,
+                                CreatedBy = _appUserService.UserId,
+                                CreatedDate = DateTime.Now,
+                                IsActive = true
+                            };
+
+                            await _context.EmployeeAttendanceDaily.AddAsync(attendance);
+                        }
+                        else
+                        {
+                            attendance = new EmployeeAttendanceDaily
+                            {
+                                EmpId = empId,
+                                EmpCode = empCode,
+                                AttendanceDate = parsedDate.Date,
+                                InTime = model.InTime == "" ? null : model.InTime,
+                                OutTime = model.OutTime == "" ? null : model.OutTime,
+                                AttendanceRemarks = model.AttendanceRemarks,
+                                AttendanceStatus = model.Status,
+                                CreatedBy = _appUserService.UserId,
+                                CreatedDate = DateTime.Now,
+                                IsActive = true
+                            };
+
+                            await _context.EmployeeAttendanceDaily.AddAsync(attendance);
+                        }
+                    }
+                    else
+                    {
+                        if (model.InTime != null && currentTime < thresholdTime)
+                        {
+                            attendance.InTime = model.InTime == "" ? null : model.InTime;
+                            attendance.AttendanceRemarks = model.AttendanceRemarks;
+                            attendance.UpdatedBy = _appUserService.UserId;
+                            attendance.UpdatedDate = DateTime.Now;
+                        }
+                        else if (model.OutTime != null && currentTime >= thresholdTime)
+                        {
+                            attendance.OutTime = model.OutTime == "" ? null : model.OutTime;
+                            attendance.AttendanceRemarks = model.AttendanceRemarks;
+                            attendance.UpdatedBy = _appUserService.UserId;
+                            attendance.UpdatedDate = DateTime.Now;
+                        }
+                        else
+                        {
+                            result.IsSuccessful = false;
+                            result.Message = "Can't save Out Time before 6:00 pm !!";
+                            return result;
+                        }
+                    }
+                }
+
+                var saveResult = await _context.SaveChangesAsync();
+                result.IsSuccessful = saveResult > 0;
+                result.Message = result.IsSuccessful ? "Attendance Saved Successfully!" : "Failed to save attendance. Please try again.";
+                return result;
+            }
+            catch (Exception ex)
+            {
+                result.IsSuccessful = false;
+                result.Message = "Error: " + ex.Message;
+                return result;
+            }
+        }
+
+
+        // Method to check if the user's location is within the allowed range (5km)
+        private bool IsUserWithinRange(double userLat, double userLon)
+        {
+            double distance = GetDistanceFromLatLonInKm(userLat, userLon, OfficeLatitude, OfficeLongitude);
+            return distance <= MaxDistanceKm;
+        }
+
+        // Haversine formula to calculate the distance in kilometers between two lat/lon points
+        private double GetDistanceFromLatLonInKm(double lat1, double lon1, double lat2, double lon2)
+        {
+            double R = 6371; // Radius of Earth in km
+            double dLat = Deg2Rad(lat2 - lat1);
+            double dLon = Deg2Rad(lon2 - lon1);
+            double a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                       Math.Cos(Deg2Rad(lat1)) * Math.Cos(Deg2Rad(lat2)) *
+                       Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+            double c = 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+            double d = R * c; // Distance in km
+            return d;
+        }
+
+        // Converts degrees to radians
+        private double Deg2Rad(double deg)
+        {
+            return deg * (Math.PI / 180);
+        }
+
+
+
+    }
+}
