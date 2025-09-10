@@ -176,7 +176,7 @@ namespace LHS_WEB_API.Controllers
         {
             var user = await _userManager.FindByNameAsync(model.UserName);
             if (user == null || !user.EmailConfirmed)
-                return Unauthorized("Please confirm your email before login.");
+                return Unauthorized("Invalid username or Please confirm your email before login.");
 
             var result = await _signInManager.CheckPasswordSignInAsync(user, model.Password, false);
             if (!result.Succeeded)
@@ -247,20 +247,36 @@ namespace LHS_WEB_API.Controllers
             var user = await _userManager.FindByEmailAsync(dto.Email);
             if (user == null || !user.EmailConfirmed) return BadRequest("Invalid user/email.");
 
-            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-            var encoded = HttpUtility.UrlEncode(token);
+            //var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            //var encoded = HttpUtility.UrlEncode(token);
 
-            string basePath = _configuration["AppSettings:BasePath"];
-            var link = $"{Request.Scheme}://{Request.Host}{basePath}/api/Account/ResetPassword?email={dto.Email}&token={encoded}";
+            //string basePath = _configuration["AppSettings:BasePath"];
+            //var link = $"{Request.Scheme}://{Request.Host}{basePath}/api/Account/ResetPassword?email={dto.Email}&token={encoded}";
 
-            await _emailService.SendEmail(new Mailrequest
+            //await _emailService.SendEmail(new Mailrequest
+            //{
+            //    Email = dto.Email,
+            //    Subject = "Reset Password",
+            //    Emailbody = $"<p>Reset by clicking <a href='{link}'>here</a>.</p>"
+            //});
+
+
+            // Generate 6-digit OTP
+            string otp = new Random().Next(100000, 999999).ToString();
+
+            // Store OTP in memory with 10-minute expiration
+            _memoryCache.Set($"OTP_{user.UserName}", otp, TimeSpan.FromMinutes(10));
+
+            var emailBody =  ApplicationTemplateBuilder.BuildOtpEmailTemplate(user.FirstName, otp);
+            var mailRequest = new Mailrequest
             {
-                Email = dto.Email,
-                Subject = "Reset Password",
-                Emailbody = $"<p>Reset by clicking <a href='{link}'>here</a>.</p>"
-            });
+                Email = user.Email,
+                Subject = "Your OTP for Password Reset - LHS ",
+                Emailbody = emailBody
+            };      
+            await _emailService.SendEmail(mailRequest);
 
-            return Ok("Password reset link sent.");
+            return Ok(new { result = "pass", message = "Password reset link sent." });
         }
 
         //[HttpPost("ResetPassword")]
@@ -290,13 +306,21 @@ namespace LHS_WEB_API.Controllers
             // Store OTP in memory with 10-minute expiration
             _memoryCache.Set($"OTP_{user.UserName}", otp, TimeSpan.FromMinutes(10));
 
-            // Send OTP using your Mailrequest email service
+            var emailBody = ApplicationTemplateBuilder.BuildOtpEmailTemplate(user.FirstName, otp);
             var mailRequest = new Mailrequest
             {
                 Email = user.Email,
-                Subject = "Reset Password OTP",
-                Emailbody = $"<p>Your OTP code is: <strong>{otp}</strong></p><p>This OTP is valid for 10 minutes.</p>"
+                Subject = "Your OTP for Password Reset - LHS ",
+                Emailbody = emailBody
             };
+
+            // Send OTP using your Mailrequest email service
+            //var mailRequest = new Mailrequest
+            //{
+            //    Email = user.Email,
+            //    Subject = "Reset Password OTP",
+            //    Emailbody = $"<p>Your OTP code is: <strong>{otp}</strong></p><p>This OTP is valid for 10 minutes.</p>"
+            //};
             await _emailService.SendEmail(mailRequest);
             return Ok(new { message = "OTP sent to registered email." });
         }
@@ -325,6 +349,38 @@ namespace LHS_WEB_API.Controllers
             }
 
             var result = await _userManager.ChangePasswordAsync(user, model.OldPassword, model.NewPassword);
+            if (!result.Succeeded)
+            {
+                return BadRequest(new { result = "fail", message = string.Join(", ", result.Errors.Select(e => e.Description)) });
+            }
+
+            // Remove OTP from cache
+            _memoryCache.Remove($"OTP_{user.UserName}");
+
+            return Ok(new { result = "pass", message = "Password successfully changed" });
+        }
+
+
+        [HttpPost("UpdateForgotPassword")]
+        public async Task<IActionResult> UpdateForgotPassword([FromBody] UpdatePasswordDto model)
+        {
+            var user = await _userManager.FindByNameAsync(model.Username);
+            if (user == null)
+                return BadRequest(new { result = "fail", message = "Invalid username" });
+
+            //if (model.NewPassword != model.ConfirmPassword)
+            //    return BadRequest("Passwords don't match.");
+
+            // Validate OTP
+            if (!_memoryCache.TryGetValue($"OTP_{user.UserName}", out string? storedOtp) || storedOtp != model.Otp)
+            {
+                return BadRequest(new { result = "fail", message = "Invalid or expired OTP" });
+            }
+        
+            var token = await _userManager.GeneratePasswordResetTokenAsync(user);
+            //var encoded = HttpUtility.UrlEncode(token);
+
+            var result = await _userManager.ResetPasswordAsync(user, token, model.NewPassword);
             if (!result.Succeeded)
             {
                 return BadRequest(new { result = "fail", message = string.Join(", ", result.Errors.Select(e => e.Description)) });

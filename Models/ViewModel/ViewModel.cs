@@ -442,6 +442,14 @@ namespace LHS_WEB_API.Models.ViewModel
             public string Otp { get; set; }
         }
 
+
+        public class UpdatePasswordDto
+        {
+            public string Username { get; set; }          
+            public string NewPassword { get; set; }
+            public string Otp { get; set; }
+        }
+
         public class OtpRequestDto { public string Email { get; set; } }
         public class OtpVerifyDto
         {

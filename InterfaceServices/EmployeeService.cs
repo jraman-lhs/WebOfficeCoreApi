@@ -1009,6 +1009,7 @@ namespace LHS_WEB_API.InterfaceServices
                             EmpCode = empCode,
                             AttendanceDate = parsedDate.Date,
                             OutTime = model.OutTime == "" ? null : model.OutTime,
+                            InTime = model.InTime == "" ? null : model.OutTime,
                             AttendanceRemarks = model.AttendanceRemarks,
                             AttendanceStatus = model.Status,
                             //CreatedBy = userId,

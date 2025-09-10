@@ -84,5 +84,31 @@
             </body>
             </html>";
         }
+
+
+        public static string BuildOtpEmailTemplate(string fullName, string otpCode)
+        {
+              //< img src = '{logoUrl}' alt = 'Company Logo' style = 'height: 60px; margin-bottom: 20px;' />
+            return $@"
+            <html>
+            <body style='font-family: Arial, sans-serif; background-color: #f0f4f8; margin: 0; padding: 0;'>
+                <table width='100%' style='max-width: 600px; background-color: #ffffff; padding: 30px; border-radius: 12px; margin: 20px auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1);'>
+                    <tr>
+                        <td style='text-align: center;'>                  
+                            <h2 style='color: #007bff;'>Password Reset OTP</h2>
+                            <p style='font-size: 16px;'>Hi <strong>{fullName}</strong>,</p>
+                            <p>You requested to reset your password. Please use the OTP below to complete the process:</p>
+                            <p style='font-size: 24px; font-weight: bold; color: #28a745; margin: 20px 0;'>{otpCode}</p>
+                            <p>This OTP is valid for <strong>10 minutes</strong>.</p>
+                            <p>If you did not request this, please ignore this email or contact support.</p>
+                            <p style='margin-top: 30px;'>Regards,<br />The LHS Team</p>
+                        </td>
+                    </tr>
+                </table>
+                {Footer}
+            </body>
+            </html>";
+        }
+
     }
 }
