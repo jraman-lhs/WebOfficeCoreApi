@@ -296,6 +296,8 @@ namespace LHS_WEB_API.InterfaceServices
                 employee.IsActive = true;
                 employee.CreatedBy = user.Id;
                 employee.CreatedDate = DateTime.Now;
+                employee.IsProfileApproved = false;
+                employee.IsProfileApproved = false;
 
                 _context.Employees.Add(employee);
                 await _context.SaveChangesAsync(); // Save to get Employee Id
@@ -583,6 +585,9 @@ namespace LHS_WEB_API.InterfaceServices
 
                 if (EmpDetails.IsActive == false)
                     throw new Exception($"Employee with Name:{EmpDetails.EmpName} and Emp Code:{EmpDetails.EmpCode} is inactive,Please activate the Employee and try again.");
+
+                EmpDetails.IsProfileApproved = false;
+                EmpDetails.IsProfileApproved = false;
 
                 // Create ASP.NET Identity user
                 var userToAdd = new ApplicationUser
@@ -966,7 +971,17 @@ namespace LHS_WEB_API.InterfaceServices
                 return (ApiResult)Enumerable.Empty<object>();
 
             var empId = await _context.Employees.Where(e => e.EmpCode == empCode).Select(e => e.Id).FirstOrDefaultAsync();
-
+            if (empId != 0)
+            {
+                var IsProfileApproved = await _context.Employees.Where(e => e.EmpCode == empCode).Select(e => e.IsProfileApproved).FirstOrDefaultAsync();
+                if (IsProfileApproved == false)
+                {
+                    result.IsSuccessful = false;
+                    result.Message = "Your profile is not approved.Please contact to administrator.";
+                    return result;
+                }            
+            }
+           
             foreach (var model in attendanceModels)
             {
                 if (!DateTime.TryParse(model.AttendanceDate, out var parsedDate))
@@ -1069,7 +1084,16 @@ namespace LHS_WEB_API.InterfaceServices
                     .Where(e => e.EmpCode == empCode)
                     .Select(e => e.Id)
                     .FirstOrDefaultAsync();
-
+                if (empId != 0)
+                {
+                    var IsProfileApproved = await _context.Employees.Where(e => e.EmpCode == empCode).Select(e => e.IsProfileApproved).FirstOrDefaultAsync();
+                    if (IsProfileApproved == false)
+                    {
+                        result.IsSuccessful = false;
+                        result.Message = "Your profile is not approved.Please contact to administrator.";
+                        return result;
+                    }
+                }
                 foreach (var model in attendanceModels)
                 {
                     if (!DateTime.TryParse(model.AttendanceDate, out var parsedDate))
