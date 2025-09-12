@@ -176,6 +176,7 @@ namespace LHS_WEB_API.Models.TableModel
             public DateTime CreatedDate { get; set; }
             public string InTime { get; set; }
             public string OutTime { get; set; }
+            public string Shift { get; set; }            
             public string Remarks { get; set; }
             public string UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }

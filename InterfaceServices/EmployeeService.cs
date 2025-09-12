@@ -952,7 +952,8 @@ namespace LHS_WEB_API.InterfaceServices
                          InTime = a.InTime ?? string.Empty,              // handle nulls
                          OutTime = a.OutTime ?? string.Empty,            // handle nulls
                          AttendanceRemarks = a.AttendanceRemarks ?? string.Empty, // handle nulls
-                         Status = a.AttendanceStatus ?? string.Empty
+                         Status = a.AttendanceStatus ?? string.Empty,
+                         Shift = a.Shift ?? string.Empty,   
                      })
                      .ToListAsync();
 
@@ -1007,6 +1008,7 @@ namespace LHS_WEB_API.InterfaceServices
                             AttendanceDate = parsedDate.Date,
                             InTime = model.InTime == "" ? null : model.InTime,
                             OutTime = model.OutTime == "" ? null : model.OutTime,
+                            Shift = model.Shift == "" ? null : model.Shift,
                             AttendanceRemarks = model.AttendanceRemarks,
                             AttendanceStatus = model.Status,
                             //CreatedBy = userId,
@@ -1024,7 +1026,8 @@ namespace LHS_WEB_API.InterfaceServices
                             EmpCode = empCode,
                             AttendanceDate = parsedDate.Date,
                             OutTime = model.OutTime == "" ? null : model.OutTime,
-                            InTime = model.InTime == "" ? null : model.OutTime,
+                            InTime = model.InTime == "" ? null : model.InTime,
+                            Shift = model.Shift == "" ? null : model.Shift,
                             AttendanceRemarks = model.AttendanceRemarks,
                             AttendanceStatus = model.Status,
                             //CreatedBy = userId,
@@ -1040,6 +1043,7 @@ namespace LHS_WEB_API.InterfaceServices
                     if (model.InTime != null && currentTime < thresholdTime)
                     {
                         attendance.InTime = model.InTime == "" ? null : model.InTime;
+                        attendance.Shift = model.Shift == "" ? null : model.Shift;
                         attendance.AttendanceRemarks = model.AttendanceRemarks;
                         //attendance.UpdatedBy = userId;
                         attendance.UpdatedBy = _appUserService.UserId;
@@ -1116,6 +1120,7 @@ namespace LHS_WEB_API.InterfaceServices
                                 AttendanceDate = parsedDate.Date,
                                 InTime = model.InTime == "" ? null : model.InTime,
                                 OutTime = model.OutTime == "" ? null : model.OutTime,
+                                Shift = model.Shift == "" ? null : model.Shift,
                                 AttendanceRemarks = model.AttendanceRemarks,
                                 AttendanceStatus = model.Status,
                                 CreatedBy = _appUserService.UserId,
@@ -1134,6 +1139,7 @@ namespace LHS_WEB_API.InterfaceServices
                                 AttendanceDate = parsedDate.Date,
                                 InTime = model.InTime == "" ? null : model.InTime,
                                 OutTime = model.OutTime == "" ? null : model.OutTime,
+                                Shift = model.Shift == "" ? null : model.Shift,
                                 AttendanceRemarks = model.AttendanceRemarks,
                                 AttendanceStatus = model.Status,
                                 CreatedBy = _appUserService.UserId,
@@ -1149,6 +1155,7 @@ namespace LHS_WEB_API.InterfaceServices
                         if (model.InTime != null && currentTime < thresholdTime)
                         {
                             attendance.InTime = model.InTime == "" ? null : model.InTime;
+                            attendance.Shift = model.Shift == "" ? null : model.Shift;
                             attendance.AttendanceRemarks = model.AttendanceRemarks;
                             attendance.UpdatedBy = _appUserService.UserId;
                             attendance.UpdatedDate = DateTime.Now;

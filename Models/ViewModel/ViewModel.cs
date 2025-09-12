@@ -389,6 +389,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public string? OutTime { get; set; }
             public string AttendanceRemarks { get; set; }
             public string Status { get; set; }
+            public string Shift { get; set; }            
         }
 
         public class EmployeeQueryParameters
