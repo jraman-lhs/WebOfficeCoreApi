@@ -182,7 +182,64 @@ namespace LHS_WEB_API.Models.TableModel
             public DateTime? UpdatedDate { get; set; }
             public Boolean IsActive { get; set; }
         }
+
+
+
+
+        [Table("OrderMaster")]
+        public class OrderMaster
+        {
+            [Key]
+            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+
+            public int Id { get; set; }
+            public string OrderNo { get; set; }
+            public string ClientName { get; set; }
+            public string CompanyName { get; set; }
+            public string CompanyGSTIN { get; set; }
+            public DateTime OrderStartDate { get; set; }
+            public DateTime OrderEndDate { get; set; }
+            public string OrderType { get; set; }
+            public decimal OrderValue { get; set; }
+            public decimal OrderPrice { get; set; } = 0;
+            public decimal OrderTax { get; set; } = 0;
+            public decimal OrderTotal { get; set; } = 0;
+            public decimal OrderDiscount { get; set; }        
+            public string PaymentTerms { get; set; }        
+            public string BillingAddress { get; set; }          
+            public string CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; }
+            public string Remarks { get; set; }
+            public string UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+            public bool IsOrderClosed { get; set; }
+        }
+
+
+
+        [Table("OrderDeptMapping")]
+        public class OrderDeptMapping
+        {
+            [Key]
+            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+            public int Id { get; set; }
+            public int OrderId { get; set; }           
+        }
+
+
+        [Table("OrderEmpMapping")]
+        public class OrderEmpMapping
+        {
+            [Key]
+            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+            public int Id { get; set; }
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+        }
+
         #endregion
+
 
         #region Auth 
         [Table("EmailOtp")]
