@@ -409,8 +409,8 @@ namespace LHS_WEB_API.Controllers
 
                 await _emailService.SendEmail(new Mailrequest
                 {
-                    Email = "jraman@lhsindia.com",
-                    Subject = request.Subject,
+                    Email = "support@lhsindia.com",
+                    Subject = "LHS-Web-Portal || "+ request.Subject, 
                     Emailbody = $@"
                         <html>
                         <head>
