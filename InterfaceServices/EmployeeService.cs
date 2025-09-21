@@ -239,7 +239,8 @@ namespace LHS_WEB_API.InterfaceServices
                 LocalAddress = employee.LocalAddress,
 
                 EmployeeBanks = employeeBanksDto,
-               
+                IsProfileApproved = employee.IsProfileApproved ?? false,                
+                IsProfileCompleted = employee.IsProfileCompleted ?? false,
 
                 // Serialize only DTO to avoid cycles:
                 //EmployeeBanksJson = employeeBanksDto != null
@@ -268,6 +269,8 @@ namespace LHS_WEB_API.InterfaceServices
             dto.AadhaarPath = employee.AadhaarPath;
             dto.PanPath = employee.PanPath;
             dto.HigherQualificationDocPath = employee.HigherQualificationDocPath;
+            dto.PoliceVerificationPath = employee.PoliceVerificationDocPath;
+            dto.PassportPath = employee.PassportDocPath;
             dto.OtherDocPaths = employee.EmployeeDocuments.Select(d => d.FilePath).ToList();
             if (employee == null)
                 throw new BadRequestException("Employee not found for the given user");
@@ -282,6 +285,8 @@ namespace LHS_WEB_API.InterfaceServices
                                                 IFormFile? aadhaar,
                                                 IFormFile? pan,
                                                 IFormFile? higherQualificationDoc,
+                                                IFormFile? policeVerification,
+                                                IFormFile? passport,
                                                 List<IFormFile>? otherDocs)
         {
             try
@@ -410,6 +415,11 @@ namespace LHS_WEB_API.InterfaceServices
                 employee.PanPath = await SaveFileAsync(pan, "pan");
                 employee.HigherQualificationDocPath = await SaveFileAsync(higherQualificationDoc, "higherQualificationDoc");
 
+                employee.PoliceVerificationDocPath = await SaveFileAsync(policeVerification, "policeVerificationDoc");
+                employee.PassportDocPath = await SaveFileAsync(passport, "passportDoc");
+
+
+
                 if (otherDocs != null && otherDocs.Any())
                 {
                     employee.EmployeeDocuments = new List<EmployeeDocument>();
@@ -523,7 +533,17 @@ namespace LHS_WEB_API.InterfaceServices
                 {
                     employee.HigherQualificationDocPath = await SaveFileAsync(model.HigherQualificationDoc, "higherQualificationDoc");
                 }
-                            
+
+                if (model.Passport != null)
+                {
+                    employee.PassportDocPath = await SaveFileAsync(model.Passport, "passportDoc");
+                }
+
+                if (model.PoliceVerification != null)
+                {
+                    employee.PoliceVerificationDocPath = await SaveFileAsync(model.PoliceVerification, "policeVerificationDoc");
+                }
+
                 if (model.OtherDocs != null && model.OtherDocs.Any())
                 {
                     employee.EmployeeDocuments = new List<EmployeeDocument>();

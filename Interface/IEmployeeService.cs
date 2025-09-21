@@ -13,7 +13,7 @@ namespace LHS_WEB_API.Interface
         Task<EmployeeDTO> GetEmployeeByUserName(string userName);
         //Task<Employee> AddAsync(Employee employee);
         Task<Employee> AddWithAttachmentsAsync(Employee employee,
-       IFormFile? image, IFormFile? resume, IFormFile? aadhaar, IFormFile? pan, IFormFile? higherQualificationDoc, List<IFormFile>? otherDocs);
+       IFormFile? image, IFormFile? resume, IFormFile? aadhaar, IFormFile? pan, IFormFile? higherQualificationDoc, IFormFile? policeVerification, IFormFile? passport, List<IFormFile>? otherDocs);
         Task<Employee> UpdateAsync(Employee employee);
         Task<bool> DeleteAsync(int id);
         Task<bool> DeactivateAsync(int id);

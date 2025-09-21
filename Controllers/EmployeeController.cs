@@ -130,6 +130,8 @@ namespace LHS_WEB_API.Controllers
                 employeeDto.Aadhaar,
                 employeeDto.Pan,
                 employeeDto.HigherQualificationDoc,
+                employeeDto.PoliceVerification,
+                employeeDto.Passport,
                 employeeDto.OtherDocs);
             //return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
             return Ok();
@@ -199,7 +201,7 @@ namespace LHS_WEB_API.Controllers
             return result;
         }
 
-    
+
         [HttpGet("DownloadAllAttachments/{empCode}")]
         public async Task<IActionResult> DownloadAllAttachments(string empCode)
         {
@@ -215,13 +217,15 @@ namespace LHS_WEB_API.Controllers
                 var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
 
                 var filePaths = new List<string?>()
-        {
+            {
             employee.ImagePath,
             employee.ResumePath,
             employee.AadhaarPath,
             employee.PanPath,
-            employee.HigherQualificationDocPath
-        }
+            employee.HigherQualificationDocPath,
+            employee.PoliceVerificationDocPath,
+            employee.PassportDocPath
+            }
                 .Where(p => !string.IsNullOrWhiteSpace(p))
                 .Select(p => Path.Combine(webRoot, p!))
                 .ToList();

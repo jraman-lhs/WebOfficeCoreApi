@@ -298,16 +298,19 @@ namespace LHS_WEB_API.Models.ViewModel
             public IFormFile? Aadhaar { get; set; }
             public IFormFile? Pan { get; set; }
             public IFormFile? HigherQualificationDoc { get; set; }
+            public IFormFile? PoliceVerification { get; set; }
+            public IFormFile? Passport { get; set; }
             public List<IFormFile>? OtherDocs { get; set; }
-
-
-
             public string? ImagePath { get; set; }
             public string? ResumePath { get; set; }
             public string? AadhaarPath { get; set; }
             public string? PanPath { get; set; }
             public string? HigherQualificationDocPath { get; set; }
-            public List<string>? OtherDocPaths { get; set; }
+            public List<string>? OtherDocPaths { get; set; }         
+            public string? PoliceVerificationPath { get; set; }
+            public string? PassportPath { get; set; }
+            public bool? IsProfileCompleted { get; set; }
+            public bool? IsProfileApproved { get; set; }
         }
         public class EmployeeBankDTO
         {
@@ -413,6 +416,8 @@ namespace LHS_WEB_API.Models.ViewModel
             public IFormFile? Pan { get; set; }
             public IFormFile? HigherQualificationDoc { get; set; }
             public List<IFormFile>? OtherDocs { get; set; }
+            public IFormFile? Passport { get; set; }
+            public IFormFile? PoliceVerification { get; set; }
 
         }
 
