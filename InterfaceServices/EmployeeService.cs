@@ -312,7 +312,8 @@ namespace LHS_WEB_API.InterfaceServices
                 {
                     FirstName = employee.EmpName,
                     LastName = "",
-                    UserName = employee.Email,
+                    //UserName = employee.Email,
+                    UserName = newEmployeeCode,
                     Email = employee.Email,
                     EmailConfirmed = false,
                     IsActive = true,
@@ -614,7 +615,8 @@ namespace LHS_WEB_API.InterfaceServices
                 {
                     FirstName = employee.EmpName,
                     LastName = "",
-                    UserName = employee.Email,
+                    //UserName = employee.Email,
+                    UserName = EmpDetails.EmpCode,
                     Email = employee.Email,
                     EmailConfirmed = false,
                     IsActive = true,

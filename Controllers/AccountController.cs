@@ -244,8 +244,12 @@ namespace LHS_WEB_API.Controllers
         [HttpPost("ForgotPassword")]
         public async Task<IActionResult> ForgotPassword(ForgotPasswordDto dto)
         {
-            var user = await _userManager.FindByEmailAsync(dto.Email);
-            if (user == null || !user.EmailConfirmed) return BadRequest("Invalid user/email.");
+            var user = await _userManager.FindByNameAsync(dto.Email);
+            if (user == null || !user.EmailConfirmed)
+                return Unauthorized("Invalid email or user name or registered email is not verfied.Please contact to adminisrator.");
+
+            var ExistingUser = await _userManager.FindByEmailAsync(user.Email);
+            if (ExistingUser == null || !ExistingUser.EmailConfirmed) return BadRequest("Invalid user/email.");
 
             //var token = await _userManager.GeneratePasswordResetTokenAsync(user);
             //var encoded = HttpUtility.UrlEncode(token);
