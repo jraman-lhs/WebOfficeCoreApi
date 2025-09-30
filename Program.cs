@@ -51,7 +51,10 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
 {
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
-
+builder.Services.AddDbContext<PrdDbContext>(options =>
+{
+    options.UseSqlServer(builder.Configuration.GetConnectionString("PrdConnection"));
+});
 
 builder.Services.AddIdentityCore<ApplicationUser>(options =>
 {

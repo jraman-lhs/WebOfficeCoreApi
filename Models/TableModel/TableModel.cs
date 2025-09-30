@@ -185,7 +185,28 @@ namespace LHS_WEB_API.Models.TableModel
             public Boolean IsActive { get; set; }
         }
 
-
+        [Table("EmployeeAttendance")]
+        public class EmployeeAttendance
+        {
+            [Key]
+            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+            public int Id { get; set; }
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+            public string Month { get; set; }
+            public int Year { get; set; }
+            public decimal TotalDays { get; set; }
+            public decimal PrsDays { get; set; }
+            public decimal ExtraDays { get; set; }
+            public decimal AbsDays { get; set; }
+            public decimal OffDays { get; set; }
+            public decimal? WorkDays { get; set; }
+            public string CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; }
+            public string UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+        }
 
 
         [Table("OrderMaster")]

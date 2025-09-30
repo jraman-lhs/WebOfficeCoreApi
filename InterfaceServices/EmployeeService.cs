@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Text;
 using LHS_WEB_API.Data;
 using LHS_WEB_API.Helper.EmailTemplates;
@@ -9,6 +10,7 @@ using LHS_WEB_API.Models.ViewModel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
+using Org.BouncyCastle.Ocsp;
 using static System.Net.Mime.MediaTypeNames;
 using static LHS_WEB_API.Models.TableModel.TableModel;
 using static LHS_WEB_API.Models.ViewModel.ViewModel;
@@ -1084,6 +1086,7 @@ namespace LHS_WEB_API.InterfaceServices
                         return new ApiResult { IsSuccessful = false, Message = "Can't save Out Time before 6:00 PM !!" };
                     }
                 }
+                UpdateMonthlyAttendance(empId, empCode, attendance);
             }
 
             var saveResult = await _context.SaveChangesAsync();
@@ -1196,6 +1199,8 @@ namespace LHS_WEB_API.InterfaceServices
                             return result;
                         }
                     }
+
+                    UpdateMonthlyAttendance(empId,empCode, attendance);
                 }
 
                 var saveResult = await _context.SaveChangesAsync();
@@ -1210,6 +1215,133 @@ namespace LHS_WEB_API.InterfaceServices
                 return result;
             }
         }
+
+
+        private  void UpdateMonthlyAttendance(int empId, string empCode, EmployeeAttendanceDaily attendance)
+        {
+            if (string.IsNullOrEmpty(attendance.OutTime))
+                return;
+
+            var month = attendance.AttendanceDate.ToString("MMMM");
+            int monthNumber = attendance.AttendanceDate.Month;
+            int year = attendance.AttendanceDate.Year;
+
+            // Step 1: Get or Create Monthly Record
+            var monthlyAttendance =  _context.EmployeeAttendances
+                .FirstOrDefault(m => m.EmpCode == empCode && m.Month == month && m.Year == year);
+
+            // Step 2: Calculate total days, holidays, Sundays
+            int totalDays = DateTime.DaysInMonth(year, monthNumber);
+            var holidays = GetNationalHolidays(year);
+            int offDays = 0;
+            int holidayCount = 0;
+
+            for (int day = 1; day <= totalDays; day++)
+            {
+                var date = new DateTime(year, monthNumber, day);
+
+                if (date.DayOfWeek == DayOfWeek.Sunday)
+                    offDays++;
+
+                if (holidays.Any(h => h.Date == date.Date))
+                    holidayCount++;
+            }
+
+            int totalOffDays = offDays + holidayCount;
+            int workDays = totalDays - totalOffDays;
+
+            // Step 3: Create new monthly attendance if not exists
+            if (monthlyAttendance == null)
+            {
+                monthlyAttendance = new EmployeeAttendance
+                {
+                    EmpId = empId,
+                    EmpCode = empCode,
+                    Month = month,
+                    Year = year,
+                    TotalDays = totalDays,
+                    PrsDays = 1, // current attendance
+                    AbsDays = 0,
+                    ExtraDays = 0,
+                    OffDays = totalOffDays,
+                    WorkDays = workDays,
+                    CreatedBy = _appUserService.UserId,
+                    CreatedDate = DateTime.Now,
+                    IsActive = true
+                };
+
+                 _context.EmployeeAttendances.Add(monthlyAttendance);
+            }
+            else
+            {
+                // Step 4: Only increment PrsDays if this day wasn't counted already
+                bool alreadyCounted =  _context.EmployeeAttendanceDaily
+                    .Any(x => x.EmpCode == empCode &&
+                                   x.AttendanceDate.Date == attendance.AttendanceDate.Date &&
+                                   x.OutTime != null);
+
+                if (!alreadyCounted)
+                {
+                    monthlyAttendance.PrsDays += 1;
+                    monthlyAttendance.UpdatedBy = _appUserService.UserId;
+                    monthlyAttendance.UpdatedDate = DateTime.Now;
+                }
+
+                // Step 5: Finalize Absents at end of the month
+                var today = DateTime.Today;
+                bool isEndOfMonth = today.Day == DateTime.DaysInMonth(today.Year, today.Month);
+
+                if (isEndOfMonth && today.Month == monthNumber && today.Year == year)
+                {
+                    monthlyAttendance.AbsDays = (monthlyAttendance.WorkDays ?? workDays) - monthlyAttendance.PrsDays;
+                    monthlyAttendance.UpdatedBy = _appUserService.UserId;
+                    monthlyAttendance.UpdatedDate = DateTime.Now;
+                }
+            }
+
+             _context.SaveChanges();
+        }
+
+
+        private static List<DateTime> GetNationalHolidays(int year)
+        {
+            // Calculate movable holidays if needed (for now, some static + lunar placeholders)
+            return new List<DateTime>
+            {
+                new DateTime(year, 1, 1),   // New Year's Day
+                //new DateTime(year, 1, 14),  // Makar Sankranti / Pongal
+                new DateTime(year, 1, 26),  // Republic Day
+
+                //new DateTime(year, 3, 1),   // Maha Shivratri (approx)
+                new DateTime(year, 3, 17),  // Holi (approx)
+                //new DateTime(year, 3, 30),  // Good Friday (approx)
+
+                ////new DateTime(year, 4, 14),  // Ambedkar Jayanti / Baisakhi / Tamil New Year
+                new DateTime(year, 4, 18),  // Ram Navami (approx)
+
+                new DateTime(year, 5, 1),   // Labour Day
+
+                // Eid dates are approximate, should ideally come from API or DB
+                //new DateTime(year, 6, 6),   // Eid al-Fitr (tentative)
+                //new DateTime(year, 7, 6),   // Bakrid / Eid al-Adha (tentative)
+
+                new DateTime(year, 8, 15),  // Independence Day
+               // new DateTime(year, 8, 19),  // Raksha Bandhan (approx)
+               // new DateTime(year, 8, 27),  // Janmashtami (approx)
+
+                //new DateTime(year, 9, 6),   // Ganesh Chaturthi (approx)
+
+                new DateTime(year, 10, 2),  // Gandhi Jayanti
+                //new DateTime(year, 10, 11), // Dussehra (approx)
+                //new DateTime(year, 10, 20), // Eid-e-Milad (approx)
+                //new DateTime(year, 10, 29), // Diwali (approx)
+                //new DateTime(year, 10, 31), // Bhai Dooj (approx)
+
+                //new DateTime(year, 11, 20), // Guru Nanak Jayanti (approx)
+                //new DateTime(year, 12, 25), // Christmas
+            };
+        }
+
 
 
         // Method to check if the user's location is within the allowed range (5km)
