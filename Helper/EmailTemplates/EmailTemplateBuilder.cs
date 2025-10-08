@@ -50,9 +50,9 @@
                 <td align='center'>
                     <p style='font-size: 12px; color: #666; padding: 20px; max-width: 600px; margin: auto;'>
                         <strong>LIVELIHOOD SYSTEMS Pvt. Ltd.</strong><br />
-                        1st Floor, Purnima Sadan, No.- 4, Uliyan<br />
-                        Jamshedpur, Jharkhand Phone - 0657 244 3154<br />
-                        <a href='mailto:support@lhsindia.com'>support@lhsindia.com</a> | 0657 244 3154
+                        NO-12, Ranapratap Path, Behind ICICI Bank, Kadma<br />
+                        Jamshedpur, Jharkhand, 831005<br />
+                        <a href='mailto:support@lhsindia.com'>support@lhsindia.com</a>
                     </p>
                 </td>
             </tr>

@@ -957,32 +957,67 @@ namespace LHS_WEB_API.InterfaceServices
 
 
 
+        //public async Task<IEnumerable<object>> GetAttendanceDataAsync()
+        //{
+        //    var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
+        //    var empCode = code.EmpCode;
+        //    if (string.IsNullOrWhiteSpace(empCode))
+        //        return Enumerable.Empty<object>();
+        //    var firstDayOfMonth = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+        //    var currentDate = DateTime.Now;
+        //    var lastDayOfMonth = firstDayOfMonth.AddMonths(1).AddDays(-1);
+        //    var validEndDate = currentDate < lastDayOfMonth ? currentDate : lastDayOfMonth;
+
+        //    var data = await _context.EmployeeAttendanceDaily
+        //             .Where(a => a.IsActive && a.EmpCode == empCode && a.AttendanceDate >= firstDayOfMonth && a.AttendanceDate <= validEndDate)
+        //             .Select(a => new
+        //             {
+        //                 a.AttendanceDate,
+        //                 InTime = a.InTime ?? string.Empty,              // handle nulls
+        //                 OutTime = a.OutTime ?? string.Empty,            // handle nulls
+        //                 AttendanceRemarks = a.AttendanceRemarks ?? string.Empty, // handle nulls
+        //                 Status = a.AttendanceStatus ?? string.Empty,
+        //                 Shift = a.Shift ?? string.Empty,   
+        //             })
+        //             .ToListAsync();
+
+        //    return data;
+        //}
+
         public async Task<IEnumerable<object>> GetAttendanceDataAsync()
         {
             var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
-            var empCode = code.EmpCode;
+            var empCode = code?.EmpCode;
+
             if (string.IsNullOrWhiteSpace(empCode))
                 return Enumerable.Empty<object>();
-            var firstDayOfMonth = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
+
+            var startOfYear = new DateTime(DateTime.Now.Year, 1, 1);
+            var endOfYear = new DateTime(DateTime.Now.Year, 12, 31);
             var currentDate = DateTime.Now;
-            var lastDayOfMonth = firstDayOfMonth.AddMonths(1).AddDays(-1);
-            var validEndDate = currentDate < lastDayOfMonth ? currentDate : lastDayOfMonth;
+
+            // In case you want to stop at today's date if the year is still ongoing
+            var validEndDate = currentDate < endOfYear ? currentDate : endOfYear;
 
             var data = await _context.EmployeeAttendanceDaily
-                     .Where(a => a.IsActive && a.EmpCode == empCode && a.AttendanceDate >= firstDayOfMonth && a.AttendanceDate <= validEndDate)
-                     .Select(a => new
-                     {
-                         a.AttendanceDate,
-                         InTime = a.InTime ?? string.Empty,              // handle nulls
-                         OutTime = a.OutTime ?? string.Empty,            // handle nulls
-                         AttendanceRemarks = a.AttendanceRemarks ?? string.Empty, // handle nulls
-                         Status = a.AttendanceStatus ?? string.Empty,
-                         Shift = a.Shift ?? string.Empty,   
-                     })
-                     .ToListAsync();
+                .Where(a => a.IsActive
+                            && a.EmpCode == empCode
+                            && a.AttendanceDate >= startOfYear
+                            && a.AttendanceDate <= validEndDate)
+                .Select(a => new
+                {
+                    a.AttendanceDate,
+                    InTime = a.InTime ?? string.Empty,
+                    OutTime = a.OutTime ?? string.Empty,
+                    AttendanceRemarks = a.AttendanceRemarks ?? string.Empty,
+                    Status = a.AttendanceStatus ?? string.Empty,
+                    Shift = a.Shift ?? string.Empty,
+                })
+                .ToListAsync();
 
             return data;
         }
+
 
         public async Task<ApiResult> SubmitDailyAttendanceAsync(List<AttendanceDailyModel> attendanceModels, double userLat, double userLon)
         {
@@ -998,13 +1033,13 @@ namespace LHS_WEB_API.InterfaceServices
             var empId = await _context.Employees.Where(e => e.EmpCode == empCode).Select(e => e.Id).FirstOrDefaultAsync();
             if (empId != 0)
             {
-                var IsProfileApproved = await _context.Employees.Where(e => e.EmpCode == empCode).Select(e => e.IsProfileApproved).FirstOrDefaultAsync();
-                if (IsProfileApproved == false)
-                {
-                    result.IsSuccessful = false;
-                    result.Message = "Your profile is not approved.Please contact to administrator.";
-                    return result;
-                }            
+                //var IsProfileApproved = await _context.Employees.Where(e => e.EmpCode == empCode).Select(e => e.IsProfileApproved).FirstOrDefaultAsync();
+                //if (IsProfileApproved == false)
+                //{
+                //    result.IsSuccessful = false;
+                //    result.Message = "Your profile is not approved.Please contact to administrator.";
+                //    return result;
+                //}
             }
            
             foreach (var model in attendanceModels)
@@ -1032,9 +1067,9 @@ namespace LHS_WEB_API.InterfaceServices
                             AttendanceDate = parsedDate.Date,
                             InTime = model.InTime == "" ? null : model.InTime,
                             OutTime = model.OutTime == "" ? null : model.OutTime,
-                            Shift = model.Shift == "" ? null : model.Shift,
+                            Shift = model.Shift == "" ? "NA" : model.Shift,
                             AttendanceRemarks = model.AttendanceRemarks,
-                            AttendanceStatus = model.Status,
+                            AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent": model.Status,
                             //CreatedBy = userId,
                             CreatedBy = _appUserService.UserId,
                             CreatedDate = DateTime.Now,
@@ -1051,9 +1086,9 @@ namespace LHS_WEB_API.InterfaceServices
                             AttendanceDate = parsedDate.Date,
                             OutTime = model.OutTime == "" ? null : model.OutTime,
                             InTime = model.InTime == "" ? null : model.InTime,
-                            Shift = model.Shift == "" ? null : model.Shift,
+                            Shift = model.Shift == "" ? "NA" : model.Shift,
                             AttendanceRemarks = model.AttendanceRemarks,
-                            AttendanceStatus = model.Status,
+                            AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent" : model.Status,
                             //CreatedBy = userId,
                             CreatedBy = _appUserService.UserId,
                             CreatedDate = DateTime.Now,
@@ -1067,7 +1102,7 @@ namespace LHS_WEB_API.InterfaceServices
                     if (model.InTime != null && currentTime < thresholdTime)
                     {
                         attendance.InTime = model.InTime == "" ? null : model.InTime;
-                        attendance.Shift = model.Shift == "" ? null : model.Shift;
+                        attendance.Shift = model.Shift == "" ? "NA" : model.Shift;
                         attendance.AttendanceRemarks = model.AttendanceRemarks;
                         //attendance.UpdatedBy = userId;
                         attendance.UpdatedBy = _appUserService.UserId;
@@ -1145,9 +1180,9 @@ namespace LHS_WEB_API.InterfaceServices
                                 AttendanceDate = parsedDate.Date,
                                 InTime = model.InTime == "" ? null : model.InTime,
                                 OutTime = model.OutTime == "" ? null : model.OutTime,
-                                Shift = model.Shift == "" ? null : model.Shift,
+                                Shift = model.Shift == "" ? "NA" : model.Shift,
                                 AttendanceRemarks = model.AttendanceRemarks,
-                                AttendanceStatus = model.Status,
+                                AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent" : model.Status,
                                 CreatedBy = _appUserService.UserId,
                                 CreatedDate = DateTime.Now,
                                 IsActive = true
@@ -1166,7 +1201,7 @@ namespace LHS_WEB_API.InterfaceServices
                                 OutTime = model.OutTime == "" ? null : model.OutTime,
                                 Shift = model.Shift == "" ? null : model.Shift,
                                 AttendanceRemarks = model.AttendanceRemarks,
-                                AttendanceStatus = model.Status,
+                                AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent" : model.Status,
                                 CreatedBy = _appUserService.UserId,
                                 CreatedDate = DateTime.Now,
                                 IsActive = true
@@ -1180,7 +1215,7 @@ namespace LHS_WEB_API.InterfaceServices
                         if (model.InTime != null && currentTime < thresholdTime)
                         {
                             attendance.InTime = model.InTime == "" ? null : model.InTime;
-                            attendance.Shift = model.Shift == "" ? null : model.Shift;
+                            attendance.Shift = model.Shift == "" ? "NA" : model.Shift;
                             attendance.AttendanceRemarks = model.AttendanceRemarks;
                             attendance.UpdatedBy = _appUserService.UserId;
                             attendance.UpdatedDate = DateTime.Now;
@@ -1277,8 +1312,8 @@ namespace LHS_WEB_API.InterfaceServices
                 // Step 4: Only increment PrsDays if this day wasn't counted already
                 bool alreadyCounted =  _context.EmployeeAttendanceDaily
                     .Any(x => x.EmpCode == empCode &&
-                                   x.AttendanceDate.Date == attendance.AttendanceDate.Date &&
-                                   x.OutTime != null);
+                                   x.AttendanceDate.Date == attendance.AttendanceDate.Date && x.InTime != null &&
+                                   x.OutTime != null && x.AttendanceStatus == "Present");
 
                 if (!alreadyCounted)
                 {
