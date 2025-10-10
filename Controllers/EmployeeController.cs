@@ -9,6 +9,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using System.IO.Compression;
 using LHS_WEB_API.Data;
+using Microsoft.AspNetCore.Identity;
 
 namespace LHS_WEB_API.Controllers
 {
@@ -266,6 +267,23 @@ namespace LHS_WEB_API.Controllers
 
 
         #region Attendance
+
+        [HttpGet("GetAttendanceDataByDate")]
+        public async Task<IActionResult> GetAttendanceDataByDate([FromQuery] string date)
+        {
+            if (string.IsNullOrWhiteSpace(date))
+                return BadRequest("Date is required.");
+
+            if (!DateTime.TryParse(date, out var parsedDate))
+                return BadRequest("Invalid date format.");
+          
+            var data = await _service.GetAttendanceDataByDateAsync(parsedDate);
+
+            if (data == null)
+                return Ok(new { exists = false });
+
+            return Ok(new { exists = true, data });
+        }
 
         [HttpGet("GetAttendanceData")]
         public async Task<IActionResult> GetAttendanceData()

@@ -20,6 +20,9 @@ namespace LHS_WEB_API.Interface
 
         // Task<IActionResult> GetAttendanceData(EmployeeAttendanceDaily employeeAttendance);
         Task<IEnumerable<object>> GetAttendanceDataAsync();
+
+        Task<object?> GetAttendanceDataByDateAsync(DateTime date);
+
         Task<ApiResult> SubmitDailyAttendanceAsync(List<AttendanceDailyModel> attendanceModels, double userLat, double userLon);
 
         Task<ApiResult> UpdateSubmittedAttendanceAsync(List<AttendanceDailyModel> attendanceModels);

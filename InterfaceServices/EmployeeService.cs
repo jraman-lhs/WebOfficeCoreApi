@@ -984,6 +984,32 @@ namespace LHS_WEB_API.InterfaceServices
         //    return data;
         //}
 
+        public async Task<object?> GetAttendanceDataByDateAsync(DateTime date)
+        {
+            var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
+            var empCode = code?.EmpCode;
+
+            if (string.IsNullOrWhiteSpace(empCode))
+                return Enumerable.Empty<object>();
+
+            if (string.IsNullOrWhiteSpace(empCode)) return null;
+
+            return await _context.EmployeeAttendanceDaily
+                .Where(a => a.IsActive
+                            && a.EmpCode == empCode
+                            && a.AttendanceDate == date.Date)
+                .Select(a => new
+                {
+                    a.AttendanceDate,
+                    InTime = a.InTime ?? string.Empty,
+                    OutTime = a.OutTime ?? string.Empty,
+                    AttendanceRemarks = a.AttendanceRemarks ?? string.Empty,
+                    Status = a.AttendanceStatus ?? string.Empty,
+                    Shift = a.Shift ?? string.Empty,
+                })
+                .FirstOrDefaultAsync();
+        }
+
         public async Task<IEnumerable<object>> GetAttendanceDataAsync()
         {
             var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
@@ -1021,9 +1047,10 @@ namespace LHS_WEB_API.InterfaceServices
 
         public async Task<ApiResult> SubmitDailyAttendanceAsync(List<AttendanceDailyModel> attendanceModels, double userLat, double userLon)
         {
+            var res = 0;
             var result = new ApiResult();
             var currentTime = DateTime.Now;
-            var thresholdTime = DateTime.Today.AddHours(18);
+            var thresholdTime = DateTime.Today.AddHours(1);
 
             var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
             var empCode = code.EmpCode;
@@ -1103,7 +1130,18 @@ namespace LHS_WEB_API.InterfaceServices
                     {
                         attendance.InTime = model.InTime == "" ? null : model.InTime;
                         attendance.Shift = model.Shift == "" ? "NA" : model.Shift;
-                        attendance.AttendanceRemarks = model.AttendanceRemarks;
+                        //attendance.AttendanceRemarks = model.AttendanceRemarks;
+
+                        // Append In Remarks
+                        if (!string.IsNullOrEmpty(attendance.AttendanceRemarks))
+                        {
+                            attendance.AttendanceRemarks += $" || {model.AttendanceRemarks}";
+                        }
+                        else
+                        {
+                            attendance.AttendanceRemarks = $"In remarks: {model.AttendanceRemarks}";
+                        }
+
                         //attendance.UpdatedBy = userId;
                         attendance.UpdatedBy = _appUserService.UserId;
                         attendance.UpdatedDate = DateTime.Now;
@@ -1111,25 +1149,50 @@ namespace LHS_WEB_API.InterfaceServices
                     else if (model.OutTime != null && currentTime >= thresholdTime)
                     {
                         attendance.OutTime = model.OutTime == "" ? null : model.OutTime;
-                        attendance.AttendanceRemarks = model.AttendanceRemarks;
+                        //attendance.AttendanceRemarks = model.AttendanceRemarks;
+
+                        // Append Out Remarks
+                        if (!string.IsNullOrEmpty(attendance.AttendanceRemarks))
+                        {
+                            attendance.AttendanceRemarks += $" || Out remarks: {model.AttendanceRemarks}";
+                        }
+                        else
+                        {
+                            attendance.AttendanceRemarks = $"Out remarks: {model.AttendanceRemarks}";
+                        }
+
                         //attendance.UpdatedBy = userId;
                         attendance.UpdatedBy = _appUserService.UserId;
                         attendance.UpdatedDate = DateTime.Now;
                     }
                     else
                     {
-                        return new ApiResult { IsSuccessful = false, Message = "Can't save Out Time before 6:00 PM !!" };
+                        return new ApiResult { IsSuccessful = false, Message = "Time out is required or Can't save Out Time before 6:00 PM !!" };
                     }
                 }
-                UpdateMonthlyAttendance(empId, empCode, attendance);
+                if (!string.IsNullOrEmpty(attendance.OutTime))
+                {
+                    res = UpdateMonthlyAttendance(empId, empCode, attendance);
+                }
+                else
+                {
+                    res = await _context.SaveChangesAsync();
+                }
             }
 
-            var saveResult = await _context.SaveChangesAsync();
-            result.IsSuccessful = saveResult > 0;
-            result.Message = result.IsSuccessful ? "Attendance Saved Successfully!" : "Failed to save attendance.";
-
-            return result;
-        }
+            if (res > 0)
+            {
+                result.IsSuccessful = true;
+                result.Message = result.IsSuccessful ? "Attendance Saved Successfully!" : "Failed to save attendance. Please try again.";
+                return result;
+            }
+            else
+            {
+                result.IsSuccessful = false;
+                result.Message = "Failed to save attendance. Please try again.";
+                return result;
+            }         
+        }   
 
 
         public async Task<ApiResult> UpdateSubmittedAttendanceAsync(List<AttendanceDailyModel> attendanceModels)
@@ -1137,6 +1200,7 @@ namespace LHS_WEB_API.InterfaceServices
             var result = new ApiResult();
             try
             {
+                var res = 0;
                 var currentTime = DateTime.Now;
                 var thresholdTime = DateTime.Today.AddHours(18);
 
@@ -1234,14 +1298,28 @@ namespace LHS_WEB_API.InterfaceServices
                             return result;
                         }
                     }
-
-                    UpdateMonthlyAttendance(empId,empCode, attendance);
+                    if (!string.IsNullOrEmpty(attendance.OutTime))
+                    {
+                        res = UpdateMonthlyAttendance(empId, empCode, attendance);
+                    }
+                    else
+                    {
+                        res = await _context.SaveChangesAsync();
+                    }                                            
                 }
 
-                var saveResult = await _context.SaveChangesAsync();
-                result.IsSuccessful = saveResult > 0;
-                result.Message = result.IsSuccessful ? "Attendance Saved Successfully!" : "Failed to save attendance. Please try again.";
-                return result;
+                if (res > 0)
+                {
+                    result.IsSuccessful = true;
+                    result.Message = result.IsSuccessful ? "Attendance Saved Successfully!" : "Failed to save attendance. Please try again.";
+                    return result;
+                }
+                else
+                {
+                    result.IsSuccessful = false;
+                    result.Message = "Failed to save attendance. Please try again.";
+                    return result;
+                }                              
             }
             catch (Exception ex)
             {
@@ -1252,10 +1330,10 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
-        private  void UpdateMonthlyAttendance(int empId, string empCode, EmployeeAttendanceDaily attendance)
+        private  int UpdateMonthlyAttendance(int empId, string empCode, EmployeeAttendanceDaily attendance)
         {
             if (string.IsNullOrEmpty(attendance.OutTime))
-                return;
+                return 0;
 
             var month = attendance.AttendanceDate.ToString("MMMM");
             int monthNumber = attendance.AttendanceDate.Month;
@@ -1333,8 +1411,8 @@ namespace LHS_WEB_API.InterfaceServices
                     monthlyAttendance.UpdatedDate = DateTime.Now;
                 }
             }
-
-             _context.SaveChanges();
+            var res = _context.SaveChanges();
+            return res;
         }
 
 
