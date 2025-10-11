@@ -245,8 +245,63 @@ namespace LHS_WEB_API.Controllers
         public async Task<IActionResult> ForgotPassword(ForgotPasswordDto dto)
         {
             var user = await _userManager.FindByEmailAsync(dto.Email);
+
+            if (user == null)
+            {
+                var EmpDetails = await _context.Employees
+                                   .Where(e => e.Email == dto.Email)
+                                   .FirstOrDefaultAsync();
+                if (EmpDetails == null)
+                    throw new Exception($"An existing account with Email {dto.Email} not found, please contact to admin.");
+
+                if (EmpDetails.IsActive == false)
+                    throw new Exception($"Employee with Name:{EmpDetails.EmpName} and Emp Code:{EmpDetails.EmpCode} is inactive,Please activate the Employee and try again.");
+
+                EmpDetails.IsProfileApproved = false;
+                EmpDetails.IsProfileApproved = false;
+
+                // Create ASP.NET Identity user
+                var userToAdd = new ApplicationUser
+                {
+                    FirstName = EmpDetails.EmpName,
+                    LastName = "",
+                    UserName = EmpDetails.EmpCode,
+                    Email = EmpDetails.Email,
+                    EmailConfirmed = true,
+                    IsActive = true,
+                    EmpCode = EmpDetails.EmpCode,
+                    CreatedAt = DateTime.Now,
+                    CreatedBy = "DB System"
+                };
+
+                var dummyPassword = GenerateDummyPassword(16);
+                var identityResult = await _userManager.CreateAsync(userToAdd, dummyPassword);
+
+                if (!identityResult.Succeeded)
+                {
+                    var errorMessages = string.Join(", ", identityResult.Errors.Select(e => e.Description));
+                    throw new Exception($"Failed to create identity user: {errorMessages}");
+                }
+
+                if (!await _roleManager.RoleExistsAsync("Employee"))
+                {
+                    await _roleManager.CreateAsync(new IdentityRole("Employee"));
+                }
+
+                await _userManager.AddToRoleAsync(userToAdd, "Employee");
+
+                var token = await _userManager.GenerateEmailConfirmationTokenAsync(userToAdd);
+                var tokenBytes = Encoding.UTF8.GetBytes(token);
+                var encodedToken = WebEncoders.Base64UrlEncode(tokenBytes);
+                await _context.SaveChangesAsync();
+
+
+                user = userToAdd; // Set user for further processing
+            }
+
             if (user == null || !user.EmailConfirmed)
                 return BadRequest("Invalid email or user name or registered email is not verfied.Please contact to admin.");
+
 
             var ExistingUser = await _userManager.FindByEmailAsync(user.Email);
             if (ExistingUser == null || !ExistingUser.EmailConfirmed) return BadRequest("Invalid email.");
@@ -627,7 +682,35 @@ namespace LHS_WEB_API.Controllers
                 Roles = roles.ToList(),
             };
         }
+        private string GenerateDummyPassword(int length = 16)
+        {
+            if (length < 4)
+                throw new ArgumentException("Password length must be at least 4 to include all required character types.");
 
+            const string upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+            const string lower = "abcdefghijklmnopqrstuvwxyz";
+            const string digits = "0123456789";
+            const string special = "!@#$%^&*()?_-";
+            const string allChars = upper + lower + digits + special;
+
+            var random = new Random();
+            var chars = new List<char>
+                {
+                    upper[random.Next(upper.Length)],      // Ensure at least one uppercase
+                    lower[random.Next(lower.Length)],      // Ensure at least one lowercase
+                    digits[random.Next(digits.Length)],    // Ensure at least one digit
+                    special[random.Next(special.Length)]   // Ensure at least one special character
+                };
+
+            // Fill the rest of the characters
+            for (int i = chars.Count; i < length; i++)
+            {
+                chars.Add(allChars[random.Next(allChars.Length)]);
+            }
+
+            // Shuffle the characters to make the position random
+            return new string(chars.OrderBy(_ => random.Next()).ToArray());
+        }
         #endregion
     }
 }

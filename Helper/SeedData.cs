@@ -31,8 +31,8 @@ namespace LHS_WEB_API.Helper
             // 3. User
             //await CreateUserWithRole(userManager, "sudhanshukr@lhsindia2.com", "User@1234", "Test", "User", new[] { "User" });
 
-            // 4. Employee
-            await CreateUserWithRole(userManager, "sudhanshukumarsaw@gmail.com", "Emp@1234", "Sudhanshu Kr", "Employee", new[] { "Employee" });
+            // 4. Employees
+           // await CreateUserWithRole(userManager, "sudhanshukumarsaw@gmail.com", "Emp@1234", "Sudhanshu Kr", "Employee", new[] { "Employee" });
         }
 
         private static async Task CreateUserWithRole(UserManager<ApplicationUser> userManager, string email, string password, string firstName, string lastName, string[] roles)
