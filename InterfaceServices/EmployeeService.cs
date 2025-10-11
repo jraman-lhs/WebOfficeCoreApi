@@ -618,7 +618,7 @@ namespace LHS_WEB_API.InterfaceServices
                     FirstName = employee.EmpName,
                     LastName = "",
                     //UserName = employee.Email,
-                    UserName = EmpDetails.EmpCode,
+                    UserName = EmpDetails.EmpCode?.Replace(" ", "").Trim(),
                     Email = employee.Email,
                     EmailConfirmed = false,
                     IsActive = true,

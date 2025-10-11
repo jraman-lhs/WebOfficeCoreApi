@@ -267,7 +267,7 @@ namespace LHS_WEB_API.Controllers
                 {
                     FirstName = EmpDetails.EmpName,
                     LastName = "",
-                    UserName = EmpDetails.EmpCode,
+                    UserName = EmpDetails.EmpCode?.Replace(" ", "").Trim(),
                     Email = EmpDetails.Email,
                     EmailConfirmed = true,
                     IsActive = true,
