@@ -252,10 +252,12 @@ namespace LHS_WEB_API.Controllers
                                    .Where(e => e.Email == dto.Email)
                                    .FirstOrDefaultAsync();
                 if (EmpDetails == null)
-                    throw new Exception($"An existing account with Email {dto.Email} not found, please contact to admin.");
+                    return Ok(new { result = "fail", message = $"An existing account with Email {dto.Email} not found, please contact to admin." });
+                    //throw new Exception($"An existing account with Email {dto.Email} not found, please contact to admin.");
 
                 if (EmpDetails.IsActive == false)
-                    throw new Exception($"Employee with Name:{EmpDetails.EmpName} and Emp Code:{EmpDetails.EmpCode} is inactive,Please activate the Employee and try again.");
+                 return Ok(new { result = "fail", message = $"Employee with Name:{EmpDetails.EmpName} and Emp Code:{EmpDetails.EmpCode} is inactive,Please activate the Employee and try again." });
+                //throw new Exception($"Employee with Name:{EmpDetails.EmpName} and Emp Code:{EmpDetails.EmpCode} is inactive,Please activate the Employee and try again.");
 
                 EmpDetails.IsProfileApproved = false;
                 EmpDetails.IsProfileApproved = false;
