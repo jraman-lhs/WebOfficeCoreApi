@@ -727,35 +727,36 @@ namespace LHS_WEB_API.InterfaceServices
             // Shuffle the characters to make the position random
             return new string(chars.OrderBy(_ => random.Next()).ToArray());
         }
-
-
+       
         public async Task<string> GenerateNextEmployeeCodeAsync()
         {
-            const string prefix = "LHS";
-            //const int padLength = 8; 
+            const string prefix = "LHS-";
+            const int padLength = 6;
 
             await _codeLock.WaitAsync(); // Prevent concurrent access
             try
             {
-                // Get last code (order by code DESC to get the latest)
-                var lastCode = await _context.Employees
-                    .OrderByDescending(e => e.EmpCode)
+                // Get the most recently created employee with a valid EmpCode
+                var lastEmpCode = await _context.Employees
+                    .Where(e => e.EmpCode != null && e.EmpCode.StartsWith(prefix))
+                    .OrderByDescending(e => e.CreatedDate) // or use CreatedAt if available
                     .Select(e => e.EmpCode)
                     .FirstOrDefaultAsync();
 
                 int nextNumber = 1;
 
-                if (!string.IsNullOrWhiteSpace(lastCode) && lastCode.StartsWith(prefix))
+                if (!string.IsNullOrWhiteSpace(lastEmpCode))
                 {
-                    var numberPart = lastCode.Substring(prefix.Length); // safely get numeric part
-                    if (int.TryParse(numberPart, out int lastNumber))
+                    var numberPart = lastEmpCode.Substring(prefix.Length);
+
+                    if (int.TryParse(numberPart, out int lastNumber) && lastNumber > 0)
                     {
                         nextNumber = lastNumber + 1;
                     }
                 }
 
-                // Format new code with padded number
-                string newCode = prefix + nextNumber;
+                // Format the new code, e.g., LHS-000123
+                string newCode = $"{prefix}{nextNumber.ToString().PadLeft(padLength, '0')}";
 
                 return newCode;
             }
@@ -764,6 +765,8 @@ namespace LHS_WEB_API.InterfaceServices
                 _codeLock.Release(); // Release lock
             }
         }
+
+
 
         private void MapEmployeeUpdateFields(Employee existing, Employee updated)
         {
