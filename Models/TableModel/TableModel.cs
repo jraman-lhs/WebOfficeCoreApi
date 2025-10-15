@@ -110,6 +110,19 @@ namespace LHS_WEB_API.Models.TableModel
             public bool? IsProfileApproved { get; set; }
             public ICollection<EmployeeDocument>? EmployeeDocuments { get; set; }
 
+
+
+
+
+
+
+            public bool? IsLeaveApplicable { get; set; }
+            public bool? IsPLApplicable { get; set; }
+            public bool? IsCLApplicable { get; set; }
+            public bool? IsFLApplicable { get; set; }
+            public bool? IsInsuranceApplicable { get; set; }
+            public string? InsuranceNo { get; set; }
+            public string? InsuranceDocPath { get; set; }
         }
         [Table("EmployeeOtherDocuments")]
         public class EmployeeDocument
@@ -183,6 +196,8 @@ namespace LHS_WEB_API.Models.TableModel
             public string UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
             public Boolean IsActive { get; set; }
+            public string InRemarks { get; set; }
+            public string OutRemarks { get; set; }
         }
 
         [Table("EmployeeAttendance")]

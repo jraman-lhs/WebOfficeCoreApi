@@ -311,6 +311,16 @@ namespace LHS_WEB_API.Models.ViewModel
             public string? PassportPath { get; set; }
             public bool? IsProfileCompleted { get; set; }
             public bool? IsProfileApproved { get; set; }
+
+
+
+            public bool? IsLeaveApplicable { get; set; }
+            public bool? IsPLApplicable { get; set; }
+            public bool? IsCLApplicable { get; set; }
+            public bool? IsFLApplicable { get; set; }
+            public bool? IsInsuranceApplicable { get; set; }
+            public string? InsuranceNo { get; set; }
+            public string? InsuranceDocPath { get; set; }
         }
         public class EmployeeBankDTO
         {
@@ -363,7 +373,14 @@ namespace LHS_WEB_API.Models.ViewModel
             public string? EmployeeBanksJson { get; set; }
             public List<EmployeeBankDTO>? EmployeeBanks { get; set; }
             public string? PermanentAddress { get; set; }
-            public string? LocalAddress { get; set; }    
+            public string? LocalAddress { get; set; }
+            public bool? IsLeaveApplicable { get; set; }
+            public bool? IsPLApplicable { get; set; }
+            public bool? IsCLApplicable { get; set; }
+            public bool? IsFLApplicable { get; set; }
+            public bool? IsInsuranceApplicable { get; set; }
+            public string? InsuranceNo { get; set; }
+            public string? InsuranceDocPath { get; set; }
         }
         public class EmployeeAttendanceDailyModel
         {
@@ -392,7 +409,9 @@ namespace LHS_WEB_API.Models.ViewModel
             public string? OutTime { get; set; }
             public string AttendanceRemarks { get; set; }
             public string Status { get; set; }
-            public string Shift { get; set; }            
+            public string Shift { get; set; }
+            public string InRemarks { get; set; }
+            public string OutRemarks { get; set; }
         }
 
         public class EmployeeQueryParameters

@@ -244,6 +244,13 @@ namespace LHS_WEB_API.InterfaceServices
                 IsProfileApproved = employee.IsProfileApproved ?? false,                
                 IsProfileCompleted = employee.IsProfileCompleted ?? false,
 
+                IsLeaveApplicable = employee.IsProfileCompleted ?? false,
+                IsPLApplicable = employee.IsProfileCompleted ?? false,
+                IsCLApplicable = employee.IsProfileCompleted ?? false,
+                IsFLApplicable = employee.IsProfileCompleted ?? false,
+                IsInsuranceApplicable = employee.IsProfileCompleted ?? false,
+        
+
                 // Serialize only DTO to avoid cycles:
                 //EmployeeBanksJson = employeeBanksDto != null
                 //    ? System.Text.Json.JsonSerializer.Serialize(employeeBanksDto)
@@ -306,6 +313,12 @@ namespace LHS_WEB_API.InterfaceServices
                 employee.IsProfileApproved = false;
                 employee.IsProfileApproved = false;
 
+                employee.IsLeaveApplicable = false;
+                employee.IsPLApplicable = false;
+                employee.IsCLApplicable = false;
+                employee.IsFLApplicable = false;
+                employee.IsInsuranceApplicable = false;
+            
                 _context.Employees.Add(employee);
                 await _context.SaveChangesAsync(); // Save to get Employee Id
 
@@ -611,6 +624,14 @@ namespace LHS_WEB_API.InterfaceServices
 
                 EmpDetails.IsProfileApproved = false;
                 EmpDetails.IsProfileApproved = false;
+
+
+                EmpDetails.IsLeaveApplicable = false;
+                EmpDetails.IsPLApplicable = false;
+                EmpDetails.IsCLApplicable = false;
+                EmpDetails.IsFLApplicable = false;
+                EmpDetails.IsInsuranceApplicable = false;
+                         
 
                 // Create ASP.NET Identity user
                 var userToAdd = new ApplicationUser
@@ -1099,6 +1120,8 @@ namespace LHS_WEB_API.InterfaceServices
                             OutTime = model.OutTime == "" ? null : model.OutTime,
                             Shift = model.Shift == "" ? "NA" : model.Shift,
                             AttendanceRemarks = model.AttendanceRemarks,
+                            InRemarks = model.InRemarks,
+                            OutRemarks = model.OutRemarks,                            
                             AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent": model.Status,
                             //CreatedBy = userId,
                             CreatedBy = _appUserService.UserId,
@@ -1118,6 +1141,8 @@ namespace LHS_WEB_API.InterfaceServices
                             InTime = model.InTime == "" ? null : model.InTime,
                             Shift = model.Shift == "" ? "NA" : model.Shift,
                             AttendanceRemarks = model.AttendanceRemarks,
+                            InRemarks = model.InRemarks,
+                            OutRemarks = model.OutRemarks,
                             AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent" : model.Status,
                             //CreatedBy = userId,
                             CreatedBy = _appUserService.UserId,
@@ -1145,7 +1170,8 @@ namespace LHS_WEB_API.InterfaceServices
                             attendance.AttendanceRemarks = $"In remarks: {model.AttendanceRemarks}";
                         }
 
-                        //attendance.UpdatedBy = userId;
+
+                        attendance.InRemarks = model.InRemarks;                        
                         attendance.UpdatedBy = _appUserService.UserId;
                         attendance.UpdatedDate = DateTime.Now;
                     }
@@ -1164,13 +1190,14 @@ namespace LHS_WEB_API.InterfaceServices
                             attendance.AttendanceRemarks = $"Out remarks: {model.AttendanceRemarks}";
                         }
 
-                        //attendance.UpdatedBy = userId;
+                        attendance.OutRemarks = model.OutRemarks;
                         attendance.UpdatedBy = _appUserService.UserId;
                         attendance.UpdatedDate = DateTime.Now;
                     }
                     else
                     {
-                        return new ApiResult { IsSuccessful = false, Message = "Time out is required or Can't save Out Time before 6:00 PM !!" };
+                        //return new ApiResult { IsSuccessful = false, Message = "Time out is required or Can't save Out Time before 6:00 PM !!" };
+                        return new ApiResult { IsSuccessful = false, Message = "Time out is required or please try after some time !!" };
                     }
                 }
                 if (!string.IsNullOrEmpty(attendance.OutTime))
