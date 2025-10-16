@@ -244,13 +244,13 @@ namespace LHS_WEB_API.InterfaceServices
                 IsProfileApproved = employee.IsProfileApproved ?? false,                
                 IsProfileCompleted = employee.IsProfileCompleted ?? false,
 
-                IsLeaveApplicable = employee.IsProfileCompleted ?? false,
-                IsPLApplicable = employee.IsProfileCompleted ?? false,
-                IsCLApplicable = employee.IsProfileCompleted ?? false,
-                IsFLApplicable = employee.IsProfileCompleted ?? false,
-                IsInsuranceApplicable = employee.IsProfileCompleted ?? false,
-        
+                IsLeaveApplicable = employee.IsLeaveApplicable ?? false,
+                IsPLApplicable = employee.IsPLApplicable ?? false,
+                IsCLApplicable = employee.IsCLApplicable ?? false,
+                IsFLApplicable = employee.IsFLApplicable ?? false,
+                IsInsuranceApplicable = employee.IsInsuranceApplicable ?? false,
 
+                InsuranceNo = employee.InsuranceNo,
                 // Serialize only DTO to avoid cycles:
                 //EmployeeBanksJson = employeeBanksDto != null
                 //    ? System.Text.Json.JsonSerializer.Serialize(employeeBanksDto)

@@ -110,12 +110,6 @@ namespace LHS_WEB_API.Models.TableModel
             public bool? IsProfileApproved { get; set; }
             public ICollection<EmployeeDocument>? EmployeeDocuments { get; set; }
 
-
-
-
-
-
-
             public bool? IsLeaveApplicable { get; set; }
             public bool? IsPLApplicable { get; set; }
             public bool? IsCLApplicable { get; set; }
@@ -123,6 +117,13 @@ namespace LHS_WEB_API.Models.TableModel
             public bool? IsInsuranceApplicable { get; set; }
             public string? InsuranceNo { get; set; }
             public string? InsuranceDocPath { get; set; }
+
+
+
+            public decimal TotalRemainingLeave { get; set; }
+            public decimal RemainingPaidLeave { get; set; }
+            public decimal RemainingCasualLeave { get; set; }
+            public decimal RemainingFestivalLeave { get; set; }
         }
         [Table("EmployeeOtherDocuments")]
         public class EmployeeDocument
@@ -275,6 +276,36 @@ namespace LHS_WEB_API.Models.TableModel
             public int EmpId { get; set; }
             public string EmpCode { get; set; }
         }
+
+
+
+        [Table("EmployeeLeaveTransaction")]
+        public class EmployeeLeaveTransaction
+        {
+            [Key]          
+            public int Id { get; set; }
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+            public string LeaveType { get; set; }
+            public DateTime LeaveTakenOn { get; set; }            
+            public string Remarks { get; set; }
+         
+
+            public decimal TotalRemainingLeave { get; set; }
+            public decimal RemainingPaidLeave { get; set; }
+            public decimal RemainingCasualLeave { get; set; }
+            public decimal RemainingFestivalLeave { get; set; }
+
+
+
+            public string CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; }                           
+            public Boolean IsDeleted { get; set; }
+            public Boolean IsActive { get; set; }
+
+        }
+
+
 
         #endregion
 

@@ -18,7 +18,8 @@ namespace LHS_WEB_API.Data
         public DbSet<EmployeeDocument> EmployeeDocuments { get; set; }
         public DbSet<EmployeeAttendanceDaily> EmployeeAttendanceDaily { get; set; }
         public DbSet<EmployeeAttendance> EmployeeAttendances { get; set; }
-        //
+        public DbSet<EmployeeLeaveTransaction> EmployeeLeaveTransactions { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
