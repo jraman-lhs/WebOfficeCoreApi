@@ -1,4 +1,5 @@
-﻿using System.ComponentModel.DataAnnotations;
+﻿using Microsoft.AspNetCore.Mvc.Rendering;
+using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 using System.Net.Mail;
 using static LHS_WEB_API.Models.TableModel.TableModel;
@@ -476,9 +477,20 @@ namespace LHS_WEB_API.Models.ViewModel
             public decimal? RemainingCasualLeave { get; set; }
             public decimal? RemainingFestivalLeave { get; set; }
 
+            public decimal? EligiblePaidLeave { get; set; }
+            public decimal? EligibleCasualLeave { get; set; }
+            public decimal? EligiblegFestivalLeave { get; set; }
+            public decimal? RemainingCount { get; set; }
+            public decimal? TakenCount { get; set; }
+            public decimal? EligibleCount { get; set; }
+            public string Text { get; set; }
+            public string Value { get; set; }
         }
 
-
+        public class CustomSelectListItem : SelectListItem
+        {
+            public string CustomText { get; set; }
+        }
 
         #endregion
 
