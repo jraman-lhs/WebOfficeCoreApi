@@ -87,6 +87,7 @@ namespace LHS_WEB_API.Controllers
             return Ok(emp);
         }
 
+
         [HttpPost("Add")]
         [Consumes("multipart/form-data")]
         public async Task<ActionResult<Employee>> Add([FromForm] EmployeeDTO employeeDto)
@@ -309,6 +310,18 @@ namespace LHS_WEB_API.Controllers
             else
                 return BadRequest(result);
         }
+        #endregion
+
+        #region Leave Management
+
+        [HttpGet("GetEmployeeLeaveData")]
+        public async Task<ActionResult<EmployeeDTO>> GetEmployeeLeaveData(string userCode)
+        {
+            var emp = await _service.GetEmployeeLeaveData(userCode);
+            if (emp == null) return NotFound();
+            return Ok(emp);
+        }
+
         #endregion
 
         #region private methods

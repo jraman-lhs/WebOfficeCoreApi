@@ -260,17 +260,19 @@ namespace LHS_WEB_API.InterfaceServices
 
         public async Task<EmployeeDTO> GetEmployeeByUserName(string userName)
         {
-            var user = await _userManager.FindByNameAsync(userName);
-            if (user == null || string.IsNullOrWhiteSpace(user.EmpCode))
-                throw new BadRequestException("User or associated employee or Employee Code not found");
-            var id = await _context.Employees.Where(e => e.EmpCode == user.EmpCode).Select(e => e.Id).FirstOrDefaultAsync();
+            //var user = await _userManager.FindByNameAsync(userName);
+            //if (user == null || string.IsNullOrWhiteSpace(user.EmpCode))
+                //throw new BadRequestException("User or associated employee or Employee Code not found");
+
+            //userName and EmpCode is same
+            var id = await _context.Employees.Where(e => e.EmpCode == userName).Select(e => e.Id).FirstOrDefaultAsync();
             if (id == 0)
                 throw new BadRequestException("Employee not found for the given user");
 
             var employee = await _context.Employees
-                .Include(e => e.EmployeeBanks).Where(w => w.IsActive == true)
-                .Include(e => e.EmployeeDocuments).Where(w => w.IsActive == true)
-                .FirstOrDefaultAsync(e => e.EmpCode == user.EmpCode);
+                .Include(e => e.EmployeeBanks)
+                .Include(e => e.EmployeeDocuments)
+                .FirstOrDefaultAsync(e => e.EmpCode.Trim() == userName.Trim());
 
             var dto = ToDto(employee);
             dto.ImagePath = employee.ImagePath;
@@ -748,19 +750,57 @@ namespace LHS_WEB_API.InterfaceServices
             // Shuffle the characters to make the position random
             return new string(chars.OrderBy(_ => random.Next()).ToArray());
         }
-       
+
+        //public async Task<string> GenerateNextEmployeeCodeAsync()
+        //{
+        //    const string prefix = "LHS-";
+        //    const int padLength = 6;
+
+        //    await _codeLock.WaitAsync(); // Prevent concurrent access
+        //    try
+        //    {
+        //        // Get the most recently created employee with a valid EmpCode
+        //        var lastEmpCode = await _context.Employees
+        //            .Where(e => e.EmpCode != null && e.EmpCode.StartsWith(prefix))
+        //            .OrderByDescending(e => e.CreatedDate) // or use CreatedAt if available
+        //            .Select(e => e.EmpCode)
+        //            .FirstOrDefaultAsync();
+
+        //        int nextNumber = 1;
+
+        //        if (!string.IsNullOrWhiteSpace(lastEmpCode))
+        //        {
+        //            var numberPart = lastEmpCode.Substring(prefix.Length);
+
+        //            if (int.TryParse(numberPart, out int lastNumber) && lastNumber > 0)
+        //            {
+        //                nextNumber = lastNumber + 1;
+        //            }
+        //        }
+
+        //        // Format the new code, e.g., LHS-000123
+        //        string newCode = $"{prefix}{nextNumber.ToString().PadLeft(padLength, '0')}";
+
+        //        return newCode;
+        //    }
+        //    finally
+        //    {
+        //        _codeLock.Release(); // Release lock
+        //    }
+        //}
+
+
         public async Task<string> GenerateNextEmployeeCodeAsync()
         {
             const string prefix = "LHS-";
-            const int padLength = 6;
 
             await _codeLock.WaitAsync(); // Prevent concurrent access
             try
             {
-                // Get the most recently created employee with a valid EmpCode
+                // Get the most recent employee code that starts with the prefix
                 var lastEmpCode = await _context.Employees
                     .Where(e => e.EmpCode != null && e.EmpCode.StartsWith(prefix))
-                    .OrderByDescending(e => e.CreatedDate) // or use CreatedAt if available
+                    .OrderByDescending(e => e.CreatedDate)
                     .Select(e => e.EmpCode)
                     .FirstOrDefaultAsync();
 
@@ -776,14 +816,14 @@ namespace LHS_WEB_API.InterfaceServices
                     }
                 }
 
-                // Format the new code, e.g., LHS-000123
-                string newCode = $"{prefix}{nextNumber.ToString().PadLeft(padLength, '0')}";
+                // No padding — just prefix + number
+                string newCode = $"{prefix}{nextNumber}";
 
                 return newCode;
             }
             finally
             {
-                _codeLock.Release(); // Release lock
+                _codeLock.Release();
             }
         }
 
@@ -1444,6 +1484,42 @@ namespace LHS_WEB_API.InterfaceServices
             var res = _context.SaveChanges();
             return res;
         }
+
+        #region Leave management
+        public async Task<EmployeeLeaveDTO> GetEmployeeLeaveData(string userCode)
+        {        
+            var id = await _context.Employees.Where(e => e.EmpCode == userCode).Select(e => e.Id).FirstOrDefaultAsync();
+            if (id == 0)
+                throw new BadRequestException($"Employee not found for the given Employee Code: {userCode}");
+
+            var employee = await _context.Employees
+                .Where(w => w.IsActive == true)
+                .Select(s => new EmployeeLeaveDTO()
+                {
+                    Id = s.Id,
+                    EmpCode = s.EmpCode,
+                    EmpName = s.EmpName,
+                    IsProfileCompleted = s.IsProfileCompleted,
+                    IsProfileApproved = s.IsProfileApproved,
+                    IsLeaveApplicable = s.LeaveInd,
+                    IsPLApplicable = s.IsLeaveApplicable,
+                    IsCLApplicable = s.IsCLApplicable,
+                    IsFLApplicable = s.IsFLApplicable,
+                    TotalRemainingLeave = s.TotalRemainingLeave,
+                    RemainingPaidLeave = s.RemainingPaidLeave,
+                    RemainingCasualLeave = s.RemainingCasualLeave,
+                    RemainingFestivalLeave = s.RemainingFestivalLeave,             
+                })
+                .FirstOrDefaultAsync(e => e.EmpCode == userCode);
+          
+            if (employee == null)
+                throw new BadRequestException($"Employee not found for the given Employee Code: {userCode}");
+
+            return employee;
+        }
+
+        #endregion
+
 
 
         private static List<DateTime> GetNationalHolidays(int year)

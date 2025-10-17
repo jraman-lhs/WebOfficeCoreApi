@@ -1,0 +1,40 @@
+﻿using LHS_WEB_API.Data;
+using LHS_WEB_API.Interface;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using static LHS_WEB_API.Models.TableModel.TableModel;
+using static LHS_WEB_API.Models.ViewModel.ViewModel;
+
+namespace LHS_WEB_API.Controllers
+{
+    [Route("api/[controller]")]
+    [ApiController]
+    [Authorize]
+    public class AppController : ControllerBase
+    {
+        private readonly IAppServices _service;
+        private readonly ApplicationDbContext _context;
+        private readonly IWebHostEnvironment _env;
+        public AppController(IAppServices service, ApplicationDbContext context, IWebHostEnvironment env)
+        {
+            _service = service;
+            _context = context;
+            _env = env;
+        }
+
+        #region Leave
+        [HttpGet("GetLeaveTypeMaster")]
+        public async Task<ActionResult<LeaveTypeMaster>> GetLeaveTypeMaster()
+        {
+            var data = await _service.GetLeaveTypeAsync();
+            if (data == null) return NotFound();
+            return Ok(data);
+        }
+
+        #endregion
+
+
+
+    }
+}

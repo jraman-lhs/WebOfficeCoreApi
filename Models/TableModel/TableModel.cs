@@ -120,10 +120,10 @@ namespace LHS_WEB_API.Models.TableModel
 
 
 
-            public decimal TotalRemainingLeave { get; set; }
-            public decimal RemainingPaidLeave { get; set; }
-            public decimal RemainingCasualLeave { get; set; }
-            public decimal RemainingFestivalLeave { get; set; }
+            public decimal? TotalRemainingLeave { get; set; }
+            public decimal? RemainingPaidLeave { get; set; }
+            public decimal? RemainingCasualLeave { get; set; }
+            public decimal? RemainingFestivalLeave { get; set; }
         }
         [Table("EmployeeOtherDocuments")]
         public class EmployeeDocument
@@ -199,6 +199,7 @@ namespace LHS_WEB_API.Models.TableModel
             public Boolean IsActive { get; set; }
             public string InRemarks { get; set; }
             public string OutRemarks { get; set; }
+            public string LeaveType { get; set; }
         }
 
         [Table("EmployeeAttendance")]
@@ -288,16 +289,11 @@ namespace LHS_WEB_API.Models.TableModel
             public string EmpCode { get; set; }
             public string LeaveType { get; set; }
             public DateTime LeaveTakenOn { get; set; }            
-            public string Remarks { get; set; }
-         
-
+            public string Remarks { get; set; }         
             public decimal TotalRemainingLeave { get; set; }
             public decimal RemainingPaidLeave { get; set; }
             public decimal RemainingCasualLeave { get; set; }
             public decimal RemainingFestivalLeave { get; set; }
-
-
-
             public string CreatedBy { get; set; }
             public DateTime CreatedDate { get; set; }                           
             public Boolean IsDeleted { get; set; }
@@ -305,7 +301,20 @@ namespace LHS_WEB_API.Models.TableModel
 
         }
 
-
+        [Table("LeaveTypeMaster")]
+        public class LeaveTypeMaster
+        {
+            [Key]
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Code { get; set; }
+            public decimal? TotalNoOfLeave { get; set; }           
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; } = DateTime.Now;
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }           
+        }
 
         #endregion
 

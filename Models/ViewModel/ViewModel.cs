@@ -321,6 +321,11 @@ namespace LHS_WEB_API.Models.ViewModel
             public bool? IsInsuranceApplicable { get; set; }
             public string? InsuranceNo { get; set; }
             public string? InsuranceDocPath { get; set; }
+
+            public decimal? TotalRemainingLeave { get; set; }
+            public decimal? RemainingPaidLeave { get; set; }
+            public decimal? RemainingCasualLeave { get; set; }
+            public decimal? RemainingFestivalLeave { get; set; }
         }
         public class EmployeeBankDTO
         {
@@ -451,6 +456,29 @@ namespace LHS_WEB_API.Models.ViewModel
 
             public IFormFile CvFile { get; set; }
         }
+
+
+        public class EmployeeLeaveDTO
+        {
+            public int? Id { get; set; }       
+            public string EmpCode { get; set; }
+            public string EmpName { get; set; }          
+            public bool? IsProfileCompleted { get; set; }
+            public bool? IsProfileApproved { get; set; }
+
+            public bool? IsLeaveApplicable { get; set; }
+            public bool? IsPLApplicable { get; set; }
+            public bool? IsCLApplicable { get; set; }
+            public bool? IsFLApplicable { get; set; }
+
+            public decimal? TotalRemainingLeave { get; set; }
+            public decimal? RemainingPaidLeave { get; set; }
+            public decimal? RemainingCasualLeave { get; set; }
+            public decimal? RemainingFestivalLeave { get; set; }
+
+        }
+
+
 
         #endregion
 
