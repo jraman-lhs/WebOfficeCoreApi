@@ -418,6 +418,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public string Shift { get; set; }
             public string InRemarks { get; set; }
             public string OutRemarks { get; set; }
+            public string LeaveType { get; set; }            
         }
 
         public class EmployeeQueryParameters

@@ -1166,7 +1166,8 @@ namespace LHS_WEB_API.InterfaceServices
                             //CreatedBy = userId,
                             CreatedBy = _appUserService.UserId,
                             CreatedDate = DateTime.Now,
-                            IsActive = true
+                            IsActive = true,
+                            LeaveType = model.LeaveType
                         };
                         _context.EmployeeAttendanceDaily.Add(attendance);
                     }
@@ -1187,7 +1188,8 @@ namespace LHS_WEB_API.InterfaceServices
                             //CreatedBy = userId,
                             CreatedBy = _appUserService.UserId,
                             CreatedDate = DateTime.Now,
-                            IsActive = true
+                            IsActive = true,
+                            LeaveType = model.LeaveType
                         };
                         _context.EmployeeAttendanceDaily.Add(attendance);
                     }
