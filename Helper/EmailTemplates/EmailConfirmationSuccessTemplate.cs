@@ -44,7 +44,7 @@
         }}
         .footer {{
             margin-top: 30px;
-            font-size: 12px;
+            font-size: 8px;
             color: #888;
         }}
     </style>
@@ -57,7 +57,7 @@
         <a class='btn' href='http://103.61.225.80/LHSWebPortal/login'>Click here to Login</a>
 
         <div class='footer'>
-            <p><strong>LIVELIHOOD SYSTEMS Pvt. Ltd.</strong><br />
+            <p><strong>LIVELIHOOD SYSTEMS </strong><br />
             NO-12, Ranapratap Path, Behind ICICI Bank, Kadma, Jamshedpur, Jharkhand<br />
             Email: <a href='mailto:support@lhsindia.com'>support@lhsindia.com</a></p>
         </div>

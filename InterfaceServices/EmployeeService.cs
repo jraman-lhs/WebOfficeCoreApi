@@ -1067,9 +1067,13 @@ namespace LHS_WEB_API.InterfaceServices
                     a.AttendanceDate,
                     InTime = a.InTime ?? string.Empty,
                     OutTime = a.OutTime ?? string.Empty,
-                    AttendanceRemarks = a.AttendanceRemarks ?? string.Empty,
+                    //AttendanceRemarks = a.AttendanceRemarks ?? string.Empty,
+                    InRemarks = a.InRemarks ?? string.Empty,
+                    OutRemarks = a.OutRemarks ??string.Empty,
                     Status = a.AttendanceStatus ?? string.Empty,
                     Shift = a.Shift ?? string.Empty,
+                    LeaveType = a.LeaveType ?? string.Empty,
+                    LeaveTypeName = _context.LeaveTypeMasters.Where(w => w.Code == a.LeaveType).Select(s => s.Name).FirstOrDefault()
                 })
                 .FirstOrDefaultAsync();
         }
@@ -1099,9 +1103,13 @@ namespace LHS_WEB_API.InterfaceServices
                     a.AttendanceDate,
                     InTime = a.InTime ?? string.Empty,
                     OutTime = a.OutTime ?? string.Empty,
-                    AttendanceRemarks = a.AttendanceRemarks ?? string.Empty,
+                    //AttendanceRemarks = a.AttendanceRemarks ?? string.Empty,
+                    InRemarks = a.InRemarks ?? string.Empty,
+                    OutRemarks = a.OutRemarks ?? string.Empty,
                     Status = a.AttendanceStatus ?? string.Empty,
                     Shift = a.Shift ?? string.Empty,
+                    LeaveType = a.LeaveType ?? string.Empty,
+                    LeaveTypeName = _context.LeaveTypeMasters.Where(w => w.Code == a.LeaveType).Select(s => s.Name).FirstOrDefault()
                 })
                 .ToListAsync();
 
@@ -1159,7 +1167,7 @@ namespace LHS_WEB_API.InterfaceServices
                             InTime = model.InTime == "" ? null : model.InTime,
                             OutTime = model.OutTime == "" ? null : model.OutTime,
                             Shift = model.Shift == "" ? "NA" : model.Shift,
-                            AttendanceRemarks = model.AttendanceRemarks,
+                            //AttendanceRemarks = model.AttendanceRemarks,
                             InRemarks = model.InRemarks,
                             OutRemarks = model.OutRemarks,                            
                             AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent": model.Status,
@@ -1170,6 +1178,35 @@ namespace LHS_WEB_API.InterfaceServices
                             LeaveType = model.LeaveType
                         };
                         _context.EmployeeAttendanceDaily.Add(attendance);
+
+
+                        if (!string.IsNullOrEmpty(model.LeaveType))
+                        {
+                            //if leave type is selected then substarct that leave from employee remaining count.
+                            var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
+                            // Step 2: Check if the provided leave type is valid
+                            if (!leaveTypeList.Contains(model.LeaveType))
+                            {
+                                return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
+                            }
+                            var employeeData = _context.Employees.Where(w => w.EmpCode == empCode && w.Id == empId).FirstOrDefault();
+
+                            switch (model.LeaveType)
+                            {
+                                case "PL":
+                                    employeeData.RemainingPaidLeave = employeeData.RemainingPaidLeave - 1;
+                                    break;
+                                case "CL":
+                                    employeeData.RemainingCasualLeave = employeeData.RemainingCasualLeave - 1;
+                                    break;
+                                case "FL":
+                                    employeeData.RemainingFestivalLeave = employeeData.RemainingFestivalLeave - 1;
+                                    break;
+                                // Add more cases if needed
+                                default:
+                                    return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
+                            }
+                        }                 
                     }
                     else
                     {
@@ -1181,7 +1218,7 @@ namespace LHS_WEB_API.InterfaceServices
                             OutTime = model.OutTime == "" ? null : model.OutTime,
                             InTime = model.InTime == "" ? null : model.InTime,
                             Shift = model.Shift == "" ? "NA" : model.Shift,
-                            AttendanceRemarks = model.AttendanceRemarks,
+                            //AttendanceRemarks = model.AttendanceRemarks,
                             InRemarks = model.InRemarks,
                             OutRemarks = model.OutRemarks,
                             AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent" : model.Status,
@@ -1192,6 +1229,34 @@ namespace LHS_WEB_API.InterfaceServices
                             LeaveType = model.LeaveType
                         };
                         _context.EmployeeAttendanceDaily.Add(attendance);
+
+                        if (!string.IsNullOrEmpty(model.LeaveType))
+                        {
+                            //if leave type is selected then substarct that leave from employee remaining count.
+                            var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
+                            // Step 2: Check if the provided leave type is valid
+                            if (!leaveTypeList.Contains(model.LeaveType))
+                            {
+                                return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
+                            }
+                            var employeeData = _context.Employees.Where(w => w.EmpCode == empCode && w.Id == empId).FirstOrDefault();
+
+                            switch (model.LeaveType)
+                            {
+                                case "PL":
+                                    employeeData.RemainingPaidLeave = employeeData.RemainingPaidLeave - 1;
+                                    break;
+                                case "CL":
+                                    employeeData.RemainingCasualLeave = employeeData.RemainingCasualLeave - 1;
+                                    break;
+                                case "FL":
+                                    employeeData.RemainingFestivalLeave = employeeData.RemainingFestivalLeave - 1;
+                                    break;
+                                // Add more cases if needed
+                                default:
+                                    return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
+                            }
+                        }
                     }
                 }
                 else
@@ -1203,15 +1268,14 @@ namespace LHS_WEB_API.InterfaceServices
                         //attendance.AttendanceRemarks = model.AttendanceRemarks;
 
                         // Append In Remarks
-                        if (!string.IsNullOrEmpty(attendance.AttendanceRemarks))
-                        {
-                            attendance.AttendanceRemarks += $" || {model.AttendanceRemarks}";
-                        }
-                        else
-                        {
-                            attendance.AttendanceRemarks = $"In remarks: {model.AttendanceRemarks}";
-                        }
-
+                        //if (!string.IsNullOrEmpty(attendance.AttendanceRemarks))
+                        //{
+                        //    attendance.AttendanceRemarks += $" || {model.AttendanceRemarks}";
+                        //}
+                        //else
+                        //{
+                        //    attendance.AttendanceRemarks = $"In remarks: {model.AttendanceRemarks}";
+                        //}
 
                         attendance.InRemarks = model.InRemarks;                        
                         attendance.UpdatedBy = _appUserService.UserId;
@@ -1223,14 +1287,14 @@ namespace LHS_WEB_API.InterfaceServices
                         //attendance.AttendanceRemarks = model.AttendanceRemarks;
 
                         // Append Out Remarks
-                        if (!string.IsNullOrEmpty(attendance.AttendanceRemarks))
-                        {
-                            attendance.AttendanceRemarks += $" || Out remarks: {model.AttendanceRemarks}";
-                        }
-                        else
-                        {
-                            attendance.AttendanceRemarks = $"Out remarks: {model.AttendanceRemarks}";
-                        }
+                        //if (!string.IsNullOrEmpty(attendance.AttendanceRemarks))
+                        //{
+                        //    attendance.AttendanceRemarks += $" || Out remarks: {model.AttendanceRemarks}";
+                        //}
+                        //else
+                        //{
+                        //    attendance.AttendanceRemarks = $"Out remarks: {model.AttendanceRemarks}";
+                        //}
 
                         attendance.OutRemarks = model.OutRemarks;
                         attendance.UpdatedBy = _appUserService.UserId;
@@ -1325,6 +1389,35 @@ namespace LHS_WEB_API.InterfaceServices
                             };
 
                             await _context.EmployeeAttendanceDaily.AddAsync(attendance);
+
+                            if (!string.IsNullOrEmpty(model.LeaveType))
+                            {
+
+                                //if leave type is selected then substarct that leave from employee remaining count.
+                                var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
+                                // Step 2: Check if the provided leave type is valid
+                                if (!leaveTypeList.Contains(model.LeaveType))
+                                {
+                                    return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
+                                }
+                                var employeeData = _context.Employees.Where(w => w.EmpCode == empCode && w.Id == empId).FirstOrDefault();
+
+                                switch (model.LeaveType)
+                                {
+                                    case "PL":
+                                        employeeData.RemainingPaidLeave = employeeData.RemainingPaidLeave - 1;
+                                        break;
+                                    case "CL":
+                                        employeeData.RemainingCasualLeave = employeeData.RemainingCasualLeave - 1;
+                                        break;
+                                    case "FL":
+                                        employeeData.RemainingFestivalLeave = employeeData.RemainingFestivalLeave - 1;
+                                        break;
+                                    // Add more cases if needed
+                                    default:
+                                        return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
+                                }
+                            }
                         }
                         else
                         {
@@ -1344,6 +1437,35 @@ namespace LHS_WEB_API.InterfaceServices
                             };
 
                             await _context.EmployeeAttendanceDaily.AddAsync(attendance);
+
+                            if (!string.IsNullOrEmpty(model.LeaveType))
+                            {
+                                //if leave type is selected then substarct that leave from employee remaining count.
+                                var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
+                                // Step 2: Check if the provided leave type is valid
+                                if (!leaveTypeList.Contains(model.LeaveType))
+                                {
+                                    return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
+                                }
+                                var employeeData = _context.Employees.Where(w => w.EmpCode == empCode && w.Id == empId).FirstOrDefault();
+
+                                switch (model.LeaveType)
+                                {
+                                    case "PL":
+                                        employeeData.RemainingPaidLeave = employeeData.RemainingPaidLeave - 1;
+                                        break;
+                                    case "CL":
+                                        employeeData.RemainingCasualLeave = employeeData.RemainingCasualLeave - 1;
+                                        break;
+                                    case "FL":
+                                        employeeData.RemainingFestivalLeave = employeeData.RemainingFestivalLeave - 1;
+                                        break;
+                                    // Add more cases if needed
+                                    default:
+                                        return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
+                                }
+                            }
+
                         }
                     }
                     else
@@ -1352,14 +1474,16 @@ namespace LHS_WEB_API.InterfaceServices
                         {
                             attendance.InTime = model.InTime == "" ? null : model.InTime;
                             attendance.Shift = model.Shift == "" ? "NA" : model.Shift;
-                            attendance.AttendanceRemarks = model.AttendanceRemarks;
+                            //attendance.AttendanceRemarks = model.AttendanceRemarks;
+                            attendance.InRemarks = model.InRemarks;
                             attendance.UpdatedBy = _appUserService.UserId;
                             attendance.UpdatedDate = DateTime.Now;
                         }
                         else if (model.OutTime != null && currentTime >= thresholdTime)
                         {
                             attendance.OutTime = model.OutTime == "" ? null : model.OutTime;
-                            attendance.AttendanceRemarks = model.AttendanceRemarks;
+                            //attendance.AttendanceRemarks = model.AttendanceRemarks;
+                            attendance.OutRemarks = model.OutRemarks;
                             attendance.UpdatedBy = _appUserService.UserId;
                             attendance.UpdatedDate = DateTime.Now;
                         }
