@@ -134,6 +134,7 @@ namespace LHS_WEB_API.Controllers
                 employeeDto.HigherQualificationDoc,
                 employeeDto.PoliceVerification,
                 employeeDto.Passport,
+                employeeDto.BankPassbookDoc,
                 employeeDto.OtherDocs);
             //return CreatedAtAction(nameof(GetById), new { id = created.Id }, created);
             return Ok();
@@ -292,6 +293,15 @@ namespace LHS_WEB_API.Controllers
             var data = await _service.GetAttendanceDataAsync();
             return Ok(data);
         }
+
+
+        [HttpGet("GetAttendanceList")]
+        public async Task<IActionResult> GetAttendanceList([FromQuery] string empCode)
+        {
+            var data = await _service.GetAttendanceListAsync(empCode);
+            return Ok(data);
+        }
+
         [Authorize(Policy = "RequireEmployeeRole")]
         [HttpPost("SubmitDailyAttendance")]
         public async Task<IActionResult> SubmitDailyAttendance([FromBody] List<AttendanceDailyModel> attendanceModels, [FromQuery] double userLat, [FromQuery] double userLon)

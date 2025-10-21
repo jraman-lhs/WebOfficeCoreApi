@@ -103,6 +103,7 @@ namespace LHS_WEB_API.Models.TableModel
             public string? PanPath { get; set; }
             public string? HigherQualificationDocPath { get; set; }            
             public string? PoliceVerificationDocPath { get; set; }
+            public string? BankPassbookDocPath { get; set; }            
             public string? PassportDocPath { get; set; }
             public string? PermanentAddress { get; set; }
             public string? LocalAddress { get; set; }
@@ -167,6 +168,7 @@ namespace LHS_WEB_API.Models.TableModel
 
             [Required, Display(Name = "Pay Mode*")]
             public string? Pay_mode { get; set; } = "NEFT";
+            public string? BankPassbookDocDocPath { get; set; }         
             public string? CreatedBy { get; set; }
             public DateTime? CreatedDate { get; set; } = DateTime.Now;
             public string? UpdatedBy { get; set; }

@@ -301,12 +301,14 @@ namespace LHS_WEB_API.Models.ViewModel
             public IFormFile? HigherQualificationDoc { get; set; }
             public IFormFile? PoliceVerification { get; set; }
             public IFormFile? Passport { get; set; }
+            public IFormFile? BankPassbookDoc { get; set; }            
             public List<IFormFile>? OtherDocs { get; set; }
             public string? ImagePath { get; set; }
             public string? ResumePath { get; set; }
             public string? AadhaarPath { get; set; }
             public string? PanPath { get; set; }
             public string? HigherQualificationDocPath { get; set; }
+            public string? BankPassbookDocPath { get; set; }
             public List<string>? OtherDocPaths { get; set; }         
             public string? PoliceVerificationPath { get; set; }
             public string? PassportPath { get; set; }
@@ -444,6 +446,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public List<IFormFile>? OtherDocs { get; set; }
             public IFormFile? Passport { get; set; }
             public IFormFile? PoliceVerification { get; set; }
+            public IFormFile? BankPassbookDoc { get; set; }
 
         }
 

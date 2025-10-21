@@ -282,6 +282,9 @@ namespace LHS_WEB_API.InterfaceServices
             dto.HigherQualificationDocPath = employee.HigherQualificationDocPath;
             dto.PoliceVerificationPath = employee.PoliceVerificationDocPath;
             dto.PassportPath = employee.PassportDocPath;
+
+            dto.BankPassbookDocPath = employee.EmployeeBanks.Select(d => d.BankPassbookDocDocPath).FirstOrDefault();
+
             dto.OtherDocPaths = employee.EmployeeDocuments.Select(d => d.FilePath).ToList();
             if (employee == null)
                 throw new BadRequestException("Employee not found for the given user");
@@ -298,6 +301,7 @@ namespace LHS_WEB_API.InterfaceServices
                                                 IFormFile? higherQualificationDoc,
                                                 IFormFile? policeVerification,
                                                 IFormFile? passport,
+                                                IFormFile? bankPassbookDoc,
                                                 List<IFormFile>? otherDocs)
         {
             try
@@ -436,6 +440,8 @@ namespace LHS_WEB_API.InterfaceServices
                 employee.PoliceVerificationDocPath = await SaveFileAsync(policeVerification, "policeVerificationDoc");
                 employee.PassportDocPath = await SaveFileAsync(passport, "passportDoc");
 
+                //BankPassbookDocPath
+                employee.BankPassbookDocPath = await SaveFileAsync(bankPassbookDoc, "bankPassbookDoc");
 
 
                 if (otherDocs != null && otherDocs.Any())
@@ -560,6 +566,12 @@ namespace LHS_WEB_API.InterfaceServices
                 if (model.PoliceVerification != null)
                 {
                     employee.PoliceVerificationDocPath = await SaveFileAsync(model.PoliceVerification, "policeVerificationDoc");
+                }
+
+                //BankPassbookDocDocPath
+                if (model.BankPassbookDoc != null)
+                {
+                    employee.BankPassbookDocPath = await SaveFileAsync(model.BankPassbookDoc, "bankPassbookDoc");
                 }
 
                 if (model.OtherDocs != null && model.OtherDocs.Any())
@@ -924,6 +936,32 @@ namespace LHS_WEB_API.InterfaceServices
 
             if (!string.IsNullOrWhiteSpace(updated.LocalAddress))
                 existing.LocalAddress = updated.LocalAddress;
+
+
+
+
+
+            if (updated.IsInsuranceApplicable.HasValue)
+                existing.IsInsuranceApplicable = updated.IsInsuranceApplicable;
+
+            if (updated.IsLeaveApplicable.HasValue)
+                existing.IsLeaveApplicable = updated.IsLeaveApplicable;
+
+            if (updated.IsPLApplicable.HasValue)
+                existing.IsPLApplicable = updated.IsPLApplicable;
+
+            if (updated.IsCLApplicable.HasValue)
+                existing.IsCLApplicable = updated.IsCLApplicable;
+
+            if (updated.IsFLApplicable.HasValue)
+                existing.IsFLApplicable = updated.IsFLApplicable;
+
+
+            if (updated.IsProfileApproved.HasValue)
+                existing.IsProfileApproved = updated.IsProfileApproved;
+
+            if (updated.IsProfileCompleted.HasValue)
+                existing.IsProfileCompleted = updated.IsProfileCompleted;
         }
 
         public async Task<Employee> UpdateAsync(Employee updatedEmployee)
@@ -1115,6 +1153,46 @@ namespace LHS_WEB_API.InterfaceServices
 
             return data;
         }
+
+
+        public async Task<IEnumerable<object>> GetAttendanceListAsync(string empCode)
+        {
+            //var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
+           // var empCode = code?.EmpCode;
+
+            if (string.IsNullOrWhiteSpace(empCode))
+                return Enumerable.Empty<object>();
+
+            var startOfYear = new DateTime(DateTime.Now.Year, 1, 1);
+            var endOfYear = new DateTime(DateTime.Now.Year, 12, 31);
+            var currentDate = DateTime.Now;
+
+            // In case you want to stop at today's date if the year is still ongoing
+            var validEndDate = currentDate < endOfYear ? currentDate : endOfYear;
+
+            var data = await _context.EmployeeAttendanceDaily
+                .Where(a => a.IsActive
+                            && a.EmpCode == empCode
+                            && a.AttendanceDate >= startOfYear
+                            && a.AttendanceDate <= validEndDate)
+                .Select(a => new
+                {
+                    a.AttendanceDate,
+                    InTime = a.InTime ?? string.Empty,
+                    OutTime = a.OutTime ?? string.Empty,
+                    //AttendanceRemarks = a.AttendanceRemarks ?? string.Empty,
+                    InRemarks = a.InRemarks ?? string.Empty,
+                    OutRemarks = a.OutRemarks ?? string.Empty,
+                    Status = a.AttendanceStatus ?? string.Empty,
+                    Shift = a.Shift ?? string.Empty,
+                    LeaveType = a.LeaveType ?? string.Empty,
+                    LeaveTypeName = _context.LeaveTypeMasters.Where(w => w.Code == a.LeaveType).Select(s => s.Name).FirstOrDefault()
+                })
+                .ToListAsync();
+
+            return data;
+        }
+
 
 
         public async Task<ApiResult> SubmitDailyAttendanceAsync(List<AttendanceDailyModel> attendanceModels, double userLat, double userLon)
