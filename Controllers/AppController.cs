@@ -34,7 +34,17 @@ namespace LHS_WEB_API.Controllers
 
         #endregion
 
+        #region Employee
+        [HttpPost("GetEmployeeCodeList")]
+        public async Task<ActionResult<CustomSelectListItem >> GetEmployeeCodeList([FromBody] int? DeptId)
+        {
+            var data = await _service.GetEmployeeCodeListAsync(DeptId);
+            if (data == null) return NotFound();
+            return Ok(data);
+        }
 
+
+        #endregion
 
     }
 }

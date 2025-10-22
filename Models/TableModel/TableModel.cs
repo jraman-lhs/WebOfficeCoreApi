@@ -103,7 +103,7 @@ namespace LHS_WEB_API.Models.TableModel
             public string? PanPath { get; set; }
             public string? HigherQualificationDocPath { get; set; }            
             public string? PoliceVerificationDocPath { get; set; }
-            public string? BankPassbookDocPath { get; set; }            
+            //public string? BankPassbookDocPath { get; set; }            
             public string? PassportDocPath { get; set; }
             public string? PermanentAddress { get; set; }
             public string? LocalAddress { get; set; }

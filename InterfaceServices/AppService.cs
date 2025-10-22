@@ -44,46 +44,48 @@ namespace LHS_WEB_API.InterfaceServices
        
         public async Task<ApiResult<List<EmployeeLeaveDTO>>> GetLeaveTypeAsync()
         {
-            var apiResult = new ApiResult<List<EmployeeLeaveDTO>>();
-            var userID = _appUserService.UserId;
-
-            // 1️⃣ Get employee code
-            var empCode = _context.Users
-                .Where(u => u.Id == userID)
-                .Select(u => u.EmpCode)
-                .FirstOrDefault();
-
-            if (empCode == null)
+            try
             {
-                apiResult.IsSuccessful = false;
-                apiResult.Message = "Employee code not found!";
-                apiResult.Data = new List<EmployeeLeaveDTO>();
-                return apiResult;
-            }
+                var apiResult = new ApiResult<List<EmployeeLeaveDTO>>();
+                var userID = _appUserService.UserId;
 
-            // 2️⃣ Get employee
-            var employee = await _context.Employees
-                .Where(e => e.EmpCode == empCode && e.IsActive == true)
-                .FirstOrDefaultAsync();
+                // 1️⃣ Get employee code
+                var empCode = _context.Users
+                    .Where(u => u.Id == userID)
+                    .Select(u => u.EmpCode)
+                    .FirstOrDefault();
 
-            if (employee == null)
-            {
-                apiResult.IsSuccessful = false;
-                apiResult.Message = "Employee not found!";
-                apiResult.Data = new List<EmployeeLeaveDTO>();
-                return apiResult;
-            }
+                if (empCode == null)
+                {
+                    apiResult.IsSuccessful = false;
+                    apiResult.Message = "Employee code not found!";
+                    apiResult.Data = new List<EmployeeLeaveDTO>();
+                    return apiResult;
+                }
 
-            // 3️⃣ Get active leave types
-            var leaveTypes = await _context.LeaveTypeMasters
-                .Where(l => l.IsActive)
-                .OrderBy(l => l.Name)
-                .ToListAsync();
+                // 2️⃣ Get employee
+                var employee = await _context.Employees
+                    .Where(e => e.EmpCode == empCode && e.IsActive == true)
+                    .FirstOrDefaultAsync();
 
-            var currentMonth = DateTime.Now.Month; // 1-12
+                if (employee == null)
+                {
+                    apiResult.IsSuccessful = false;
+                    apiResult.Message = "Employee not found!";
+                    apiResult.Data = new List<EmployeeLeaveDTO>();
+                    return apiResult;
+                }
 
-            // 4️⃣ Map leave codes to employee remaining leave dynamically
-            var leaveMapping = new Dictionary<string, decimal?>
+                // 3️⃣ Get active leave types
+                var leaveTypes = await _context.LeaveTypeMasters
+                    .Where(l => l.IsActive)
+                    .OrderBy(l => l.Name)
+                    .ToListAsync();
+
+                var currentMonth = DateTime.Now.Month; // 1-12
+
+                // 4️⃣ Map leave codes to employee remaining leave dynamically
+                var leaveMapping = new Dictionary<string, decimal?>
             {
                 { "PL", employee.RemainingPaidLeave },
                 { "CL", employee.RemainingCasualLeave },
@@ -91,59 +93,94 @@ namespace LHS_WEB_API.InterfaceServices
                 // Add more if needed
             };
 
-            // 5️⃣ Helper: calculate eligible
-            decimal CalculateEligible(decimal totalYearlyLeave, decimal? remaining)
+                // 5️⃣ Helper: calculate eligible
+                decimal CalculateEligible(decimal totalYearlyLeave, decimal? remaining)
+                {
+                    decimal perMonth = totalYearlyLeave / 12m;
+                    decimal accrued = perMonth * currentMonth;
+                    decimal eligible = accrued - ((totalYearlyLeave - (remaining ?? 0)));
+                    return eligible < 0 ? 0 : Math.Round(eligible, 2);
+                }
+
+                // 6️⃣ Map leave types to DTO, only include eligible leaves
+                var result = leaveTypes
+                    .Where(lt =>
+                    {
+                        // Check employee eligibility for this leave type
+                        return (lt.Code == "PL" && employee.IsPLApplicable == true)
+                            || (lt.Code == "CL" && employee.IsCLApplicable == true)
+                            || (lt.Code == "FL" && employee.IsFLApplicable == true)
+                            // add more leave codes here if needed
+                            ;
+                    })
+                    .Select(lt =>
+                    {
+                        decimal remaining = leaveMapping.ContainsKey(lt.Code) ? leaveMapping[lt.Code] ?? 0 : 0;
+                        decimal eligible = CalculateEligible((decimal)lt.TotalNoOfLeave, remaining);
+                        decimal taken = (decimal)lt.TotalNoOfLeave - remaining;
+
+                        return new EmployeeLeaveDTO
+                        {
+                            Id = lt.Id,
+                            Text = lt.Name,
+                            Value = lt.Code,
+                            EmpCode = employee.EmpCode,
+                            EmpName = employee.EmpName,
+                            IsProfileCompleted = employee.IsProfileCompleted,
+                            IsProfileApproved = employee.IsProfileApproved,
+                            IsLeaveApplicable = employee.IsLeaveApplicable,
+                            IsPLApplicable = employee.IsPLApplicable,
+                            IsCLApplicable = employee.IsCLApplicable,
+                            IsFLApplicable = employee.IsFLApplicable,
+
+                            RemainingCount = remaining,
+                            TakenCount = taken,
+                            EligibleCount = eligible
+                        };
+                    })
+                    .ToList();
+
+                apiResult.IsSuccessful = result.Count > 0;
+                apiResult.Message = result.Count > 0 ? "Success" : "No eligible leave types found";
+                apiResult.Data = result;
+                return apiResult;
+            }
+            catch (Exception ex)
             {
-                decimal perMonth = totalYearlyLeave / 12m;
-                decimal accrued = perMonth * currentMonth;
-                decimal eligible = accrued - ((totalYearlyLeave - (remaining ?? 0)));
-                return eligible < 0 ? 0 : Math.Round(eligible, 2);
+                return null;
+            }                     
+        }
+
+
+
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeCodeListAsync(int? DeptId)
+        {
+            var apiResult = new ApiResult<List<CustomSelectListItem>>();
+
+            // Fetch base query
+            var query = _context.Employees.Where(w => w.IsActive == true);
+
+            // Apply department filter if DeptId is not null or empty
+            if (DeptId > 0)
+            {
+                query = query.Where(e => e.DeptId == DeptId);
             }
 
-            // 6️⃣ Map leave types to DTO, only include eligible leaves
-            var result = leaveTypes
-                .Where(lt =>
-                {
-                    // Check employee eligibility for this leave type
-                    return (lt.Code == "PL" && employee.IsPLApplicable == true)
-                        || (lt.Code == "CL" && employee.IsCLApplicable == true)
-                        || (lt.Code == "FL" && employee.IsFLApplicable == true)
-                        // add more leave codes here if needed
-                        ;
-                })
-                .Select(lt =>
-                {
-                    decimal remaining = leaveMapping.ContainsKey(lt.Code) ? leaveMapping[lt.Code] ?? 0 : 0;
-                    decimal eligible = CalculateEligible((decimal)lt.TotalNoOfLeave, remaining);
-                    decimal taken = (decimal)lt.TotalNoOfLeave - remaining;
+            // Project to CustomSelectListItem
+            var employeeList = await query.Select(s => new CustomSelectListItem
+            {
+                Text = s.EmpName + " (" + s.EmpCode + ")",
+                Value = s.EmpCode
+            }).OrderBy(o => o.Text).ToListAsync();
 
-                    return new EmployeeLeaveDTO
-                    {
-                        Id = lt.Id,
-                        Text = lt.Name,
-                        Value = lt.Code,
-                        EmpCode = employee.EmpCode,
-                        EmpName = employee.EmpName,
-                        IsProfileCompleted = employee.IsProfileCompleted,
-                        IsProfileApproved = employee.IsProfileApproved,
-                        IsLeaveApplicable = employee.IsLeaveApplicable,
-                        IsPLApplicable = employee.IsPLApplicable,
-                        IsCLApplicable = employee.IsCLApplicable,
-                        IsFLApplicable = employee.IsFLApplicable,
-
-                        RemainingCount = remaining,
-                        TakenCount = taken,
-                        EligibleCount = eligible
-                    };
-                })
-                .ToList();
-
-            apiResult.IsSuccessful = result.Count > 0;
-            apiResult.Message = result.Count > 0 ? "Success" : "No eligible leave types found";
-            apiResult.Data = result;
+            // Build response
+            apiResult.IsSuccessful = employeeList.Any();
+            apiResult.Message = employeeList.Any() ? "Success" : "No data found";
+            apiResult.Data = employeeList;
 
             return apiResult;
         }
+
 
     }
 }

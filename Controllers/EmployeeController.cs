@@ -294,6 +294,13 @@ namespace LHS_WEB_API.Controllers
             return Ok(data);
         }
 
+        [HttpPost("GetEmployeeAttendanceData")]
+        public async Task<IActionResult> GetEmployeeAttendanceData([FromBody] string? EmpCode)
+        {
+            var data = await _service.GetEmployeeAttendanceDataAsync(EmpCode);
+            return Ok(data);
+        }
+
 
         [HttpGet("GetAttendanceList")]
         public async Task<IActionResult> GetAttendanceList([FromQuery] string empCode)
