@@ -25,7 +25,7 @@ namespace LHS_WEB_API.Interface
 
         Task<object?> GetAttendanceDataByDateAsync(DateTime date);
         Task<ApiResult> SubmitDailyAttendanceAsync(List<AttendanceDailyModel> attendanceModels, double userLat, double userLon);
-        Task<ApiResult> UpdateSubmittedAttendanceAsync(List<AttendanceDailyModel> attendanceModels);
+        Task<ApiResult> UpdateSubmittedAttendanceAsync(List<AttendanceDailyModel> attendanceModels, string empCode);
         Task<Employee> AddExistingEmployee(Employee employee);
         Task<ApiResult<string>> UploadAttachemnt(EmpUploadAttchmentDTO employee);
 

@@ -309,7 +309,7 @@ namespace LHS_WEB_API.Controllers
             return Ok(data);
         }
 
-        [Authorize(Policy = "RequireEmployeeRole")]
+        //[Authorize(Policy = "RequireEmployeeRole")]
         [HttpPost("SubmitDailyAttendance")]
         public async Task<IActionResult> SubmitDailyAttendance([FromBody] List<AttendanceDailyModel> attendanceModels, [FromQuery] double userLat, [FromQuery] double userLon)
         {
@@ -318,9 +318,9 @@ namespace LHS_WEB_API.Controllers
         }
 
         [HttpPost("UpdateSubmittedAttendance")]
-        public async Task<IActionResult> UpdateSubmittedAttendance([FromBody] List<AttendanceDailyModel> attendanceModels)
+        public async Task<IActionResult> UpdateSubmittedAttendance([FromBody] List<AttendanceDailyModel> attendanceModels,[FromQuery] string empCode)
         {
-            var result = await _service.UpdateSubmittedAttendanceAsync(attendanceModels);
+            var result = await _service.UpdateSubmittedAttendanceAsync(attendanceModels, empCode);
 
             if (result.IsSuccessful)
                 return Ok(result);

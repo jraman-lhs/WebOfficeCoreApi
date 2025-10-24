@@ -241,7 +241,7 @@ namespace LHS_WEB_API.InterfaceServices
                 LocalAddress = employee.LocalAddress,
 
                 EmployeeBanks = employeeBanksDto,
-                IsProfileApproved = employee.IsProfileApproved ?? false,                
+                IsProfileApproved = employee.IsProfileApproved ?? false,
                 IsProfileCompleted = employee.IsProfileCompleted ?? false,
 
                 IsLeaveApplicable = employee.IsLeaveApplicable ?? false,
@@ -262,7 +262,7 @@ namespace LHS_WEB_API.InterfaceServices
         {
             //var user = await _userManager.FindByNameAsync(userName);
             //if (user == null || string.IsNullOrWhiteSpace(user.EmpCode))
-                //throw new BadRequestException("User or associated employee or Employee Code not found");
+            //throw new BadRequestException("User or associated employee or Employee Code not found");
 
             //userName and EmpCode is same
             var id = await _context.Employees.Where(e => e.EmpCode == userName).Select(e => e.Id).FirstOrDefaultAsync();
@@ -324,7 +324,7 @@ namespace LHS_WEB_API.InterfaceServices
                 employee.IsCLApplicable = false;
                 employee.IsFLApplicable = false;
                 employee.IsInsuranceApplicable = false;
-            
+
                 _context.Employees.Add(employee);
                 await _context.SaveChangesAsync(); // Save to get Employee Id
 
@@ -571,7 +571,7 @@ namespace LHS_WEB_API.InterfaceServices
                 //BankPassbookDocDocPath
                 if (model.BankPassbookDoc != null)
                 {
-                   // employee.BankPassbookDocPath = await SaveFileAsync(model.BankPassbookDoc, "bankPassbookDoc");
+                    // employee.BankPassbookDocPath = await SaveFileAsync(model.BankPassbookDoc, "bankPassbookDoc");
                 }
 
                 if (model.OtherDocs != null && model.OtherDocs.Any())
@@ -645,7 +645,7 @@ namespace LHS_WEB_API.InterfaceServices
                 EmpDetails.IsCLApplicable = false;
                 EmpDetails.IsFLApplicable = false;
                 EmpDetails.IsInsuranceApplicable = false;
-                         
+
 
                 // Create ASP.NET Identity user
                 var userToAdd = new ApplicationUser
@@ -1107,7 +1107,7 @@ namespace LHS_WEB_API.InterfaceServices
                     OutTime = a.OutTime ?? string.Empty,
                     //AttendanceRemarks = a.AttendanceRemarks ?? string.Empty,
                     InRemarks = a.InRemarks ?? string.Empty,
-                    OutRemarks = a.OutRemarks ??string.Empty,
+                    OutRemarks = a.OutRemarks ?? string.Empty,
                     Status = a.AttendanceStatus ?? string.Empty,
                     Shift = a.Shift ?? string.Empty,
                     LeaveType = a.LeaveType ?? string.Empty,
@@ -1196,7 +1196,7 @@ namespace LHS_WEB_API.InterfaceServices
         public async Task<IEnumerable<object>> GetAttendanceListAsync(string empCode)
         {
             //var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
-           // var empCode = code?.EmpCode;
+            // var empCode = code?.EmpCode;
 
             if (string.IsNullOrWhiteSpace(empCode))
                 return Enumerable.Empty<object>();
@@ -1243,8 +1243,11 @@ namespace LHS_WEB_API.InterfaceServices
             var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
             var empCode = code.EmpCode;
             if (string.IsNullOrWhiteSpace(empCode))
-                return (ApiResult)Enumerable.Empty<object>();
-
+            {
+                result.IsSuccessful = false;
+                result.Message = "Failed to save attendance.Emp Code not found.";
+                return result;
+            }
             var empId = await _context.Employees.Where(e => e.EmpCode == empCode).Select(e => e.Id).FirstOrDefaultAsync();
             if (empId != 0)
             {
@@ -1256,7 +1259,7 @@ namespace LHS_WEB_API.InterfaceServices
                 //    return result;
                 //}
             }
-           
+
             foreach (var model in attendanceModels)
             {
                 if (!DateTime.TryParse(model.AttendanceDate, out var parsedDate))
@@ -1285,8 +1288,8 @@ namespace LHS_WEB_API.InterfaceServices
                             Shift = model.Shift == "" ? "NA" : model.Shift,
                             //AttendanceRemarks = model.AttendanceRemarks,
                             InRemarks = model.InRemarks,
-                            OutRemarks = model.OutRemarks,                            
-                            AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent": model.Status,
+                            OutRemarks = model.OutRemarks,
+                            AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent" : model.Status,
                             //CreatedBy = userId,
                             CreatedBy = _appUserService.UserId,
                             CreatedDate = DateTime.Now,
@@ -1322,7 +1325,7 @@ namespace LHS_WEB_API.InterfaceServices
                                 default:
                                     return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
                             }
-                        }                 
+                        }
                     }
                     else
                     {
@@ -1393,7 +1396,7 @@ namespace LHS_WEB_API.InterfaceServices
                         //    attendance.AttendanceRemarks = $"In remarks: {model.AttendanceRemarks}";
                         //}
 
-                        attendance.InRemarks = model.InRemarks;                        
+                        attendance.InRemarks = model.InRemarks;
                         attendance.UpdatedBy = _appUserService.UserId;
                         attendance.UpdatedDate = DateTime.Now;
                     }
@@ -1443,23 +1446,27 @@ namespace LHS_WEB_API.InterfaceServices
                 result.IsSuccessful = false;
                 result.Message = "Failed to save attendance. Please try again.";
                 return result;
-            }         
-        }   
+            }
+        }
 
 
-        public async Task<ApiResult> UpdateSubmittedAttendanceAsync(List<AttendanceDailyModel> attendanceModels)
+        public async Task<ApiResult> UpdateSubmittedAttendanceAsync(List<AttendanceDailyModel> attendanceModels, string empCode)
         {
             var result = new ApiResult();
             try
             {
                 var res = 0;
                 var currentTime = DateTime.Now;
-                var thresholdTime = DateTime.Today.AddHours(18);
+                //var thresholdTime = DateTime.Today.AddHours(18);
 
-                var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
-                var empCode = code.EmpCode;
+                //var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
+                // var empCode = code.EmpCode;
                 if (string.IsNullOrWhiteSpace(empCode))
-                    return (ApiResult)Enumerable.Empty<object>();
+                {
+                    result.IsSuccessful = false;
+                    result.Message = "Failed to save attendance. Please try again.";
+                    return result;
+                }
                 var empId = await _context.Employees
                     .Where(e => e.EmpCode == empCode)
                     .Select(e => e.Id)
@@ -1487,127 +1494,93 @@ namespace LHS_WEB_API.InterfaceServices
 
                     if (attendance == null)
                     {
-                        if (currentTime < thresholdTime)
+                        attendance = new EmployeeAttendanceDaily
                         {
-                            attendance = new EmployeeAttendanceDaily
-                            {
-                                EmpId = empId,
-                                EmpCode = empCode,
-                                AttendanceDate = parsedDate.Date,
-                                InTime = model.InTime == "" ? null : model.InTime,
-                                OutTime = model.OutTime == "" ? null : model.OutTime,
-                                Shift = model.Shift == "" ? "NA" : model.Shift,
-                                AttendanceRemarks = model.AttendanceRemarks,
-                                AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent" : model.Status,
-                                CreatedBy = _appUserService.UserId,
-                                CreatedDate = DateTime.Now,
-                                IsActive = true
-                            };
+                            EmpId = empId,
+                            EmpCode = empCode,
+                            AttendanceDate = parsedDate.Date,
+                            InTime = model.InTime == "" ? null : model.InTime,
+                            OutTime = model.OutTime == "" ? null : model.OutTime,
+                            Shift = model.Shift == "" ? null : model.Shift,
+                            AttendanceRemarks = model.AttendanceRemarks,//change to admin remarks
+                            InRemarks = model.InRemarks,
+                            OutRemarks = model.OutRemarks,
+                            AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent" : model.Status,
+                            LeaveType = model.LeaveType,
+                            CreatedBy = _appUserService.UserId,
+                            CreatedDate = DateTime.Now,
+                            IsActive = true
+                        };
 
-                            await _context.EmployeeAttendanceDaily.AddAsync(attendance);
+                        await _context.EmployeeAttendanceDaily.AddAsync(attendance);
 
-                            if (!string.IsNullOrEmpty(model.LeaveType))
-                            {
-
-                                //if leave type is selected then substarct that leave from employee remaining count.
-                                var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
-                                // Step 2: Check if the provided leave type is valid
-                                if (!leaveTypeList.Contains(model.LeaveType))
-                                {
-                                    return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
-                                }
-                                var employeeData = _context.Employees.Where(w => w.EmpCode == empCode && w.Id == empId).FirstOrDefault();
-
-                                switch (model.LeaveType)
-                                {
-                                    case "PL":
-                                        employeeData.RemainingPaidLeave = employeeData.RemainingPaidLeave - 1;
-                                        break;
-                                    case "CL":
-                                        employeeData.RemainingCasualLeave = employeeData.RemainingCasualLeave - 1;
-                                        break;
-                                    case "FL":
-                                        employeeData.RemainingFestivalLeave = employeeData.RemainingFestivalLeave - 1;
-                                        break;
-                                    // Add more cases if needed
-                                    default:
-                                        return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
-                                }
-                            }
-                        }
-                        else
+                        if (!string.IsNullOrEmpty(model.LeaveType))
                         {
-                            attendance = new EmployeeAttendanceDaily
+                            //if leave type is selected then substarct that leave from employee remaining count.
+                            var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
+                            // Step 2: Check if the provided leave type is valid
+                            if (!leaveTypeList.Contains(model.LeaveType))
                             {
-                                EmpId = empId,
-                                EmpCode = empCode,
-                                AttendanceDate = parsedDate.Date,
-                                InTime = model.InTime == "" ? null : model.InTime,
-                                OutTime = model.OutTime == "" ? null : model.OutTime,
-                                Shift = model.Shift == "" ? null : model.Shift,
-                                AttendanceRemarks = model.AttendanceRemarks,
-                                AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent" : model.Status,
-                                CreatedBy = _appUserService.UserId,
-                                CreatedDate = DateTime.Now,
-                                IsActive = true
-                            };
-
-                            await _context.EmployeeAttendanceDaily.AddAsync(attendance);
-
-                            if (!string.IsNullOrEmpty(model.LeaveType))
-                            {
-                                //if leave type is selected then substarct that leave from employee remaining count.
-                                var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
-                                // Step 2: Check if the provided leave type is valid
-                                if (!leaveTypeList.Contains(model.LeaveType))
-                                {
-                                    return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
-                                }
-                                var employeeData = _context.Employees.Where(w => w.EmpCode == empCode && w.Id == empId).FirstOrDefault();
-
-                                switch (model.LeaveType)
-                                {
-                                    case "PL":
-                                        employeeData.RemainingPaidLeave = employeeData.RemainingPaidLeave - 1;
-                                        break;
-                                    case "CL":
-                                        employeeData.RemainingCasualLeave = employeeData.RemainingCasualLeave - 1;
-                                        break;
-                                    case "FL":
-                                        employeeData.RemainingFestivalLeave = employeeData.RemainingFestivalLeave - 1;
-                                        break;
-                                    // Add more cases if needed
-                                    default:
-                                        return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
-                                }
+                                return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
                             }
+                            var employeeData = _context.Employees.Where(w => w.EmpCode == empCode && w.Id == empId).FirstOrDefault();
 
+                            switch (model.LeaveType)
+                            {
+                                case "PL":
+                                    employeeData.RemainingPaidLeave = employeeData.RemainingPaidLeave - 1;
+                                    break;
+                                case "CL":
+                                    employeeData.RemainingCasualLeave = employeeData.RemainingCasualLeave - 1;
+                                    break;
+                                case "FL":
+                                    employeeData.RemainingFestivalLeave = employeeData.RemainingFestivalLeave - 1;
+                                    break;
+                                // Add more cases if needed
+                                default:
+                                    return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
+                            }
                         }
                     }
                     else
                     {
-                        if (model.InTime != null && currentTime < thresholdTime)
+                        attendance.InTime = model.InTime == "" ? null : model.InTime;
+                        attendance.Shift = model.Shift == "" ? "NA" : model.Shift;
+                        attendance.AttendanceRemarks = model.AttendanceRemarks;
+                        attendance.InRemarks = model.InRemarks;
+                        attendance.OutTime = model.OutTime == "" ? null : model.OutTime;
+                        attendance.OutRemarks = model.OutRemarks;
+
+                        attendance.UpdatedBy = _appUserService.UserId;
+                        attendance.UpdatedDate = DateTime.Now;
+
+
+                        if (!string.IsNullOrEmpty(model.LeaveType))
                         {
-                            attendance.InTime = model.InTime == "" ? null : model.InTime;
-                            attendance.Shift = model.Shift == "" ? "NA" : model.Shift;
-                            //attendance.AttendanceRemarks = model.AttendanceRemarks;
-                            attendance.InRemarks = model.InRemarks;
-                            attendance.UpdatedBy = _appUserService.UserId;
-                            attendance.UpdatedDate = DateTime.Now;
-                        }
-                        else if (model.OutTime != null && currentTime >= thresholdTime)
-                        {
-                            attendance.OutTime = model.OutTime == "" ? null : model.OutTime;
-                            //attendance.AttendanceRemarks = model.AttendanceRemarks;
-                            attendance.OutRemarks = model.OutRemarks;
-                            attendance.UpdatedBy = _appUserService.UserId;
-                            attendance.UpdatedDate = DateTime.Now;
-                        }
-                        else
-                        {
-                            result.IsSuccessful = false;
-                            result.Message = "Can't save Out Time before 6:00 pm !!";
-                            return result;
+                            //if leave type is selected then substarct that leave from employee remaining count.
+                            var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
+                            // Step 2: Check if the provided leave type is valid
+                            if (!leaveTypeList.Contains(model.LeaveType))
+                            {
+                                return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
+                            }
+                            var employeeData = _context.Employees.Where(w => w.EmpCode == empCode && w.Id == empId).FirstOrDefault();
+
+                            switch (model.LeaveType)
+                            {
+                                case "PL":
+                                    employeeData.RemainingPaidLeave = employeeData.RemainingPaidLeave - 1;
+                                    break;
+                                case "CL":
+                                    employeeData.RemainingCasualLeave = employeeData.RemainingCasualLeave - 1;
+                                    break;
+                                case "FL":
+                                    employeeData.RemainingFestivalLeave = employeeData.RemainingFestivalLeave - 1;
+                                    break;
+                                // Add more cases if needed
+                                default:
+                                    return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
+                            }
                         }
                     }
                     if (!string.IsNullOrEmpty(attendance.OutTime))
@@ -1617,7 +1590,7 @@ namespace LHS_WEB_API.InterfaceServices
                     else
                     {
                         res = await _context.SaveChangesAsync();
-                    }                                            
+                    }
                 }
 
                 if (res > 0)
@@ -1631,7 +1604,7 @@ namespace LHS_WEB_API.InterfaceServices
                     result.IsSuccessful = false;
                     result.Message = "Failed to save attendance. Please try again.";
                     return result;
-                }                              
+                }
             }
             catch (Exception ex)
             {
@@ -1642,7 +1615,7 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
-        private  int UpdateMonthlyAttendance(int empId, string empCode, EmployeeAttendanceDaily attendance)
+        private int UpdateMonthlyAttendance(int empId, string empCode, EmployeeAttendanceDaily attendance)
         {
             if (string.IsNullOrEmpty(attendance.OutTime))
                 return 0;
@@ -1652,7 +1625,7 @@ namespace LHS_WEB_API.InterfaceServices
             int year = attendance.AttendanceDate.Year;
 
             // Step 1: Get or Create Monthly Record
-            var monthlyAttendance =  _context.EmployeeAttendances
+            var monthlyAttendance = _context.EmployeeAttendances
                 .FirstOrDefault(m => m.EmpCode == empCode && m.Month == month && m.Year == year);
 
             // Step 2: Calculate total days, holidays, Sundays
@@ -1695,12 +1668,12 @@ namespace LHS_WEB_API.InterfaceServices
                     IsActive = true
                 };
 
-                 _context.EmployeeAttendances.Add(monthlyAttendance);
+                _context.EmployeeAttendances.Add(monthlyAttendance);
             }
             else
             {
                 // Step 4: Only increment PrsDays if this day wasn't counted already
-                bool alreadyCounted =  _context.EmployeeAttendanceDaily
+                bool alreadyCounted = _context.EmployeeAttendanceDaily
                     .Any(x => x.EmpCode == empCode &&
                                    x.AttendanceDate.Date == attendance.AttendanceDate.Date && x.InTime != null &&
                                    x.OutTime != null && x.AttendanceStatus == "Present");
@@ -1729,7 +1702,7 @@ namespace LHS_WEB_API.InterfaceServices
 
         #region Leave management
         public async Task<EmployeeLeaveDTO> GetEmployeeLeaveData(string userCode)
-        {        
+        {
             var id = await _context.Employees.Where(e => e.EmpCode == userCode).Select(e => e.Id).FirstOrDefaultAsync();
             if (id == 0)
                 throw new BadRequestException($"Employee not found for the given Employee Code: {userCode}");
@@ -1750,10 +1723,10 @@ namespace LHS_WEB_API.InterfaceServices
                     TotalRemainingLeave = s.TotalRemainingLeave,
                     RemainingPaidLeave = s.RemainingPaidLeave,
                     RemainingCasualLeave = s.RemainingCasualLeave,
-                    RemainingFestivalLeave = s.RemainingFestivalLeave,             
+                    RemainingFestivalLeave = s.RemainingFestivalLeave,
                 })
                 .FirstOrDefaultAsync(e => e.EmpCode == userCode);
-          
+
             if (employee == null)
                 throw new BadRequestException($"Employee not found for the given Employee Code: {userCode}");
 
