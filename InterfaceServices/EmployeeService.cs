@@ -1544,6 +1544,7 @@ namespace LHS_WEB_API.InterfaceServices
                     }
                     else
                     {
+                        attendance.AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent" : model.Status;
                         attendance.InTime = model.InTime == "" ? null : model.InTime;
                         attendance.Shift = model.Shift == "" ? "NA" : model.Shift;
                         attendance.AttendanceRemarks = model.AttendanceRemarks;
@@ -1583,7 +1584,7 @@ namespace LHS_WEB_API.InterfaceServices
                             }
                         }
                     }
-                    if (!string.IsNullOrEmpty(attendance.OutTime))
+                    if (!string.IsNullOrEmpty(attendance.InTime))
                     {
                         res = UpdateMonthlyAttendance(empId, empCode, attendance);
                     }
@@ -1626,7 +1627,7 @@ namespace LHS_WEB_API.InterfaceServices
 
             // Step 1: Get or Create Monthly Record
             var monthlyAttendance = _context.EmployeeAttendances
-                .FirstOrDefault(m => m.EmpCode == empCode && m.Month == month && m.Year == year);
+                .FirstOrDefault(m => m.EmpCode == empCode && m.Month == month && m.Year == year && m.IsActive);
 
             // Step 2: Calculate total days, holidays, Sundays
             int totalDays = DateTime.DaysInMonth(year, monthNumber);
