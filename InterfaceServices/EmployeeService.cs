@@ -55,7 +55,7 @@ namespace LHS_WEB_API.InterfaceServices
 
         public async Task<(IEnumerable<Employee> Items, int TotalCount)> GetFilteredAsync(EmployeeQueryParameters query)
         {
-            var data = _context.Employees.AsQueryable();
+            var data = _context.Employees.Where(w => w.IsActive == true).AsQueryable();
 
             // Filtering logic
             if (query.Filters != null && query.Filters.Any())
@@ -1743,16 +1743,16 @@ namespace LHS_WEB_API.InterfaceServices
             // Calculate movable holidays if needed (for now, some static + lunar placeholders)
             return new List<DateTime>
             {
-                new DateTime(year, 1, 1),   // New Year's Day
+                //new DateTime(year, 1, 1),   // New Year's Day
                 //new DateTime(year, 1, 14),  // Makar Sankranti / Pongal
                 new DateTime(year, 1, 26),  // Republic Day
 
                 //new DateTime(year, 3, 1),   // Maha Shivratri (approx)
-                new DateTime(year, 3, 17),  // Holi (approx)
+                //new DateTime(year, 3, 17),  // Holi (approx)
                 //new DateTime(year, 3, 30),  // Good Friday (approx)
 
                 ////new DateTime(year, 4, 14),  // Ambedkar Jayanti / Baisakhi / Tamil New Year
-                new DateTime(year, 4, 18),  // Ram Navami (approx)
+                //new DateTime(year, 4, 18),  // Ram Navami (approx)
 
                 new DateTime(year, 5, 1),   // Labour Day
 

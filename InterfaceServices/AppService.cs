@@ -165,11 +165,11 @@ namespace LHS_WEB_API.InterfaceServices
             {
                 query = query.Where(e => e.DeptId == DeptId);
             }
-
+        
             // Project to CustomSelectListItem
             var employeeList = await query.Select(s => new CustomSelectListItem
             {
-                Text = s.EmpName + " (" + s.EmpCode + ")",
+                Text = s.EmpName + " (" + s.EmpCode + ")" + "(P-day:"+ _context.EmployeeAttendances.Where(w => w.IsActive && w.EmpCode == s.EmpCode).Select(p => p.PrsDays).FirstOrDefault() +" )",
                 Value = s.EmpCode
             }).OrderBy(o => o.Text).ToListAsync();
 
