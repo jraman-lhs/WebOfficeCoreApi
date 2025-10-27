@@ -141,7 +141,11 @@ namespace LHS_WEB_API.Models.ViewModel
             public string code { get; set; }
             public string Name { get; set; }
         }
-
+        public class EmployeeCodeListRequest
+        {
+            public int? DeptId { get; set; }
+            public string Month { get; set; }
+        }
         public class Menupermission
         {
             public string code { get; set; }

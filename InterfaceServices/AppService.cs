@@ -153,10 +153,10 @@ namespace LHS_WEB_API.InterfaceServices
 
 
 
-        public async Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeCodeListAsync(int? DeptId)
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeCodeListAsync(int? DeptId,string month)
         {
             var apiResult = new ApiResult<List<CustomSelectListItem>>();
-
+            var year = DateTime.Now.Year;
             // Fetch base query
             var query = _context.Employees.Where(w => w.IsActive == true);
 
@@ -165,11 +165,18 @@ namespace LHS_WEB_API.InterfaceServices
             {
                 query = query.Where(e => e.DeptId == DeptId);
             }
-        
+
+            // If month is null or empty, default to current month's full name
+            if (string.IsNullOrWhiteSpace(month))
+            {
+                month = DateTime.Now.ToString("MMMM").ToLower();
+            }
+           
+
             // Project to CustomSelectListItem
             var employeeList = await query.Select(s => new CustomSelectListItem
             {
-                Text = s.EmpName + " (" + s.EmpCode + ")" + "(P-day:"+ _context.EmployeeAttendances.Where(w => w.IsActive && w.EmpCode == s.EmpCode).Select(p => p.PrsDays).FirstOrDefault() +" )",
+                Text = s.EmpName + " (" + s.EmpCode + ")" + "(P-day:"+ _context.EmployeeAttendances.Where(w => w.IsActive && w.EmpCode == s.EmpCode && w.Month.ToLower() == month.ToLower() && w.Year == year).Select(p => p.PrsDays).FirstOrDefault() +" )",
                 Value = s.EmpCode
             }).OrderBy(o => o.Text).ToListAsync();
 
