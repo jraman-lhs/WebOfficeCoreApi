@@ -6,7 +6,10 @@ namespace LHS_WEB_API.Interface
 {
     public interface IAppServices
     {
-        Task<ApiResult<List<EmployeeLeaveDTO>>> GetLeaveTypeAsync();
+        Task<ApiResult<List<EmployeeLeaveDTO>>> GetLeaveTypeAsync(string empCode = null);             
         Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeCodeListAsync(int? DeptId, string month);
+
+
+        Task<ApiResult<List<CustomSelectListItem>>> GetDepartmentAsync();
     }
 }

@@ -41,19 +41,25 @@ namespace LHS_WEB_API.InterfaceServices
             _emailService = emailService;
             _configuration = configuration;
         }
-       
-        public async Task<ApiResult<List<EmployeeLeaveDTO>>> GetLeaveTypeAsync()
+
+        public async Task<ApiResult<List<EmployeeLeaveDTO>>> GetLeaveTypeAsync(string empCode = null)
         {
             try
             {
                 var apiResult = new ApiResult<List<EmployeeLeaveDTO>>();
                 var userID = _appUserService.UserId;
 
-                // 1️⃣ Get employee code
-                var empCode = _context.Users
-                    .Where(u => u.Id == userID)
-                    .Select(u => u.EmpCode)
-                    .FirstOrDefault();
+                if (string.IsNullOrEmpty(empCode))
+                {
+                    empCode = _context.Users
+                               .Where(u => u.Id == userID)
+                               .Select(u => u.EmpCode)
+                               .FirstOrDefault();
+                }
+                else
+                {
+                    empCode = empCode.Trim();
+                }
 
                 if (empCode == null)
                 {
@@ -148,12 +154,12 @@ namespace LHS_WEB_API.InterfaceServices
             catch (Exception ex)
             {
                 return null;
-            }                     
+            }
         }
 
 
 
-        public async Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeCodeListAsync(int? DeptId,string month)
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeCodeListAsync(int? DeptId, string month)
         {
             var apiResult = new ApiResult<List<CustomSelectListItem>>();
             var year = DateTime.Now.Year;
@@ -171,12 +177,12 @@ namespace LHS_WEB_API.InterfaceServices
             {
                 month = DateTime.Now.ToString("MMMM").ToLower();
             }
-           
+
 
             // Project to CustomSelectListItem
             var employeeList = await query.Select(s => new CustomSelectListItem
             {
-                Text = s.EmpName + " (" + s.EmpCode + ")" + "(P-day:"+ _context.EmployeeAttendances.Where(w => w.IsActive && w.EmpCode == s.EmpCode && w.Month.ToLower() == month.ToLower() && w.Year == year).Select(p => p.PrsDays).FirstOrDefault() +" )",
+                Text = s.EmpName + " (" + s.EmpCode + ")" + "(P-day:" + _context.EmployeeAttendances.Where(w => w.IsActive && w.EmpCode == s.EmpCode && w.Month.ToLower() == month.ToLower() && w.Year == year).Select(p => p.PrsDays).FirstOrDefault() + " )",
                 Value = s.EmpCode
             }).OrderBy(o => o.Text).ToListAsync();
 
@@ -188,6 +194,24 @@ namespace LHS_WEB_API.InterfaceServices
             return apiResult;
         }
 
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetDepartmentAsync()
+        {
+            var apiResult = new ApiResult<List<CustomSelectListItem>>();
+            var departments = await _context.Departments
+                .Where(e => e.IsActive)
+                .Select(g => new CustomSelectListItem
+                {
+                    Text = g.DeptName,
+                    Value = g.Id.ToString(),
+                    CustomText = g.DeptName + " (" + g.DeptCode + ")"
+                })
+                .OrderBy(d => d.Text)
+                .ToListAsync();
+            apiResult.IsSuccessful = departments.Any();
+            apiResult.Message = departments.Any() ? "Success" : "No data found";
+            apiResult.Data = departments;
+            return apiResult;
 
+        }
     }
 }

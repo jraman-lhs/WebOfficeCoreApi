@@ -25,13 +25,12 @@ namespace LHS_WEB_API.Controllers
 
         #region Leave
         [HttpGet("GetLeaveTypeMaster")]
-        public async Task<ActionResult<LeaveTypeMaster>> GetLeaveTypeMaster()
+        public async Task<ActionResult<LeaveTypeMaster>> GetLeaveTypeMaster([FromQuery] string empCode=null)
         {
-            var data = await _service.GetLeaveTypeAsync();
-            if (data == null) return NotFound();
+            var data = await _service.GetLeaveTypeAsync(empCode);
+            //if (data == null) return NotFound();
             return Ok(data);
-        }
-
+        }   
         #endregion
 
         #region Employee
@@ -39,14 +38,25 @@ namespace LHS_WEB_API.Controllers
         public async Task<ActionResult<List<CustomSelectListItem>>> GetEmployeeCodeList([FromBody] EmployeeCodeListRequest request)
         {
             var data = await _service.GetEmployeeCodeListAsync(request.DeptId, request.Month);
-            if (data == null || !data.Data.Any())
-                return NotFound();
+            //if (data == null || !data.Data.Any())
+            //    return NotFound();
 
             return Ok(data);
         }
 
 
 
+        #endregion
+
+        #region Department
+        [HttpGet("GetDepartment")]
+        public async Task<ActionResult<List<CustomSelectListItem>>> GetDepartment()
+        {
+            var data = await _service.GetDepartmentAsync();
+            if (data == null || !data.Data.Any())
+                return NotFound();
+            return Ok(data);
+        }
         #endregion
 
     }

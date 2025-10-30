@@ -318,6 +318,25 @@ namespace LHS_WEB_API.Models.TableModel
             public bool IsActive { get; set; }           
         }
 
+        [Table("Department")]
+        public class Department
+        {
+            [Key]
+            public int Id { get; set; }
+            public string DeptCode { get; set; }
+            public string DeptName { get; set; }
+            public string Address { get; set; }
+            public string Phone { get; set; }
+            public string Email { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; } = DateTime.Now;
+            public string UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+        }
+
+
+
         #endregion
 
 

@@ -146,6 +146,14 @@ namespace LHS_WEB_API.Models.ViewModel
             public int? DeptId { get; set; }
             public string Month { get; set; }
         }
+
+        public class MonthlyAttendanceRequest
+        {
+            public int? DeptId { get; set; }
+            public string Month { get; set; }
+            public int Year { get; set; }
+        }
+
         public class Menupermission
         {
             public string code { get; set; }
@@ -428,6 +436,31 @@ namespace LHS_WEB_API.Models.ViewModel
 
         }
 
+        public class EmployeeAttendanceDTO
+        {
+            public int Id { get; set; }
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+            public string EmpName { get; set; }
+            public string Department { get; set; }
+            public string Month { get; set; }
+            public int Year { get; set; }
+            public decimal? TotalDays { get; set; }
+            public decimal? PrsDays { get; set; }
+            public decimal? LeaveDays { get; set; }            
+            public decimal? ExtraDays { get; set; }
+            public decimal? AbsDays { get; set; }
+            public decimal? OffDays { get; set; }
+            public decimal? WorkDays { get; set; }
+            public bool IsChecked { get; set; }
+            public string CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; }
+            public string UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+        }
+
+
         public class EmployeeQueryParameters
         {
             public int Page { get; set; } = 0;
@@ -500,6 +533,25 @@ namespace LHS_WEB_API.Models.ViewModel
         {
             public string CustomText { get; set; }
         }
+
+        public class DepartmentDTO
+        {            
+            public int Id { get; set; }
+            public string DeptCode { get; set; }
+            public string DeptName { get; set; }
+            public string Address { get; set; }
+            public string Phone { get; set; }
+            public string Email { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; } = DateTime.Now;
+            public string UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+        }
+
+
+
+
 
         #endregion
 

@@ -32,8 +32,13 @@ builder.Services.Configure<EmailSettings>(builder.Configuration.GetSection("Emai
 builder.Services.AddTransient<IEmailService, EmailService>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUserService, CurrentUserService>();
-builder.Services.AddScoped<IEmployeeService, EmployeeService>();
+builder.Services.AddTransient<IEmployeeService, EmployeeService>();
 builder.Services.AddTransient<IAppServices, AppService>();
+
+
+builder.Services.AddTransient<IAttendanceService, AttendanceService>();
+builder.Services.AddTransient<ISalaryProcessService, SalaryProcessService>();
+
 builder.Services.AddMemoryCache();
 
 
