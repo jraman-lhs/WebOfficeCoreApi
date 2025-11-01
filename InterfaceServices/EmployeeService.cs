@@ -1586,7 +1586,7 @@ namespace LHS_WEB_API.InterfaceServices
                     }
                     if (!string.IsNullOrEmpty(attendance.InTime))
                     {
-                        res = UpdateMonthlyAttendance(empId, empCode, attendance);
+                        res = UpdateMonthlyAttendanceByAdmin(empId, empCode, attendance);
                     }
                     else
                     {
@@ -1700,6 +1700,129 @@ namespace LHS_WEB_API.InterfaceServices
             var res = _context.SaveChanges();
             return res;
         }
+
+
+
+        private int UpdateMonthlyAttendanceByAdmin(int empId, string empCode, EmployeeAttendanceDaily attendance)
+        {
+            if (string.IsNullOrEmpty(attendance.OutTime))
+                return 0;
+
+            var month = attendance.AttendanceDate.ToString("MMMM");
+            int monthNumber = attendance.AttendanceDate.Month;
+            int year = attendance.AttendanceDate.Year;
+
+            decimal workDays = 0;
+            decimal totalOffDays = 0;
+            decimal offDays = 0;
+            decimal holidayCount = 0;
+
+           decimal totalDays =0;
+           var holidays =new List<DateTime>();
+
+            // Step 1: Get or Create Monthly Record for the employee and the month
+            var monthlyAttendance = _context.EmployeeAttendances
+                .FirstOrDefault(m => m.EmpCode == empCode && m.Month == month && m.Year == year && m.IsActive);
+
+            if (monthlyAttendance == null)
+            {
+                // Create new record if not found
+                monthlyAttendance = new EmployeeAttendance
+                {
+                    EmpId = empId,
+                    EmpCode = empCode,
+                    Month = month,
+                    Year = year,
+                    TotalDays = DateTime.DaysInMonth(year, monthNumber),
+                    PrsDays = 0,  // Initialize present days
+                    AbsDays = 0,  // Initialize absent days
+                    ExtraDays = 0,
+                    OffDays = 0,
+                    WorkDays = 0,  // Will calculate workdays
+                    CreatedBy = _appUserService.UserId,
+                    CreatedDate = DateTime.Now,
+                    IsActive = true
+                };
+
+                _context.EmployeeAttendances.Add(monthlyAttendance);
+
+                // Step 2: Calculate holidays, weekends, and workdays
+                 totalDays = DateTime.DaysInMonth(year, monthNumber);
+                 holidays = GetNationalHolidays(year);
+                
+
+                // Loop to calculate off days and holidays for the month
+                for (int day = 1; day <= totalDays; day++)
+                {
+                    var date = new DateTime(year, monthNumber, day);
+
+                    if (date.DayOfWeek == DayOfWeek.Sunday)
+                        offDays++;
+
+                    if (holidays.Any(h => h.Date == date.Date))
+                        holidayCount++;
+                }
+
+                totalOffDays = offDays + holidayCount;
+                workDays = totalDays - totalOffDays;
+
+                monthlyAttendance.OffDays = totalOffDays;
+                monthlyAttendance.WorkDays = workDays;
+            }
+
+         
+
+            // Step 3: Process daily attendance records and update monthly attendance
+            var dailyAttendances = _context.EmployeeAttendanceDaily
+                .Where(d => d.EmpCode == empCode && d.AttendanceDate.Month == monthNumber && d.AttendanceDate.Year == year && d.IsActive)
+                .ToList();
+
+            foreach (var dailyRecord in dailyAttendances)
+            {
+                // Mark Present or Absent based on attendance status
+                switch (dailyRecord.AttendanceStatus)
+                {
+                    case "Present":
+                        monthlyAttendance.PrsDays += 1;
+                        break;
+                    case "Absent":
+                        monthlyAttendance.AbsDays += 1;
+                        break;
+                    case "Off":
+                        monthlyAttendance.OffDays += 1;
+                        break;
+                    case "Leave":
+                        // Adjust based on leave types if needed, or treat it as "Absent" for now
+                        monthlyAttendance.AbsDays += 1;
+                        break;
+                        // You can add more cases if needed (like "Half-day", "Sick", etc.)
+                }
+            }
+
+            // Step 4: Dynamically handle missing days for Absent (real-time salary processing)
+            // If the day doesn't exist in the daily attendance, treat it as absent
+            var daysProcessed = dailyAttendances.Select(d => d.AttendanceDate.Day).ToList();
+
+            // Loop over all days in the month to see if any day is missing
+            for (int day = 1; day <= totalDays; day++)
+            {
+                var date = new DateTime(year, monthNumber, day);
+
+                // If attendance record doesn't exist for this day, mark it as absent (unless it's off or holiday)
+                if (!daysProcessed.Contains(day) && !holidays.Any(h => h.Date == date.Date) && date.DayOfWeek != DayOfWeek.Sunday)
+                {
+                    monthlyAttendance.AbsDays += 1;
+                }
+            }
+
+            // Step 5: Save changes to the database
+            monthlyAttendance.UpdatedBy = _appUserService.UserId;
+            monthlyAttendance.UpdatedDate = DateTime.Now;
+
+            var res = _context.SaveChanges();
+            return res;
+        }
+
 
         #region Leave management
         public async Task<EmployeeLeaveDTO> GetEmployeeLeaveData(string userCode)
