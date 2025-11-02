@@ -159,10 +159,15 @@ namespace LHS_WEB_API.InterfaceServices
 
 
 
-        public async Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeCodeListAsync(int? DeptId, string month)
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeCodeListAsync(int? DeptId, string month ,int? year)
         {
             var apiResult = new ApiResult<List<CustomSelectListItem>>();
-            var year = DateTime.Now.Year;
+
+            if (year == null || year == 0)
+            {
+                year = DateTime.Now.Year;
+            }
+           
             // Fetch base query
             var query = _context.Employees.Where(w => w.IsActive == true);
 

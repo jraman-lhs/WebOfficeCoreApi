@@ -1,8 +1,898 @@
-﻿using LHS_WEB_API.Interface;
+﻿using ClosedXML.Excel;
+using iTextSharp.text.pdf;
+using LHS_WEB_API.Data;
+using LHS_WEB_API.Interface;
+using LHS_WEB_API.Models.ViewModel;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.AspNetCore.Mvc.ViewEngines;
+using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.Data.SqlClient;
+using Microsoft.EntityFrameworkCore;
+using System.Drawing;
+using System.Globalization;
+using System.IO.Compression;
+using System.Reflection.Metadata;
+using System.Text;
+using static LHS_WEB_API.Models.TableModel.TableModel;
+using static LHS_WEB_API.Models.ViewModel.ViewModel;
 
 namespace LHS_WEB_API.InterfaceServices
 {
     public class SalaryProcessService:ISalaryProcessService
     {
+        private readonly ApplicationDbContext _context;
+        private readonly ILogger<EmployeeService> _logger;
+        private readonly UserManager<ApplicationUser> _userManager;
+        private readonly RoleManager<IdentityRole> _roleManager;
+        private readonly IHttpContextAccessor _httpContextAccessor;
+        private readonly IWebHostEnvironment _env;
+        private readonly ICurrentUserService _appUserService;
+        private readonly IEmailService _emailService;
+        private readonly IConfiguration _configuration;
+        public SalaryProcessService(ApplicationDbContext context,
+                                   ILogger<EmployeeService> logger,
+                                   UserManager<ApplicationUser> userManager,
+                                   RoleManager<IdentityRole> roleManager,
+                                   IHttpContextAccessor httpContextAccessor,
+                                   IWebHostEnvironment env,
+                                   ICurrentUserService appUserService,
+                                   IEmailService emailService,
+                                   IConfiguration configuration)
+        {
+            _context = context;
+            _logger = logger;
+            _userManager = userManager;
+            _roleManager = roleManager;
+            _httpContextAccessor = httpContextAccessor;
+            _env = env;
+            _appUserService = appUserService;
+            _emailService = emailService;
+            _configuration = configuration;
+        }
+
+        public async Task<ApiResult> ProcessSalary(List<EmployeeAttendanceDTO> attendanceModels)
+        {
+            var result = new ApiResult();
+
+            if (attendanceModels == null || !attendanceModels.Any())
+            {
+                result.IsSuccessful = false;
+                result.Message = "No attendance data found.";
+                return result;
+            }
+
+            int savedCount = 0;
+
+            foreach (var model in attendanceModels)
+            {
+                if (model.EmpId > 0)
+                {
+                    var empSal = ProcessSalary(model.EmpId, model.Month, model.Year); // keep existing sync version
+                    //empSal.CreatedBy = _appUserService.UserId;
+                    empSal.EmpSalary.CreatedDate = DateTime.Now;
+                    empSal.EmpSalary.IsActive = true;
+
+                    await _context.EmployeeSalaries.AddAsync(empSal.EmpSalary);
+                }
+            }
+
+            try
+            {
+                int rowsAffected = await _context.SaveChangesAsync();
+
+                if (rowsAffected > 0)
+                {
+                    savedCount = rowsAffected;
+
+                    // After saving, send slips
+                    foreach (var e in attendanceModels)
+                    {
+                        var empSalId = await _context.EmployeeSalaries
+                            .Where(w => w.SalYear == e.Year && w.SalMonth == e.Month && w.EmpId == e.EmpId && w.IsActive)
+                            .Select(s => s.Id)
+                            .FirstOrDefaultAsync();
+
+                        // Optionally call SendSalarySlipAsync(empSalId);
+
+                    }
+
+                    result.IsSuccessful = true;
+                    result.Message = "Salary processed successfully!";
+                }
+                else
+                {
+                    result.IsSuccessful = false;
+                    result.Message = "No salaries were processed.";
+                }
+            }
+            catch (SqlException ex)
+            {
+                result.IsSuccessful = false;
+                result.Message = "Failed to process salary. Please try again. " + ex.Message;
+            }
+
+            return result;
+        }
+
+
+        //public async Task<ApiResult> ProcessSalary(List<EmployeeAttendanceDTO> attendanceModels)
+        //{
+        //    var res = 0;
+        //    var result = new ApiResult();
+        //    var currentTime = DateTime.Now;
+
+        //    int savedCount = 0;
+        //    int totalEmp = 0;
+
+        //    if (attendanceModels.Any())
+        //    {
+        //        foreach (var model in attendanceModels)
+        //        {
+        //            if (model.EmpId > 0)
+        //            {
+        //                var empSal = ProcessSalary(model.EmpId, model.Month, model.Year);
+        //                empSal.EmpSalary.CreatedDate = DateTime.Now;
+        //                empSal.EmpSalary.IsActive = true;
+        //                _context.EmployeeSalaries.Add(empSal.EmpSalary);
+        //            }
+        //        }
+
+        //        try
+        //        {
+        //            int rowsAffected = _context.SaveChanges();
+        //            if (rowsAffected > 0)
+        //                savedCount += rowsAffected;
+        //            foreach (var e in attendanceModels)
+        //            {
+        //                var empSalId = _context.EmployeeSalaries.Where(w => w.SalYear == e.Year && w.SalMonth == e.Month && w.EmpId == e.EmpId && w.IsActive).Select(s => s.Id).FirstOrDefault();
+        //                //give here call to send salary slip.
+        //                //SendSalarySlip(empSalId);
+        //            }
+        //        }
+        //        catch (SqlException ex)
+        //        {
+        //            //if (Helpers.WriteExceptionsToEventLog) { Helpers.WriteToEventLog(ex, "SaveEmployeesSalary()"); }                   
+        //            //else throw;
+        //            result.IsSuccessful = false;
+        //            result.Message = "Failed to process salary. Please try again." + ex.Message;
+        //            return result;
+        //        }
+        //    }
+        //    else
+        //    {
+        //        res = 0;
+        //    }
+
+        //    if (res > 0)
+        //    {
+        //        result.IsSuccessful = true;
+        //        result.Message = result.IsSuccessful ? "Salary processed successfully!" : "Failed to process salary. Please try again.";
+        //        return result;
+        //    }
+        //    else
+        //    {
+        //        result.IsSuccessful = false;
+        //        result.Message = "Failed to process salary. Please try again.";
+        //        return result;
+        //    }
+        //}
+
+
+        public SalaryInfo ProcessSalary(int EmpID, string Month, int Year)
+        {
+            try
+            {
+                SalaryInfo salaryInfo = new SalaryInfo();
+                EmployeeSalary empSalary = new EmployeeSalary();
+                int iMonth = DateTime.ParseExact(Month, "MMMM", CultureInfo.CurrentCulture).Month;
+
+                var empAttend = _context.EmployeeAttendances.Where(a => a.EmpId == EmpID && a.Month.ToLower() == Month.ToLower() && a.Year == Year && a.IsActive).FirstOrDefault();
+                Employee employee = _context.Employees.Find(EmpID);
+                if (employee != null && employee.IsActive == true && empAttend != null)
+                {
+                    EmployeeBank employeeBank = _context.EmployeeBankDetails.Where(b => b.EmpId == employee.Id && b.IsActive == true).FirstOrDefault();
+                    if (employeeBank != null && employee.SalMasterId.HasValue)
+                    {
+                        empSalary.BankName = employeeBank.Bank;
+                        empSalary.BankBranch = employeeBank.Branch;
+                        empSalary.BankACNo = employeeBank.ACNo;
+                        empSalary.BankIFSC = employeeBank.IFSC;
+
+                        SalaryMaster salaryMaster = _context.SalaryMasters.Find(employee.SalMasterId.Value);
+                        if (salaryMaster != null)
+                        {
+                            empSalary.SalType = salaryMaster.SalType;
+                            decimal payableSalary = 0;
+                            decimal totalScaleAllowance = 0;
+                            decimal totalAllowance = 0;
+                            empSalary.Perc = 0;
+                            if (empSalary.SalType == "DO")
+                            {
+                                int lastDay = DateTime.DaysInMonth(Year, iMonth);
+                                string strDate = string.Format("{0}/{1}/{2}", lastDay, iMonth, Year);
+                                DateTime pDate = DateTime.ParseExact(strDate, "d/M/yyyy", CultureInfo.CurrentCulture);
+                                var doMaster = _context.DoWoMasters.Where(d => d.EmpId == employee.Id && pDate >= d.ValidFrom.Value && pDate <= d.ValidTo.Value && d.IsActive).FirstOrDefault();
+                                if (doMaster != null)
+                                {
+                                    empSalary.DoNo = doMaster.OrderNo;
+                                    empSalary.DoRate = doMaster.Rate;
+                                    if (employee.Com_perc_type == "Percentage")
+                                    {
+                                        empSalary.Perc = Math.Round((decimal)(100 - employee.Com_perc), 2);
+                                        payableSalary = (empSalary.Perc.Value * doMaster.Rate.Value) / 100;
+                                    }
+                                    else if (employee.Com_perc_type == "Value")
+                                    {
+                                        payableSalary = (decimal)doMaster.Rate.Value - (decimal)employee.Com_perc;
+                                    }
+                                    else if (employee.Com_perc_type == "NA" || string.IsNullOrEmpty(employee.Com_perc_type))
+                                    {
+                                        payableSalary = doMaster.Rate.Value;
+                                    }
+                                }
+                            }
+                            else if (empSalary.SalType == "WAGES")
+                            {
+                                payableSalary = salaryMaster.Rate;
+                            }
+                            else if (empSalary.SalType == "FIXED")
+                            {
+                                if (employee.Com_perc_type == "Percentage" && employee.GrossSalary.HasValue)
+                                {
+                                    empSalary.Perc = Math.Round((decimal)(100 - employee.Com_perc), 2);
+                                    payableSalary = (empSalary.Perc.Value * employee.GrossSalary.Value) / 100;
+                                }
+                                else if (employee.Com_perc_type == "Value" && employee.GrossSalary.HasValue)
+                                {
+                                    payableSalary = (decimal)employee.GrossSalary.Value - (decimal)employee.Com_perc;
+                                }
+                                else if (employee.Com_perc_type == "NA" || string.IsNullOrEmpty(employee.Com_perc_type))
+                                {
+                                    payableSalary = employee.GrossSalary.HasValue ? employee.GrossSalary.Value : 0;
+                                }
+                            }
+                            empSalary.WorkDays = 26;
+                            empSalary.EmpId = employee.Id;
+                            empSalary.EmpCode = employee.EmpCode;
+
+                            if (empAttend != null && empAttend.PrsDays > -1)
+                            {
+                                empSalary.PrsDay = empAttend.PrsDays;
+                                empSalary.WorkDays = (empAttend.TotalDays - empAttend.OffDays);
+                            }
+                            else
+                            {
+                                empSalary.PrsDay = 0;
+                            }
+                            empSalary.Rate = salaryMaster.Rate;
+                            salaryInfo.PF_Perc_Employee = salaryMaster.PF_Perc_Employee;
+                            salaryInfo.PF_Perc_Employer = salaryMaster.PF_Perc_Employer;
+                            salaryInfo.ESI_Perc_Employee = salaryMaster.ESI_Perc_Employee;
+                            salaryInfo.ESI_Perc_Employer = salaryMaster.ESI_Perc_Employer;
+                            if (empSalary.WorkDays != 0)
+                            {
+                                if (salaryMaster.SalType == "WAGES" && empAttend.ExtraDays > 0)
+                                {
+                                    empSalary.Qty = Math.Round((empSalary.PrsDay + empAttend.ExtraDays) / empSalary.WorkDays, 3);
+                                }
+                                else
+                                {
+                                    empSalary.Qty = Math.Round(empSalary.PrsDay / empSalary.WorkDays, 3);
+                                }
+                            }
+                            else
+                            {
+                                empSalary.Qty = 0;
+                            }
+                            empSalary.Scale_Amt = Math.Round(payableSalary, 2);
+                            empSalary.Amt = Math.Round(payableSalary * empSalary.Qty, 2);
+                            empSalary.Scale_Basic = Math.Round(salaryMaster.Rate * empSalary.WorkDays, 2, MidpointRounding.AwayFromZero);
+                            empSalary.Basic = Math.Round(salaryMaster.Rate * empSalary.PrsDay, 2, MidpointRounding.AwayFromZero);
+                            empSalary.Scale_DA = Math.Round(salaryMaster.Dearness_Allowance, 2, MidpointRounding.AwayFromZero);
+                            empSalary.DA = Math.Round(salaryMaster.Dearness_Allowance, 2, MidpointRounding.AwayFromZero);
+
+                            if (salaryMaster.SalType != "WAGES")
+                            {
+                                totalScaleAllowance = Math.Round(empSalary.Scale_Amt - empSalary.Scale_Basic, 2, MidpointRounding.AwayFromZero);
+                                totalAllowance = Math.Round(empSalary.Amt - empSalary.Basic, 2, MidpointRounding.AwayFromZero);
+                                empSalary.Scale_HRA = Math.Round(totalScaleAllowance * (salaryMaster.HRA_Perc / 100), 2, MidpointRounding.AwayFromZero);
+                                empSalary.HRA = Math.Round(totalAllowance * (salaryMaster.HRA_Perc / 100), 2, MidpointRounding.AwayFromZero);
+                                empSalary.Scale_Conv_Allow = Math.Round(totalScaleAllowance * (salaryMaster.Conveyance_Perc / 100), 2, MidpointRounding.AwayFromZero);
+                                empSalary.Conv_Allow = Math.Round(totalAllowance * (salaryMaster.Conveyance_Perc / 100), 2, MidpointRounding.AwayFromZero);
+                                empSalary.Scale_Edu_Allow = Math.Round(totalScaleAllowance * (salaryMaster.Education_Perc / 100), 2, MidpointRounding.AwayFromZero);
+                                empSalary.Edu_Allow = Math.Round(totalAllowance * (salaryMaster.Education_Perc / 100), 2, MidpointRounding.AwayFromZero);
+                            }
+
+                            if (salaryMaster.Weekly_Allowance)
+                            {
+                                empSalary.Scale_Weekly_Allow = Calc_Weekly_Allowance();
+                                empSalary.Weekly_Allow = Calc_Weekly_Allowance(empSalary.Qty);
+                            }
+                            else
+                            {
+                                empSalary.Scale_Weekly_Allow = 0M;
+                                empSalary.Weekly_Allow = 0M;
+                            }
+
+                            if (salaryMaster.Special_Allowance)
+                            {
+                                if (totalScaleAllowance > 0 && totalAllowance > 0)
+                                {
+                                    empSalary.Scale_Spl_Allow = totalScaleAllowance - (empSalary.Scale_HRA + empSalary.Scale_Conv_Allow + empSalary.Scale_Edu_Allow + empSalary.Scale_Weekly_Allow);
+                                    empSalary.Spl_Allow = Math.Round(totalAllowance - (empSalary.HRA + empSalary.Conv_Allow + empSalary.Edu_Allow + empSalary.Weekly_Allow), 2, MidpointRounding.AwayFromZero);
+                                }
+                                SalarySpecialAllowance salarySpecialAllowance = _context.SalarySpecialAllowances.Where(a => a.EmpId == EmpID && a.Month.ToLower() == Month.ToLower() && a.Year == Year && a.IsActive).FirstOrDefault();
+                                if (salarySpecialAllowance != null && salarySpecialAllowance.Amount > 0)
+                                {
+                                    empSalary.Scale_Spl_Allow += salarySpecialAllowance.Amount;
+                                    empSalary.Spl_Allow += salarySpecialAllowance.Amount;
+                                }
+                            }
+
+                            if (salaryMaster.SalType == "WAGES" && empAttend.ExtraDays > 0)
+                            {
+                                empSalary.Scale_Spl_Allow += salaryMaster.Rate * empAttend.ExtraDays;
+                                empSalary.Spl_Allow += salaryMaster.Rate * empAttend.ExtraDays;
+                            }
+
+                            if (salaryMaster.Earning_Advance > 0)
+                            {
+                                empSalary.Scale_Earning_Advance = Math.Round(empSalary.Scale_Basic * salaryMaster.Earning_Advance / 100, 0, MidpointRounding.AwayFromZero);
+                                empSalary.Earning_Advance = Math.Round(empSalary.Basic * salaryMaster.Earning_Advance / 100, 0, MidpointRounding.AwayFromZero);
+                            }
+                            if (salaryMaster.Earning_Bonus > 0)
+                            {
+                                empSalary.Scale_Earning_Bonus = Math.Round(empSalary.Scale_Basic * salaryMaster.Earning_Bonus / 100, 0, MidpointRounding.AwayFromZero);
+                                empSalary.Earning_Bonus = Math.Round(empSalary.Basic * salaryMaster.Earning_Bonus / 100, 0, MidpointRounding.AwayFromZero);
+                            }
+                            if (salaryMaster.Earning_Leave > 0)
+                            {
+                                empSalary.Scale_Earning_Leave = Math.Round(empSalary.Scale_Basic * salaryMaster.Earning_Leave / 100, 0, MidpointRounding.AwayFromZero);
+                                empSalary.Earning_Leave = Math.Round(empSalary.Basic * salaryMaster.Earning_Leave / 100, 0, MidpointRounding.AwayFromZero);
+                            }
+
+                            if (employee.PFInd == true)
+                            {
+                                if (salaryMaster.SalType == "WAGES")
+                                {
+                                    empSalary.Scale_PF_Employee = Math.Round(empSalary.Scale_Basic * salaryMaster.PF_Perc_Employee / 100, 0, MidpointRounding.AwayFromZero);
+                                    empSalary.PF_Employee = Math.Round(empSalary.Basic * salaryMaster.PF_Perc_Employee / 100, 0, MidpointRounding.AwayFromZero);
+                                    empSalary.Scale_PF_Employer = 0;
+                                    empSalary.PF_Employer = 0;
+                                }
+                                else
+                                {
+                                    empSalary.Scale_PF_Employee = Math.Round(empSalary.Scale_Basic * salaryInfo.PF_Perc_Employee / 100, 0, MidpointRounding.AwayFromZero);
+                                    empSalary.PF_Employee = Math.Round(empSalary.Basic * salaryInfo.PF_Perc_Employee / 100, 0, MidpointRounding.AwayFromZero);
+                                    empSalary.Scale_PF_Employer = Math.Round(empSalary.Scale_Basic * salaryInfo.PF_Perc_Employer / 100, 0, MidpointRounding.AwayFromZero);
+                                    empSalary.PF_Employer = Math.Round(empSalary.Basic * salaryInfo.PF_Perc_Employer / 100, 0, MidpointRounding.AwayFromZero);
+                                }
+                            }
+                            else
+                            {
+                                empSalary.Scale_PF_Employee = 0;
+                                empSalary.PF_Employee = 0;
+                                empSalary.Scale_PF_Employer = 0;
+                                empSalary.PF_Employer = 0;
+                            }
+                            empSalary.Scale_TDS = 0;
+                            empSalary.TDS = 0;
+                            if (salaryMaster.Deduction_Advance > 0)
+                            {
+                                empSalary.Scale_Deduction_Advance = Math.Round(empSalary.Scale_Basic * salaryMaster.Deduction_Advance / 100, 0, MidpointRounding.AwayFromZero);
+                                empSalary.Deduction_Advance = Math.Round(empSalary.Basic * salaryMaster.Deduction_Advance / 100, 0, MidpointRounding.AwayFromZero);
+                            }
+                            if (salaryMaster.Deduction_Bonus > 0)
+                            {
+                                empSalary.Scale_Deduction_Bonus = Math.Round(empSalary.Scale_Basic * salaryMaster.Deduction_Bonus / 100, 0, MidpointRounding.AwayFromZero);
+                                empSalary.Deduction_Bonus = Math.Round(empSalary.Basic * salaryMaster.Deduction_Bonus / 100, 0, MidpointRounding.AwayFromZero);
+                            }
+                            if (salaryMaster.Deduction_Leave > 0)
+                            {
+                                empSalary.Scale_Deduction_Leave = Math.Round(empSalary.Scale_Basic * salaryMaster.Deduction_Leave / 100, 0, MidpointRounding.AwayFromZero);
+                                empSalary.Deduction_Leave = Math.Round(empSalary.Basic * salaryMaster.Deduction_Leave / 100, 0, MidpointRounding.AwayFromZero);
+                            }
+
+                            //Non-Deduction of Leave and Bonus
+                            empSalary.BonusInd = (bool)employee.BonusInd;
+                            if (employee.BonusInd == false)
+                            {
+                                empSalary.Scale_Other_Allowance += empSalary.Scale_Deduction_Bonus;
+                                empSalary.Other_Allowance += empSalary.Deduction_Bonus;
+                            }
+                            empSalary.LeaveInd = (bool)employee.LeaveInd;
+                            if (employee.LeaveInd == false)
+                            {
+                                empSalary.Scale_Other_Allowance += empSalary.Scale_Deduction_Leave;
+                                empSalary.Other_Allowance += empSalary.Deduction_Leave;
+                            }
+
+                            if (salaryMaster.SalType == "DO" || salaryMaster.SalType == "FIXED")
+                            {
+                                empSalary.Scale_Total_Earning = empSalary.Scale_Basic + empSalary.Scale_HRA + empSalary.Scale_Conv_Allow + empSalary.Scale_Weekly_Allow + empSalary.Scale_Spl_Allow + empSalary.Scale_Edu_Allow + empSalary.Scale_Earning_Advance + empSalary.Scale_Earning_Bonus + empSalary.Scale_Earning_Leave + empSalary.Scale_Other_Allowance;
+                                empSalary.Total_Earning = empSalary.Basic + empSalary.HRA + empSalary.Conv_Allow + empSalary.Weekly_Allow + empSalary.Spl_Allow + empSalary.Edu_Allow + empSalary.Earning_Advance + empSalary.Earning_Bonus + empSalary.Earning_Leave + empSalary.Other_Allowance;
+
+                            }
+                            else if (salaryMaster.SalType == "WAGES")
+                            {
+                                empSalary.Scale_Total_Earning = empSalary.Scale_Basic + empSalary.Scale_Spl_Allow + empSalary.Scale_Weekly_Allow;
+                                empSalary.Total_Earning = empSalary.Basic + empSalary.Spl_Allow + empSalary.Weekly_Allow;
+                            }
+
+                            if (employee.ESIInd == true)
+                            {
+                                if (salaryMaster.SalType == "WAGES")
+                                {
+                                    empSalary.Scale_ESIC_Employee = Math.Ceiling((empSalary.Scale_Total_Earning - empSalary.Scale_Other_Allowance) * salaryMaster.ESI_Perc_Employee / 100);
+                                    empSalary.ESIC_Employee = Math.Ceiling((empSalary.Total_Earning - empSalary.Other_Allowance) * salaryMaster.ESI_Perc_Employee / 100);
+                                    empSalary.Scale_ESIC_Employer = 0;
+                                    empSalary.ESIC_Employer = 0;
+                                }
+                                else
+                                {
+                                    empSalary.Scale_ESIC_Employee = Math.Ceiling((empSalary.Scale_Total_Earning - empSalary.Scale_Other_Allowance) * salaryInfo.ESI_Perc_Employee / 100);
+                                    empSalary.ESIC_Employee = Math.Ceiling((empSalary.Total_Earning - empSalary.Other_Allowance) * salaryInfo.ESI_Perc_Employee / 100);
+                                    empSalary.Scale_ESIC_Employer = Math.Ceiling((empSalary.Scale_Total_Earning - empSalary.Scale_Other_Allowance) * salaryInfo.ESI_Perc_Employer / 100);
+                                    empSalary.ESIC_Employer = Math.Ceiling((empSalary.Total_Earning - empSalary.Other_Allowance) * salaryInfo.ESI_Perc_Employer / 100);
+                                }
+                            }
+                            else
+                            {
+                                empSalary.Scale_ESIC_Employee = 0;
+                                empSalary.ESIC_Employee = 0;
+                                empSalary.Scale_ESIC_Employer = 0;
+                                empSalary.ESIC_Employer = 0;
+                            }
+
+                            if (salaryMaster.SalType == "DO" || salaryMaster.SalType == "WAGES" || salaryMaster.SalType == "FIXED")
+                            {
+                                empSalary.Scale_Total_Deduction = empSalary.Scale_PF_Employee + empSalary.Scale_PF_Employer + empSalary.Scale_ESIC_Employee + empSalary.Scale_ESIC_Employer + empSalary.Scale_TDS + empSalary.Scale_Deduction_Advance + empSalary.Scale_Deduction_Bonus + empSalary.Scale_Deduction_Leave;
+                                empSalary.Total_Deduction = empSalary.PF_Employee + empSalary.PF_Employer + empSalary.ESIC_Employee + empSalary.ESIC_Employer + empSalary.TDS + empSalary.Deduction_Advance + empSalary.Deduction_Bonus + empSalary.Deduction_Leave;
+                                var GrossAmount = empSalary.Total_Earning - empSalary.Total_Deduction;
+                                empSalary.GrossAmt = Math.Round(GrossAmount, 2);
+                                empSalary.PaidAmt = Math.Round(GrossAmount, 0, MidpointRounding.AwayFromZero);
+                                //empSalary.CTCMonth = Math.Round(empSalary.GrossAmt, 0, MidpointRounding.AwayFromZero);
+                                //modified on 17Apr25 
+                                empSalary.CTCMonth = Math.Round(empSalary.Total_Earning, 0, MidpointRounding.AwayFromZero);
+                                SalaryAdjustment objadjustment = _context.SalaryAdjustments.Where(a => a.EmpId == EmpID && a.Month.ToLower() == Month.ToLower() && a.Year == Year && a.IsActive).FirstOrDefault();
+                                if (objadjustment != null)
+                                {
+                                    empSalary.Adjustment = objadjustment.AdjustAmount;
+                                    empSalary.AdjustmentType = objadjustment.AdjustType;
+                                    empSalary.AdjustmentRemarks = objadjustment.Remarks;
+                                    if (objadjustment.AdjustType == 1)
+                                    {
+                                        empSalary.PaidAmt += objadjustment.AdjustAmount;
+                                        empSalary.CTCMonth += objadjustment.AdjustAmount;
+                                    }
+                                    else
+                                    {
+                                        empSalary.PaidAmt -= objadjustment.AdjustAmount;
+                                        empSalary.CTCMonth -= objadjustment.AdjustAmount;
+                                    }
+                                }
+                                else
+                                {
+                                    empSalary.Adjustment = 0;
+                                    empSalary.AdjustmentType = 1;
+                                }
+                            }
+                        }
+                        empSalary.Scale_Total_Allowance = empSalary.Scale_HRA + empSalary.Scale_Conv_Allow + empSalary.Scale_Weekly_Allow + empSalary.Scale_Spl_Allow + empSalary.Scale_Edu_Allow + empSalary.Scale_Earning_Advance + empSalary.Scale_Earning_Bonus + empSalary.Scale_Earning_Leave;
+                        empSalary.Total_Allowance = empSalary.HRA + empSalary.Conv_Allow + empSalary.Weekly_Allow + empSalary.Spl_Allow + empSalary.Edu_Allow + empSalary.Earning_Advance + empSalary.Earning_Bonus + empSalary.Earning_Leave;
+                        empSalary.SalMonth = Month.ToUpper();
+                        empSalary.SalYear = Year;
+                        salaryInfo.Employee = employee;
+                        salaryInfo.EmpSalary = empSalary;
+                    }
+                }
+                return salaryInfo;
+            }
+            catch(Exception ex)
+            {
+                return null;
+            }    
+        }
+
+        public SalarySlip ProcessSalarySlip(int Id)
+        {
+            SalarySlip salarySlip = new SalarySlip();
+          
+                var empSalary = _context.EmployeeSalaries.Find(Id);
+                if (empSalary != null)
+                {
+                    salarySlip.Employee = _context.Employees.Find(empSalary.EmpId);
+                    salarySlip.Department = _context.Departments.Where(d => d.Id == salarySlip.Employee.DeptId).FirstOrDefault();
+                    salarySlip.EmployeeSalary = empSalary;
+                    if (salarySlip.EmployeeSalary.SalType == "DO" || salarySlip.EmployeeSalary.SalType == "FIXED")
+                    {
+                        // Remove Bonus Deducation Added in Other Allowances if Indicator is negative
+                        if (!salarySlip.Employee.BonusInd == true && salarySlip.EmployeeSalary.Deduction_Bonus > 0)
+                        {
+                            salarySlip.EmployeeSalary.Scale_Other_Allowance -= salarySlip.EmployeeSalary.Scale_Deduction_Bonus;
+                            salarySlip.EmployeeSalary.Other_Allowance -= salarySlip.EmployeeSalary.Deduction_Bonus;
+
+                            salarySlip.EmployeeSalary.Scale_Total_Earning -= salarySlip.EmployeeSalary.Scale_Deduction_Bonus;
+                            salarySlip.EmployeeSalary.Total_Earning -= salarySlip.EmployeeSalary.Deduction_Bonus;
+                            salarySlip.EmployeeSalary.Scale_Total_Deduction -= salarySlip.EmployeeSalary.Scale_Deduction_Bonus;
+                            salarySlip.EmployeeSalary.Total_Deduction -= salarySlip.EmployeeSalary.Deduction_Bonus;
+                        }
+
+                        // Remove Leave Deducation Added in Other Allowances if Indicator is negative
+                        if (!salarySlip.Employee.LeaveInd == true && salarySlip.EmployeeSalary.Deduction_Leave > 0)
+                        {
+                            salarySlip.EmployeeSalary.Scale_Other_Allowance -= salarySlip.EmployeeSalary.Scale_Deduction_Leave;
+                            salarySlip.EmployeeSalary.Other_Allowance -= salarySlip.EmployeeSalary.Deduction_Leave;
+
+                            salarySlip.EmployeeSalary.Scale_Total_Earning -= salarySlip.EmployeeSalary.Scale_Deduction_Leave;
+                            salarySlip.EmployeeSalary.Total_Earning -= salarySlip.EmployeeSalary.Deduction_Leave;
+                            salarySlip.EmployeeSalary.Scale_Total_Deduction -= salarySlip.EmployeeSalary.Scale_Deduction_Leave;
+                            salarySlip.EmployeeSalary.Total_Deduction -= salarySlip.EmployeeSalary.Deduction_Leave;
+                        }
+                    }
+
+                    if (salarySlip.EmployeeSalary.AdjustmentType == -1)
+                    {
+                        salarySlip.EmployeeSalary.Scale_Total_Deduction += salarySlip.EmployeeSalary.Adjustment;
+                        salarySlip.EmployeeSalary.Total_Deduction += salarySlip.EmployeeSalary.Adjustment;
+                    }
+                    else if (salarySlip.EmployeeSalary.AdjustmentType == 1)
+                    {
+                        salarySlip.EmployeeSalary.Scale_Other_Allowance += salarySlip.EmployeeSalary.Adjustment;
+                        salarySlip.EmployeeSalary.Other_Allowance += salarySlip.EmployeeSalary.Adjustment;
+
+                        salarySlip.EmployeeSalary.Scale_Total_Earning += salarySlip.EmployeeSalary.Adjustment;
+                        salarySlip.EmployeeSalary.Total_Earning += salarySlip.EmployeeSalary.Adjustment;
+
+                        salarySlip.EmployeeSalary.Scale_Amt += salarySlip.EmployeeSalary.Adjustment;
+                    }
+
+                    if (salarySlip.EmployeeSalary.Scale_Deduction_Advance <= 0)
+                    {
+                        salarySlip.EmployeeSalary.Scale_Deduction_Advance = salarySlip.EmployeeSalary.Deduction_Advance;
+                    }
+
+                    if (salarySlip.Employee.BonusInd == true)
+                    {
+                        if (salarySlip.EmployeeSalary.Scale_Deduction_Bonus <= 0)
+                        {
+                            salarySlip.EmployeeSalary.Scale_Deduction_Bonus = salarySlip.EmployeeSalary.Deduction_Bonus;
+                        }
+                    }
+                    else
+                    {
+                        salarySlip.EmployeeSalary.Scale_Deduction_Bonus = 0;
+                        salarySlip.EmployeeSalary.Deduction_Bonus = 0;
+                    }
+
+                    if (salarySlip.Employee.LeaveInd == true)
+                    {
+                        if (salarySlip.EmployeeSalary.Scale_Deduction_Leave <= 0)
+                        {
+                            salarySlip.EmployeeSalary.Scale_Deduction_Leave = salarySlip.EmployeeSalary.Deduction_Leave;
+                        }
+                    }
+                    else
+                    {
+                        salarySlip.EmployeeSalary.Scale_Deduction_Leave = 0;
+                        salarySlip.EmployeeSalary.Deduction_Leave = 0;
+                    }
+
+                    salarySlip.EmployeeSalary.Scale_Amt = Math.Round(salarySlip.EmployeeSalary.Scale_Amt, 0, MidpointRounding.AwayFromZero);
+                    salarySlip.DeductionPFScale = Math.Round(salarySlip.EmployeeSalary.Scale_PF_Employee + salarySlip.EmployeeSalary.Scale_PF_Employer, 0, MidpointRounding.AwayFromZero);
+                    salarySlip.DeductionPF = Math.Round(salarySlip.EmployeeSalary.PF_Employee + salarySlip.EmployeeSalary.PF_Employer, 0, MidpointRounding.AwayFromZero);
+                    salarySlip.DeductionESICScale = Math.Round(salarySlip.EmployeeSalary.Scale_ESIC_Employee + salarySlip.EmployeeSalary.Scale_ESIC_Employer, 0, MidpointRounding.AwayFromZero);
+                    salarySlip.DeductionESIC = Math.Round(salarySlip.EmployeeSalary.ESIC_Employee + salarySlip.EmployeeSalary.ESIC_Employer, 0, MidpointRounding.AwayFromZero);
+                }
+            
+            return salarySlip;
+        }
+
+        // 👇 Return tuple: bytes + filename
+        public async Task<(byte[] FileBytes, string FileName)> ExportTxtFilesAsync(string Month = "", int Year = 0)
+        {
+            Month = Month.ToUpper();
+            string formatString = "0000.##";
+            string filenameZip = $"OTHER BANK PAYMENT ({Month} {Year}).zip";
+            byte[] databytes = Array.Empty<byte>();
+
+            // Use async LINQ operations (EF Core)
+            var BankTxtRecords = await _context.EmployeeSalaries
+                .Join(_context.Employees, es => es.EmpId, e => e.Id, (es, e) => new { es, e })
+                .Join(_context.EmployeeBankDetails, es_e => es_e.e.Id, eb => eb.EmpId, (es_e, eb) => new { es_e, eb })
+                .Join(_context.Departments, es_e_eb => es_e_eb.es_e.e.DeptId, d => d.Id, (es_e_eb, d) => new { es_e_eb, d })
+                .Join(_context.Companies, es_e_eb_d => es_e_eb_d.es_e_eb.es_e.e.CompanyId, c => c.CompanyId, (es_e_eb_d, c) => new { es_e_eb_d, c })
+                .Where(w => w.es_e_eb_d.es_e_eb.es_e.es.SalMonth.ToUpper() == Month
+                         && w.es_e_eb_d.es_e_eb.es_e.es.SalYear == Year
+                         && w.es_e_eb_d.es_e_eb.es_e.e.IsActive == true
+                         && w.es_e_eb_d.es_e_eb.es_e.es.IsActive == true
+                         && w.es_e_eb_d.es_e_eb.eb.IsActive == true)
+                .Select(s => new SalaryExportForBank
+                {
+                    CompAcNo = s.c.BankAccountNo,
+                    Amount = s.es_e_eb_d.es_e_eb.es_e.es.PaidAmt,
+                    EmpAcNo = s.es_e_eb_d.es_e_eb.eb.ACNo,
+                    EmpAccountType = "sb",
+                    EmpBankName = s.es_e_eb_d.es_e_eb.eb.Bank,
+                    EmpBankBranch = s.es_e_eb_d.es_e_eb.eb.Branch,
+                    EmpIFSC = s.es_e_eb_d.es_e_eb.eb.IFSC,
+                    EmpName = s.es_e_eb_d.es_e_eb.es_e.e.EmpName,
+                    EmpDeptCode = s.es_e_eb_d.d.DeptCode,
+                    EmpDeptName = s.es_e_eb_d.d.DeptName
+                })
+                .ToListAsync();
+
+            if (BankTxtRecords.Any())
+            {
+                var Departments = BankTxtRecords
+                    .Select(s => new { s.EmpDeptCode, s.EmpDeptName })
+                    .Distinct()
+                    .ToList();
+
+                using var memoryStream = new MemoryStream();
+                using (var archive = new ZipArchive(memoryStream, ZipArchiveMode.Create, true))
+                {
+                    var sbBOBAll = new StringBuilder();
+                    var sbNonBOBAll = new StringBuilder();
+
+                    string filenameBOBAll = $"ALL - BANK OF BARODA PAYMENT ({Month} {Year}).txt";
+                    string filenameNonBOBAll = $"ALL - OTHER BANK PAYMENT ({Month} {Year}).txt";
+
+                    var lstAllBOB = BankTxtRecords
+                        .Where(b => b.EmpBankName.ToUpper() == "BANK OF BARODA")
+                        .OrderBy(o => o.EmpDeptName)
+                        .ThenBy(o => o.EmpName)
+                        .ToList();
+
+                    var lstAllNonBOB = BankTxtRecords
+                        .Where(b => b.EmpBankName.ToUpper() != "BANK OF BARODA")
+                        .OrderBy(o => o.EmpDeptName)
+                        .ThenBy(o => o.EmpName)
+                        .ToList();
+
+                    // All-BOB Records
+                    for (int i = 0; i < lstAllBOB.Count(); i++)
+                    {
+                        lstAllBOB[i].SNo = (i + 1).ToString(formatString);
+                        sbBOBAll.AppendLine($"{lstAllBOB[i].SNo}|{lstAllBOB[i].CompAcNo}|{lstAllBOB[i].Amount:0.##}|{lstAllBOB[i].EmpIFSC}|{lstAllBOB[i].EmpAcNo}|{lstAllBOB[i].EmpName.ToUpper()}|{lstAllBOB[i].EmpAccountType}");
+                    }
+
+                    // All Non-BOB Records
+                    for (int i = 0; i < lstAllNonBOB.Count(); i++)
+                    {
+                        lstAllNonBOB[i].SNo = (i + 1).ToString(formatString);
+                        sbNonBOBAll.AppendLine($"{lstAllNonBOB[i].SNo}|{lstAllNonBOB[i].CompAcNo}|{lstAllNonBOB[i].Amount:0.##}|{lstAllNonBOB[i].EmpIFSC}|{lstAllNonBOB[i].EmpAcNo}|{lstAllNonBOB[i].EmpName.ToUpper()}|{lstAllNonBOB[i].EmpAccountType}");
+                    }
+
+                    // Per Department Files
+                    foreach (var dept in Departments)
+                    {
+                        string fileBOB = $"{dept.EmpDeptName.ToUpper()} - BANK OF BARODA PAYMENT ({Month} {Year}).txt";
+                        string fileNonBOB = $"{dept.EmpDeptName.ToUpper()} - OTHER BANK PAYMENT ({Month} {Year}).txt";
+
+                        var lstBOB = lstAllBOB.Where(b => b.EmpDeptCode == dept.EmpDeptCode).OrderBy(o => o.EmpName).ToList();
+                        var lstNonBOB = lstAllNonBOB.Where(b => b.EmpDeptCode == dept.EmpDeptCode).OrderBy(o => o.EmpName).ToList();
+
+                        var sbBOB = new StringBuilder();
+                        var sbNonBOB = new StringBuilder();
+
+                        for (int i = 0; i < lstBOB.Count(); i++)
+                        {
+                            lstBOB[i].SNo = (i + 1).ToString(formatString);
+                            sbBOB.AppendLine($"{lstBOB[i].SNo}|{lstBOB[i].CompAcNo}|{lstBOB[i].Amount:0.##}|{lstBOB[i].EmpIFSC}|{lstBOB[i].EmpAcNo}|{lstBOB[i].EmpName.ToUpper()}|{lstBOB[i].EmpAccountType}");
+                        }
+
+                        for (int i = 0; i < lstNonBOB.Count(); i++)
+                        {
+                            lstNonBOB[i].SNo = (i + 1).ToString(formatString);
+                            sbNonBOB.AppendLine($"{lstNonBOB[i].SNo}|{lstNonBOB[i].CompAcNo}|{lstNonBOB[i].Amount:0.##}|{lstNonBOB[i].EmpIFSC}|{lstNonBOB[i].EmpAcNo}|{lstNonBOB[i].EmpName.ToUpper()}|{lstNonBOB[i].EmpAccountType}");
+                        }
+
+                        var entryBOB = archive.CreateEntry(fileBOB);
+                        await using (var writer = new StreamWriter(entryBOB.Open()))
+                            await writer.WriteAsync(sbBOB.ToString());
+
+                        var entryNonBOB = archive.CreateEntry(fileNonBOB);
+                        await using (var writer = new StreamWriter(entryNonBOB.Open()))
+                            await writer.WriteAsync(sbNonBOB.ToString());
+                    }
+
+                    // Add combined ALL files
+                    var entryAllBOB = archive.CreateEntry(filenameBOBAll);
+                    await using (var writer = new StreamWriter(entryAllBOB.Open()))
+                        await writer.WriteAsync(sbBOBAll.ToString());
+
+                    var entryAllNonBOB = archive.CreateEntry(filenameNonBOBAll);
+                    await using (var writer = new StreamWriter(entryAllNonBOB.Open()))
+                        await writer.WriteAsync(sbNonBOBAll.ToString());
+                }
+
+                databytes = memoryStream.ToArray();
+            }
+
+            return (databytes, filenameZip);
+        }
+
+        public async Task<byte[]> ExportSalariesToExcelAsync(string Month, int Year)
+        {
+            Month = Month.ToUpper();
+            byte[] databytes = new byte[] { };
+
+            var lstSalaryExportForBank = await _context.EmployeeSalaries
+                .Join(_context.Employees, es => es.EmpId, e => e.Id, (es, e) => new { es, e })
+                .Join(_context.EmployeeBankDetails, es_e => es_e.e.Id, eb => eb.EmpId, (es_e, eb) => new { es_e, eb })
+                .Join(_context.Departments, es_e_eb => es_e_eb.es_e.e.DeptId, d => d.Id, (es_e_eb, d) => new { es_e_eb, d })
+                .Join(_context.Companies, es_e_eb_d => es_e_eb_d.es_e_eb.es_e.e.CompanyId, c => c.CompanyId, (es_e_eb_d, c) => new { es_e_eb_d, c })
+                .Where(w =>
+                    w.es_e_eb_d.es_e_eb.es_e.es.SalMonth.ToUpper() == Month &&
+                    w.es_e_eb_d.es_e_eb.es_e.es.SalYear == Year &&
+                    w.es_e_eb_d.es_e_eb.es_e.e.IsActive == true &&
+                    w.es_e_eb_d.es_e_eb.es_e.es.IsActive == true &&
+                    w.es_e_eb_d.es_e_eb.eb.IsActive == true)
+                .Select(s => new SalaryExportForBank
+                {
+                    Amount = s.es_e_eb_d.es_e_eb.es_e.es.PaidAmt,
+                    EmpAcNo = s.es_e_eb_d.es_e_eb.eb.ACNo,
+                    EmpBankName = s.es_e_eb_d.es_e_eb.eb.Bank,
+                    EmpBankBranch = s.es_e_eb_d.es_e_eb.eb.Branch,
+                    EmpIFSC = s.es_e_eb_d.es_e_eb.eb.IFSC,
+                    EmpCode = s.es_e_eb_d.es_e_eb.es_e.e.EmpCode,
+                    EmpName = s.es_e_eb_d.es_e_eb.es_e.e.EmpName.Trim(),
+                    EmpDeptCode = s.es_e_eb_d.d.DeptCode,
+                    EmpDeptName = s.es_e_eb_d.d.DeptName
+                })
+                .OrderBy(o => o.EmpDeptName)
+                .ThenBy(o => o.EmpName)
+                .ToListAsync();
+
+            if (lstSalaryExportForBank.Any())
+            {
+                using (var workbook = new XLWorkbook())
+                {
+                    var worksheet = workbook.Worksheets.Add($"{Month} {Year}");
+                    worksheet.Cell("A1").Value = "S. No.";
+                    worksheet.Cell("B1").Value = "Emp Code";
+                    worksheet.Cell("C1").Value = "Emp Name";
+                    worksheet.Cell("D1").Value = "Department";
+                    worksheet.Cell("E1").Value = "Bank Account Number";
+                    worksheet.Cell("F1").Value = "Branch";
+                    worksheet.Cell("G1").Value = "IFSC";
+                    worksheet.Cell("H1").Value = "Amount";
+
+                    var rngHeaders = worksheet.Range("A1:H1");
+                    rngHeaders.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Left;
+                    rngHeaders.Style.Font.Bold = true;
+                    rngHeaders.Style.Fill.BackgroundColor = XLColor.Gray;
+
+                    for (int i = 0; i < lstSalaryExportForBank.Count; i++)
+                    {
+                        int rowIndex = i + 2;
+                        var item = lstSalaryExportForBank[i];
+
+                        worksheet.Cell(rowIndex, 1).Value = i + 1;
+                        worksheet.Cell(rowIndex, 2).Value = item.EmpCode;
+                        worksheet.Cell(rowIndex, 3).Value = item.EmpName;
+                        worksheet.Cell(rowIndex, 4).Value = item.EmpDeptName;
+                        worksheet.Cell(rowIndex, 5).SetValue(item.EmpAcNo);
+                        worksheet.Cell(rowIndex, 6).Value = item.EmpBankBranch;
+                        worksheet.Cell(rowIndex, 7).Value = item.EmpIFSC;
+                        worksheet.Cell(rowIndex, 8).Value = item.Amount;
+                        worksheet.Cell(rowIndex, 8).Style.NumberFormat.Format = "#";
+                    }
+
+                    worksheet.Columns(1, 8).AdjustToContents();
+
+                    using (MemoryStream outputStream = new MemoryStream())
+                    {
+                        workbook.SaveAs(outputStream);
+                        databytes = outputStream.ToArray();
+                    }
+                }
+            }
+
+            return databytes;
+        }
+
+        //public JsonResult SendSalarySlip(int Id)
+        //{
+        //    SalarySlip salarySlip = ProcessSalarySlip(Id);
+        //    ApiResult apiResult = new ApiResult();
+        //    if (salarySlip != null)
+        //    {
+        //        if (!string.IsNullOrEmpty(salarySlip.Employee.Email))
+        //        {
+        //            string subject = string.Format("Salary Slip for {0}, {1}", salarySlip.EmployeeSalary.SalMonth, salarySlip.EmployeeSalary.SalYear);
+        //            string body = "<i>Please do not reply to this message. Replies to this message are routed to an unmonitored mailbox.</i>";
+
+        //            string viewContent = Helpers.RenderViewToString(ControllerContext, "_SalarySlip", salarySlip);
+        //            string fileName = string.Format("{0}_{1}_{2}.pdf", salarySlip.Employee.EmpName, salarySlip.EmployeeSalary.SalMonth, salarySlip.EmployeeSalary.SalYear).Replace(" ", "_");
+        //            byte[] pdfBytes = null;
+        //            using (MemoryStream stream = new MemoryStream())
+        //            {
+        //                using (var writer = new PdfWriter(stream))
+        //                {
+        //                    using (var pdfDoc = new PdfDocument(writer))
+        //                    {
+        //                        pdfDoc.SetDefaultPageSize(PageSize.A4.Rotate());
+        //                        ConverterProperties converterProperties = new ConverterProperties();
+        //                        Document document = HtmlConverter.ConvertToDocument(viewContent, pdfDoc, converterProperties);
+        //                        document.Close();
+        //                        document.Flush();
+        //                        pdfBytes = stream.ToArray();
+        //                        List<CustomAttachment> attachments = new List<CustomAttachment>();
+        //                        CustomAttachment attachment = new CustomAttachment(pdfBytes, fileName, "application/pdf");
+        //                        attachments.Add(attachment);
+        //                        if (Helpers.SendEmail(salarySlip.Employee.Email, subject, body, attachments))
+        //                        {
+        //                            apiResult.IsSuccessful = true;
+        //                            apiResult.Message = "Salary Slip has been sent successfully to " + salarySlip.Employee.EmpName;
+        //                        }
+        //                        else
+        //                        {
+        //                            apiResult.IsSuccessful = false;
+        //                            apiResult.Message = "Unable to send Salary Slip to " + salarySlip.Employee.EmpName + ". Please try again.";
+        //                        }
+        //                    }
+        //                }
+        //            }
+        //        }
+        //        else
+        //        {
+        //            apiResult.IsSuccessful = false;
+        //            apiResult.Message = "Email Id is unavailable. Unable to send Salary Slip to " + salarySlip.Employee.EmpName + ".";
+        //        }
+        //    }
+        //    else
+        //    {
+        //        apiResult.IsSuccessful = false;
+        //        apiResult.Message = "Salary Slip is not available.";
+        //    }
+        //    return Json(apiResult, JsonRequestBehavior.DenyGet);
+        //}
+        public decimal Calc_Weekly_Allowance(decimal Qty = 1.0M)
+        {
+            decimal value;
+            if (Qty <= 0.22M)
+            {
+                value = 0;
+            }
+            else if (Qty > 0.22M && Qty < 0.44M)
+            {
+                value = 1.4M;
+            }
+            else if (Qty > 0.44M && Qty < 0.66M)
+            {
+                value = 1.4M * 2;
+            }
+            else if (Qty > 0.66M && Qty < 1.0M)
+            {
+                value = 1.4M * 3;
+            }
+            else
+            {
+                value = 5.6M;
+            }
+            return Math.Round(value, 2, MidpointRounding.AwayFromZero);
+        }
+
+        //public static string RenderViewToString(ControllerContext context, string viewName, object model)
+        //{
+        //    if (string.IsNullOrEmpty(viewName))
+        //        viewName = context.RouteData.GetRequiredString("action");
+
+        //    ViewDataDictionary viewData = new ViewDataDictionary(model);
+
+        //    using (StringWriter sw = new StringWriter())
+        //    {
+        //        ViewEngineResult viewResult = ViewEngines.Engines.FindPartialView(context, viewName);
+        //        ViewContext viewContext = new ViewContext(context, viewResult.View, viewData, new TempDataDictionary(), sw);
+        //        viewResult.View.Render(viewContext, sw);
+
+        //        return sw.GetStringBuilder().ToString();
+        //    }
+        //}
+
     }
 }

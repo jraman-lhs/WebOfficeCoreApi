@@ -1,6 +1,9 @@
-﻿using Microsoft.AspNetCore.Authorization;
+﻿using LHS_WEB_API.Data;
+using LHS_WEB_API.Interface;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using static LHS_WEB_API.Models.ViewModel.ViewModel;
 
 namespace LHS_WEB_API.Controllers
 {
@@ -9,5 +12,50 @@ namespace LHS_WEB_API.Controllers
     [ApiController]
     public class SalaryProcessController : ControllerBase
     {
+        private readonly ISalaryProcessService _service;
+        private readonly ApplicationDbContext _context;
+        private readonly IWebHostEnvironment _env;
+        public SalaryProcessController(ISalaryProcessService service, ApplicationDbContext context, IWebHostEnvironment env)
+        {
+            _service = service;
+            _context = context;
+            _env = env;
+        }
+
+
+        [HttpPost("ProcessSalary")]
+        public async Task<IActionResult> ProcessSalary([FromBody] List<EmployeeAttendanceDTO> attendanceModels)
+        {
+            var result = await _service.ProcessSalary(attendanceModels);
+            return Ok(result);
+        }
+
+        [HttpGet("ExportTxtFiles")]
+        public async Task<IActionResult> ExportTxtFilesAsync(string Month = "", int Year = 0)
+        {
+            var result = await _service.ExportTxtFilesAsync(Month, Year);
+
+            if (result.FileBytes == null || result.FileBytes.Length == 0)
+                return NotFound("No records found for given month and year.");
+
+            return File(result.FileBytes, "application/zip", result.FileName);
+        }
+
+
+        [HttpGet("ExportSalariesToExcel")]
+        public async Task<IActionResult> ExportSalariesToExcel(string Month = "", int Year = 0)
+        {
+            if (string.IsNullOrEmpty(Month) || Year == 0)
+                return BadRequest("Month and Year are required.");
+
+            var fileBytes = await _service.ExportSalariesToExcelAsync(Month, Year);
+
+            if (fileBytes == null || fileBytes.Length == 0)
+                return NotFound("No salary records found for the given month and year.");
+
+            string filename = $"SALARIES FOR {Month.ToUpper()} {Year}.xlsx";
+            return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", filename);
+        }
+
     }
 }

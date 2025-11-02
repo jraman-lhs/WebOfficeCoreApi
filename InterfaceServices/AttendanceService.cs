@@ -40,42 +40,107 @@ namespace LHS_WEB_API.InterfaceServices
             _emailService = emailService;
             _configuration = configuration;           
         }
-        public async Task<ApiResult<List<EmployeeAttendanceDTO>>> GetEmployeeMonthlyAttendanceAsync(int? DeptId, string month, int year)
+        public async Task<ApiResult<List<EmployeeAttendanceDTO>>> GetEmployeeMonthlyAttendanceAsync(int? deptId, string month, int year)
         {
             var apiResult = new ApiResult<List<EmployeeAttendanceDTO>>();
-            var userID = _appUserService.UserId;           
-            var query = await _context.EmployeeAttendances.Join(_context.Employees ,A =>A.EmpCode ,E => E.EmpCode, (A,E) => new {A,E})
-                .Join(_context.Departments, A_E => A_E.E.DeptId, D => D.Id, (A_E, D) => new { A_E, D })
-                .Where(w => w.A_E.A.IsActive == true && w.A_E.A.Year == year && w.A_E.A.Month == month && w.A_E.E.IsActive == true && w.D.Id == DeptId)
-                       .        
-                Select(s => new EmployeeAttendanceDTO()
-                        {
-                            Id = s.A_E.A.Id,
-                            EmpName = s.A_E.E.EmpName,
-                            EmpId = s.A_E.E.Id,
-                            EmpCode = s.A_E.A.EmpCode,
-                            Month = s.A_E.A.Month,
-                            Year = s.A_E.A.Year,
-                            PrsDays = s.A_E.A.PrsDays,
-                            AbsDays = s.A_E.A.AbsDays,
-                            OffDays = s.A_E.A.OffDays,
-                            //LeaveDays = s.L,
-                            //LeaveDays = s.LeaveDays,
-                            WorkDays = s.A_E.A.WorkDays,
-                            //HalfDays = s.HalfDays,
-                            CreatedBy = s.A_E.A.CreatedBy,
-                            CreatedDate = s.A_E.A.CreatedDate,
-                            UpdatedBy = s.A_E.A.UpdatedBy,
-                            UpdatedDate = s.A_E.A.UpdatedDate,
-                            IsActive = s.A_E.A.IsActive
-                        }).ToListAsync();
 
-            apiResult.IsSuccessful = query.Any();
-            apiResult.Message = query.Any() ? "Success" : "No data found";
-            apiResult.Data = query;
+            try
+            {
+                var userID = _appUserService.UserId;
+
+                var query = await (
+                    from att in _context.EmployeeAttendances
+                    join emp in _context.Employees on att.EmpCode equals emp.EmpCode
+                    join dept in _context.Departments on emp.DeptId equals dept.Id
+                    // Left join salary (for filtering)
+                    join sal in _context.EmployeeSalaries
+                         on emp.EmpCode equals sal.EmpCode into salaryGroup
+                    from sal in salaryGroup.DefaultIfEmpty()
+                    where att.IsActive == true
+                          && emp.IsActive == true
+                          && dept.IsActive
+                          && att.Month == month
+                          && att.Year == year
+                          && (deptId == null || emp.DeptId == deptId)
+                          // ✅ Only exclude if salary exists for SAME month/year AND active
+                          && (sal != null && sal.SalMonth == month && sal.SalYear == year && sal.IsActive == false)
+                    select new EmployeeAttendanceDTO
+                    {
+                        EmpId = emp.Id,
+                        EmpCode = emp.EmpCode,
+                        EmpName = emp.EmpName,
+                        Department = dept.DeptName,
+                        Month = att.Month,
+                        Year = att.Year,
+                        PrsDays = att.PrsDays,
+                        AbsDays = att.AbsDays,
+                        WorkDays = att.WorkDays,
+                        OffDays = att.OffDays,
+                       // LeaveDays = att.LeaveDays,
+                        IsChecked = false,
+                        IsActive = (bool)emp.IsActive
+                    }
+                ).OrderBy(e => e.EmpName)
+                .ToListAsync();
+
+                apiResult.Data = query;
+                apiResult.IsSuccessful = apiResult.Data.Count > 0? true :false;
+                apiResult.Message = query.Any()
+                    ? "Employee attendance fetched successfully."
+                    : "No records found or attendance not submitted for selected month and year.";
+            }
+            catch (Exception ex)
+            {
+                apiResult.IsSuccessful = false;
+                apiResult.Message = $"Error: {ex.Message}";
+            }
 
             return apiResult;
+        }
 
+
+        public async Task<EmployeeAttendancePDFDTO> GetEmployeeAttendanceReportAsync(string empCode, string month, int year)
+        {
+            var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpCode.Trim() == empCode.Trim());
+            var dept = await _context.Departments.FirstOrDefaultAsync(d => d.Id == emp.DeptId);
+
+            var attendances = await _context.EmployeeAttendanceDaily
+                .Where(a => a.EmpCode == empCode && a.AttendanceDate.Month == DateTime.ParseExact(month, "MMMM", null).Month && a.AttendanceDate.Year == year)
+                .OrderBy(a => a.AttendanceDate)
+                .ToListAsync();
+
+            var dto = new EmployeeAttendancePDFDTO
+            {
+                EmpName = emp.EmpName,
+                EmpCode = emp.EmpCode,
+                Department = dept.DeptName,
+                Month = month,
+                Year = year,
+                AttendanceDays = attendances.Select(a => new AttendanceDayDTO
+                {
+                   // Day = a.AttendanceDate.Day,
+                    AttendanceDate = a.AttendanceDate,
+                    Status = a.AttendanceStatus,
+                    Shift = a.Shift,
+                    InTime = a.InTime,
+                    OutTime = a.OutTime,
+                    Remarks = a.InRemarks
+           + ((!string.IsNullOrEmpty(a.InRemarks) && !string.IsNullOrEmpty(a.OutRemarks))
+                ? " || "
+                : "")
+           + a.OutRemarks
+
+                }).ToList(),
+                TotalPresent = attendances.Count(a => a.AttendanceStatus == "Present"),
+                TotalAbsent = attendances.Count(a => a.AttendanceStatus == "Absent"),
+                TotalLeave = attendances.Count(a => a.AttendanceStatus == "Leave"),
+                TotalWorkingDays = (decimal)_context.EmployeeAttendances
+                                    .Where(ea => ea.EmpCode == empCode && ea.Month == month && ea.Year == year)
+                                    .Select(ea => ea.WorkDays)
+                                    .FirstOrDefault()
+            };
+
+            return dto;
         }
     }
 }

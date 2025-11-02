@@ -145,6 +145,7 @@ namespace LHS_WEB_API.Models.ViewModel
         {
             public int? DeptId { get; set; }
             public string Month { get; set; }
+            public int? Year { get; set; }
         }
 
         public class MonthlyAttendanceRequest
@@ -432,7 +433,9 @@ namespace LHS_WEB_API.Models.ViewModel
             public string Shift { get; set; }
             public string InRemarks { get; set; }
             public string OutRemarks { get; set; }
-            public string LeaveType { get; set; }           
+            public string LeaveType { get; set; }    
+            
+            public string LeaveTypeSign { get; set; }
 
         }
 
@@ -550,8 +553,129 @@ namespace LHS_WEB_API.Models.ViewModel
         }
 
 
+        public partial class SalaryInfo
+        {
+            public Employee Employee { get; set; }
+            public EmployeeSalary EmpSalary { get; set; }
+            public decimal PF_Perc_Employee { get; set; }
+            public decimal PF_Perc_Employer { get; set; }
+            public decimal ESI_Perc_Employee { get; set; }
+            public decimal ESI_Perc_Employer { get; set; }
+            public bool Checked { get; set; }
+
+            public SalaryInfo()
+            {
+                Checked = false;
+            }
+        }
+        public class SalarySlip
+        {
+            public string SalMonth { get; set; }
+            public int SalYear { get; set; }
+            public Employee Employee { get; set; }
+            public EmployeeSalary EmployeeSalary { get; set; }
+            public Department Department { get; set; }
+            public decimal DeductionPFScale { get; set; }
+            public decimal DeductionPF { get; set; }
+            public decimal DeductionESICScale { get; set; }
+            public decimal DeductionESIC { get; set; }
+
+        }
+
+        public class FormVii
+        {
+            public string EmpCode { get; set; }
+            public string EmpName { get; set; }
+            public int? DeptId { get; set; }
+            public string Designation { get; set; }
+            public string SubDes { get; set; }
+            public string SalType { get; set; }
+            public string SalMonth { get; set; }
+            public int SalYear { get; set; }
+            public decimal Rate { get; set; }
+            public decimal DA { get; set; }
+            public decimal Weekly_Allow { get; set; }
+            public decimal Adjustment { get; set; }
+            public int AdjustmentType { get; set; }
+            public decimal PrsDay { get; set; }
+            //public decimal? DallyRatePiceeRate { get; set; }
+
+            //public decimal? BasicWages { get; set; }
+            //public decimal? DearnessAllowance { get; set; }
+            //public decimal? Total { get; set; }
+            //public decimal? ESIPer { get; set; }
+
+            //public decimal? PFPer { get; set; }
+
+            //public decimal? Other { get; set; }
+            //public decimal? NetAmountPaid  { get; set; }
 
 
+
+
+
+        }
+        public class FormViiModel
+        {
+            public List<FormVii> formViis { get; set; }
+        }
+
+
+        public class SalaryExportForBank
+        {
+            public string SNo { get; set; }
+            public string CompAcNo { get; set; }
+            public decimal Amount { get; set; }
+            public string EmpAcNo { get; set; }
+            public string EmpAccountType { get; set; }
+            public string EmpBankName { get; set; }
+            public string EmpBankBranch { get; set; }
+            public string EmpIFSC { get; set; }
+            public string EmpCode { get; set; }
+            public string EmpName { get; set; }
+            public string EmpDeptCode { get; set; }
+            public string EmpDeptName { get; set; }
+        }
+
+        public class CustomAttachment : Attachment
+        {
+            private byte[] _fileBytes { get; set; }
+            private Stream _contentStream { get; set; }
+            private string _name { get; set; }
+            private string _mediaType { get; set; }
+            public CustomAttachment(string fileName) : base(fileName) { }
+            public CustomAttachment(string fileName, string mediaType) : base(fileName, mediaType) { }
+            public CustomAttachment(string fileName, System.Net.Mime.ContentType contentType) : base(fileName, contentType) { }
+            public CustomAttachment(Stream contentStream, string name) : base(contentStream, name) { }
+            public CustomAttachment(Stream contentStream, System.Net.Mime.ContentType contentType) : base(contentStream, contentType) { }
+            public CustomAttachment(Stream contentStream, string name, string mediaType) : base(contentStream, name, mediaType) { }
+            public CustomAttachment(byte[] _fileBytes, string name, string mediaType) : base(new MemoryStream(_fileBytes), name, mediaType) { }
+        }
+
+        public class EmployeeAttendancePDFDTO
+        {
+            public string EmpName { get; set; }
+            public string EmpCode { get; set; }
+            public string Department { get; set; }
+            public string Month { get; set; }
+            public int Year { get; set; }
+            public List<AttendanceDayDTO> AttendanceDays { get; set; } = new List<AttendanceDayDTO>();
+            public decimal TotalPresent { get; set; }
+            public decimal TotalAbsent { get; set; }
+            public decimal TotalLeave { get; set; }
+            public decimal TotalWorkingDays { get; set; }
+        }
+
+        public class AttendanceDayDTO
+        {
+            public DateTime AttendanceDate { get; set; }
+            public int Day { get; set; }
+            public string Status { get; set; }
+            public string Shift { get; set; }
+            public string InTime { get; set; }
+            public string OutTime { get; set; }
+            public string Remarks { get; set; }
+        }
 
         #endregion
 

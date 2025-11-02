@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using static LHS_WEB_API.Models.TableModel.TableModel;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory.Database;
 
 namespace LHS_WEB_API.Data
 {
@@ -21,6 +22,21 @@ namespace LHS_WEB_API.Data
         public DbSet<EmployeeLeaveTransaction> EmployeeLeaveTransactions { get; set; }      
         public DbSet<LeaveTypeMaster> LeaveTypeMasters { get; set; }
         public DbSet<Department> Departments { get; set; }
+
+        public DbSet<SalaryMaster> SalaryMasters { get; set; }
+        public DbSet<Company> Companies { get; set; }
+        public DbSet<Client> Clients { get; set; }
+        public DbSet<EmployeeBank> EmployeeBankDetails { get; set; }
+        public DbSet<DoWoMaster> DoWoMasters { get; set; }    
+        public DbSet<SalaryAdjustment> SalaryAdjustments { get; set; }
+        public DbSet<SalarySpecialAllowance> SalarySpecialAllowances { get; set; }
+        public DbSet<DocumentMaster> DocumentMaster { get; set; }
+        public DbSet<EmpDocWizard> EmpDocWizard { get; set; }
+        public DbSet<EmployeeSalary> EmployeeSalaries { get; set; }
+        public DbSet<ProjectType> ProjectTypes { get; set; }
+        public DbSet<Project> Projects { get; set; }
+        public DbSet<ProjectUser> ProjectUsers { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

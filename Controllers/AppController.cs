@@ -37,10 +37,7 @@ namespace LHS_WEB_API.Controllers
         [HttpPost("GetEmployeeCodeList")]
         public async Task<ActionResult<List<CustomSelectListItem>>> GetEmployeeCodeList([FromBody] EmployeeCodeListRequest request)
         {
-            var data = await _service.GetEmployeeCodeListAsync(request.DeptId, request.Month);
-            //if (data == null || !data.Data.Any())
-            //    return NotFound();
-
+            var data = await _service.GetEmployeeCodeListAsync(request.DeptId, request.Month ,request.Year);        
             return Ok(data);
         }
 
@@ -53,8 +50,8 @@ namespace LHS_WEB_API.Controllers
         public async Task<ActionResult<List<CustomSelectListItem>>> GetDepartment()
         {
             var data = await _service.GetDepartmentAsync();
-            if (data == null || !data.Data.Any())
-                return NotFound();
+            //if (data == null || !data.Data.Any())
+            //    return NotFound();
             return Ok(data);
         }
         #endregion

@@ -335,7 +335,311 @@ namespace LHS_WEB_API.Models.TableModel
             public bool IsActive { get; set; }
         }
 
+        [Table("DoWoMaster")]
+        public class DoWoMaster
+        {
+            [Key]
+            public int Id { get; set; }
+            public int? EmpId { get; set; }
+            [Display(Name = "Order Type")]
+            public string OrderType { get; set; }
+            [Display(Name = "DO/WO Number")]
+            public long OrderNo { get; set; }
+            [Display(Name = "Item Number")]
+            public string OrderItemNo { get; set; }
+            [Display(Name = "DO/WO Rate")]
+            public decimal? Rate { get; set; }
+            [Display(Name = "Valid From")]
+            [DisplayFormat(DataFormatString = "{0:dd/MM/yyyy}", ApplyFormatInEditMode = true)]
+            public DateTime? ValidFrom { get; set; }
+            [Display(Name = "Valid Upto")]
+            [DisplayFormat(DataFormatString = "{0:dd/MM/yyyy}", ApplyFormatInEditMode = true)]
+            public DateTime? ValidTo { get; set; }
+            public bool IsActive { get; set; }
+        }
 
+
+        [Table("EmpDocWizard")]
+        public class EmpDocWizard
+        {
+
+            [Key]
+            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+            public int Id { get; set; }
+            public int EMPID { get; set; }
+            public int DOCID { get; set; }
+            public string DocName { get; set; }
+            public Boolean Uploaded { get; set; }
+            public Boolean Validate { get; set; }
+            public Boolean IsActive { get; set; }
+            public string Remarks { get; set; }
+
+            public DateTime? ValidityTill { get; set; }
+            public DateTime UpdatedOn { get; set; }
+            public string UpdatedBy { get; set; }
+        }
+
+
+        [Table("EmployeeSalary")]
+        public class EmployeeSalary
+        {
+            [Key]
+            public int Id { get; set; }
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+            public string SalMonth { get; set; }
+            public int SalYear { get; set; }
+            public string SalType { get; set; }
+            public decimal Scale_Basic { get; set; }
+            public decimal Basic { get; set; }
+            public decimal Scale_DA { get; set; }
+            public decimal DA { get; set; }
+            public decimal Scale_HRA { get; set; }
+            public decimal HRA { get; set; }
+            public decimal Scale_Conv_Allow { get; set; }
+            public decimal Conv_Allow { get; set; }
+            public decimal Scale_Weekly_Allow { get; set; }
+            public decimal Weekly_Allow { get; set; }
+            public decimal Scale_Spl_Allow { get; set; }
+            public decimal Spl_Allow { get; set; }
+            public decimal Scale_Edu_Allow { get; set; }
+            public decimal Edu_Allow { get; set; }
+            public decimal Scale_Earning_Bonus { get; set; }
+            public decimal Earning_Bonus { get; set; }
+            public decimal Scale_Earning_Leave { get; set; }
+            public decimal Earning_Leave { get; set; }
+            public decimal Scale_Earning_Advance { get; set; }
+            public decimal Earning_Advance { get; set; }
+            public decimal Scale_Other_Allowance { get; set; }
+            public decimal Other_Allowance { get; set; }
+            public decimal Scale_PF_Employer { get; set; }
+            public decimal PF_Employer { get; set; }
+            public decimal Scale_PF_Employee { get; set; }
+            public decimal PF_Employee { get; set; }
+            public decimal Scale_ESIC_Employer { get; set; }
+            public decimal ESIC_Employer { get; set; }
+            public decimal Scale_ESIC_Employee { get; set; }
+            public decimal ESIC_Employee { get; set; }
+            public bool LeaveInd { get; set; }
+            public bool BonusInd { get; set; }
+            public decimal Scale_TDS { get; set; }
+            public decimal TDS { get; set; }
+            public decimal Scale_Deduction_Advance { get; set; }
+            public decimal Deduction_Advance { get; set; }
+            public decimal Scale_Deduction_Bonus { get; set; }
+            public decimal Deduction_Bonus { get; set; }
+            public decimal Scale_Deduction_Leave { get; set; }
+            public decimal Deduction_Leave { get; set; }
+            public long? DoNo { get; set; }
+            public decimal? DoRate { get; set; }
+            public decimal? Perc { get; set; }
+            [DisplayFormat(DataFormatString = "{0:0.000}", ApplyFormatInEditMode = true)]
+            public decimal Qty { get; set; }
+            public decimal Scale_Amt { get; set; }
+            public decimal Amt { get; set; }
+            public decimal Rate { get; set; }
+            [DisplayFormat(DataFormatString = "{0:0.00}", ApplyFormatInEditMode = true)]
+            public decimal Scale_Total_Deduction { get; set; }
+            public decimal Total_Deduction { get; set; }
+            public decimal Scale_Total_Allowance { get; set; }
+            public decimal Total_Allowance { get; set; }
+            [DisplayFormat(DataFormatString = "{0:0.00}", ApplyFormatInEditMode = true)]
+            public decimal Scale_Total_Earning { get; set; }
+            public decimal Total_Earning { get; set; }
+            public decimal GrossAmt { get; set; }
+            public int AdjustmentType { get; set; }
+            public decimal Adjustment { get; set; }
+            public string AdjustmentRemarks { get; set; }
+            public decimal PaidAmt { get; set; }
+            public decimal PrsDay { get; set; }
+            public decimal WorkDays { get; set; }
+            [DisplayFormat(DataFormatString = "{0:0.00}", ApplyFormatInEditMode = true)]
+            public decimal CTCMonth { get; set; }
+            public string BankName { get; set; }
+            public string BankBranch { get; set; }
+            public string BankACNo { get; set; }
+            public string BankIFSC { get; set; }
+            public DateTime CreatedDate { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+        }
+
+
+        [Table("SalaryAdjustment")]
+        public class SalaryAdjustment
+        {
+            [Key]
+            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+            public int Id { get; set; }
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+            [Required]
+            [StringLength(20, MinimumLength = 3, ErrorMessage = "Invalid Month")]
+            public string Month { get; set; }
+            [Range(2020, 2030, ErrorMessage = "Invalid Year")]
+            public int Year { get; set; }
+            public int AdjustType { get; set; }
+            public decimal AdjustAmount { get; set; }
+            public string Remarks { get; set; }
+            public string CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; }
+            public string UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+        }
+
+
+
+        [Table("SalaryMaster")]
+        public class SalaryMaster
+        {
+            [Key]
+            public int Id { get; set; }
+            public string Name { get; set; }
+            [Display(Name = "Sal Type")]
+            public string SalType { get; set; }
+            [Display(Name = "Basic Rate")]
+            public decimal Rate { get; set; }
+            [Display(Name = "Dearness Allowance")]
+            public decimal Dearness_Allowance { get; set; }
+            [Display(Name = "H.R.A %")]
+            public decimal HRA_Perc { get; set; }
+            [Display(Name = "Conveyance Allowance %")]
+            public decimal Conveyance_Perc { get; set; }
+            [Display(Name = "Educational Allowance %")]
+            public decimal Education_Perc { get; set; }
+            [Display(Name = "Weekly Allowance")]
+            public bool Weekly_Allowance { get; set; }
+            [Display(Name = "Special Allowance")]
+            public bool Special_Allowance { get; set; }
+            [Display(Name = "Earning Bonus %")]
+            public decimal Earning_Bonus { get; set; }
+            [Display(Name = "Earning Leave %")]
+            public decimal Earning_Leave { get; set; }
+            [Display(Name = "Earning Advance %")]
+            public decimal Earning_Advance { get; set; }
+            [Display(Name = "PF % (Employee)")]
+            public decimal PF_Perc_Employee { get; set; }
+            [Display(Name = "PF % (Employer)")]
+            public decimal PF_Perc_Employer { get; set; }
+            [Display(Name = "ESI % (Employee)")]
+            public decimal ESI_Perc_Employee { get; set; }
+            [Display(Name = "ESI % (Employer)")]
+            public decimal ESI_Perc_Employer { get; set; }
+            [Display(Name = "TDS %")]
+            public decimal TDS_Perc { get; set; }
+            [Display(Name = "Deduction Advance %")]
+            public decimal Deduction_Advance { get; set; }
+            [Display(Name = "Deduction Bonus %")]
+            public decimal Deduction_Bonus { get; set; }
+            [Display(Name = "Deduction Leave %")]
+            public decimal Deduction_Leave { get; set; }
+        }
+
+
+        [Table("SalarySpecialAllowance")]
+        public class SalarySpecialAllowance
+        {
+            [Key]
+            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+            public int Id { get; set; }
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+            [Required]
+            [StringLength(20, MinimumLength = 3, ErrorMessage = "Invalid Month")]
+            public string Month { get; set; }
+            [Range(2020, 2030, ErrorMessage = "Invalid Year")]
+            public int Year { get; set; }
+            public decimal Amount { get; set; }
+            public string Remarks { get; set; }
+            public string CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; }
+            public string UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+        }
+
+
+
+        [Table("WO_ProjectTypes")]
+        public class ProjectType
+        {
+            [Key]
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Description { get; set; }
+        }
+
+        [Table("WO_Projects")]
+        public class Project
+        {
+            [Key]
+            public int Id { get; set; }
+            [ForeignKey("ProjectType")]
+            public int ProjectTypeId { get; set; }
+            public string Name { get; set; }
+            public string Description { get; set; }
+            public string ImageUrl { get; set; }
+            public DateTime StartDate { get; set; }
+            public DateTime EndDate { get; set; }
+            public string Permission { get; set; }
+            public ProjectType ProjectType { get; set; }
+        }
+
+        [Table("WO_ProjectUsers")]
+        public class ProjectUser
+        {
+            [Key]
+            public int Id { get; set; }
+            [ForeignKey("Project")]
+            public int ProjectId { get; set; }
+            public string UserId { get; set; }
+            public string UserType { get; set; }
+            public Project Project { get; set; }
+        }
+
+
+        [Table("Client")]
+        public partial class Client
+        {
+            [Key]
+            public string ClientId { get; set; }
+            public string ClientName { get; set; }
+            public string Address { get; set; }
+            public string Phone { get; set; }
+            public string EMail { get; set; }
+            public string Website { get; set; }
+        }
+
+        [Table("Company")]
+        public partial class Company
+        {
+            [Key]
+            public string CompanyId { get; set; }
+            public string CompanyName { get; set; }
+            public string Address { get; set; }
+            public string ContactNo { get; set; }
+            public string Email { get; set; }
+            public string Website { get; set; }
+            public string VendorCode { get; set; }
+            public string PAN { get; set; }
+            public string ServiceTaxNo { get; set; }
+            public string BankName { get; set; }
+            public string BankAccountNo { get; set; }
+            public string BankBranch { get; set; }
+            public string BankIFSC { get; set; }
+        }
+
+        [Table("DocumentMaster")]
+        public class DocumentMaster
+        {
+            [Key]
+            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+            public int Id { get; set; }
+            public string DocDesc { get; set; }
+            public Boolean IsActive { get; set; }
+            public string Remarks { get; set; }
+        }
 
         #endregion
 
