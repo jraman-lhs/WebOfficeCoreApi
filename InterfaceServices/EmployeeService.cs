@@ -1,9 +1,4 @@
-﻿using System;
-using System.Linq.Expressions;
-using System.Reflection;
-using System.Reflection.Emit;
-using System.Text;
-using LHS_WEB_API.Data;
+﻿using LHS_WEB_API.Data;
 using LHS_WEB_API.Helper.EmailTemplates;
 using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.ViewModel;
@@ -11,9 +6,15 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.EntityFrameworkCore;
 using Org.BouncyCastle.Ocsp;
-using static System.Net.Mime.MediaTypeNames;
+using System;
+using System.Globalization;
+using System.Linq.Expressions;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Text;
 using static LHS_WEB_API.Models.TableModel.TableModel;
 using static LHS_WEB_API.Models.ViewModel.ViewModel;
+using static System.Net.Mime.MediaTypeNames;
 
 namespace LHS_WEB_API.InterfaceServices
 {
@@ -1460,21 +1461,50 @@ namespace LHS_WEB_API.InterfaceServices
                         //return new ApiResult { IsSuccessful = false, Message = "Time out is required or Can't save Out Time before 6:00 PM !!" };
                         return new ApiResult { IsSuccessful = false, Message = "Time out is required or please try after some time !!" };
                     }
-                }               
+                }  
+                res = await _context.SaveChangesAsync();
             }
 
             //now call update month attenance.
+            //if (!DateTime.TryParse(attendanceModels[0].AttendanceDate, out var parsedDatenew))
+            //{
+            //    return new ApiResult { IsSuccessful = false, Message = "Invalid attendance date format." };
+            //}
+            //var getFirstattendance = await _context.EmployeeAttendanceDaily
+            //    .FirstOrDefaultAsync(a => a.EmpCode == empCode && a.AttendanceDate.Date == parsedDatenew.Date);
+
+
+            // try multiple date formats (both "-" and "/")
+            // parse string
             if (!DateTime.TryParse(attendanceModels[0].AttendanceDate, out var parsedDatenew))
             {
                 return new ApiResult { IsSuccessful = false, Message = "Invalid attendance date format." };
             }
-            var getFirstattendance = await _context.EmployeeAttendanceDaily
-                .FirstOrDefaultAsync(a => a.EmpCode == empCode && a.AttendanceDate.Date == parsedDatenew.Date);
 
-            var month = getFirstattendance.AttendanceDate.ToString("MMMM");
-            int monthNumber = getFirstattendance.AttendanceDate.Month;
-            int year = getFirstattendance.AttendanceDate.Year;
-            res = UpdateMonthlyAttendanceByAdmin(empId, empCode, month, monthNumber, year);
+            // Extract date components
+            int year = parsedDatenew.Year;
+            int month = parsedDatenew.Month;
+            int day = parsedDatenew.Day;
+
+            // Query EF Core by matching year, month, and day separately
+            var getFirstAttendance = await _context.EmployeeAttendanceDaily
+                .FirstOrDefaultAsync(a =>
+                    a.EmpCode == empCode &&
+                    a.AttendanceDate.Year == year &&
+                    a.AttendanceDate.Month == month &&
+                    a.AttendanceDate.Day == day
+                );
+
+            if (getFirstAttendance == null)
+            {
+                return new ApiResult { IsSuccessful = false, Message = "Attendance not found for this date." };
+            }
+
+
+            var parsedmonth = getFirstAttendance.AttendanceDate.ToString("MMMM");
+            int monthNumber = getFirstAttendance.AttendanceDate.Month;
+            int parsedyear = getFirstAttendance.AttendanceDate.Year;
+            res = UpdateMonthlyAttendanceByAdmin(empId, empCode, parsedmonth, monthNumber, parsedyear);
 
             if (res > 0)
             {
@@ -1727,6 +1757,7 @@ namespace LHS_WEB_API.InterfaceServices
                             _context.EmployeeLeaveTransactions.Add(leaveTransaction);
                         }
                     }
+                    res = await _context.SaveChangesAsync();
 
                 }
                 //now call update month attenance.

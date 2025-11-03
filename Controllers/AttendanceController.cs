@@ -58,10 +58,16 @@ namespace LHS_WEB_API.Controllers
                 int daysInMonth = DateTime.DaysInMonth(year, monthNumber);
 
                 // === SUMMARY CALCULATION ===
-                int totalWorkingDays = normalizedDays.Count;
-                int totalPresent = normalizedDays.Count(x => x.Status?.ToLower() == "present");
-                int totalLeave = normalizedDays.Count(x => x.Status?.ToLower().Contains("leave") == true);
-                int totalAbsent = daysInMonth - totalWorkingDays;
+                //int totalWorkingDays = normalizedDays.Count;
+                //int totalPresent = normalizedDays.Count(x => x.Status?.ToLower() == "present");
+                //int totalLeave = normalizedDays.Count(x => x.Status?.ToLower().Contains("leave") == true);
+                //int totalAbsent = daysInMonth - totalWorkingDays;
+
+                decimal totalWorkingDays = data.TotalWorkingDays;
+                decimal totalPresent = data.TotalPresent;
+                decimal totalLeave = data.TotalLeave;
+                decimal totalAbsent = data.TotalAbsent;
+                decimal totalOff = data.TotalOff;
 
                 using (var ms = new MemoryStream())
                 {
@@ -191,11 +197,11 @@ namespace LHS_WEB_API.Controllers
                     var fontSumCell = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 9f, BaseColor.BLACK);
                     BaseColor summaryHeaderColor = new BaseColor(14, 116, 144);
 
-                    var summary = new PdfPTable(4)
+                    var summary = new PdfPTable(5)
                     {
                         WidthPercentage = 100
                     };
-                    summary.SetWidths(new float[] { 25f, 25f, 25f, 25f });
+                    summary.SetWidths(new float[] { 25f, 25f, 25f, 25f ,25f });
 
                     void AddSummary(string text, bool isHeader = false)
                     {
@@ -212,10 +218,12 @@ namespace LHS_WEB_API.Controllers
                     AddSummary("Present", true);
                     AddSummary("Absent", true);
                     AddSummary("Leave", true);
+                    AddSummary("Off", true);
                     AddSummary(totalWorkingDays.ToString());
                     AddSummary(totalPresent.ToString());
                     AddSummary(totalAbsent.ToString());
                     AddSummary(totalLeave.ToString());
+                    AddSummary(totalOff.ToString());
 
                     footerTable.AddCell(new PdfPCell(summary)
                     {

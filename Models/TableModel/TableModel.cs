@@ -292,10 +292,10 @@ namespace LHS_WEB_API.Models.TableModel
             public string LeaveType { get; set; }
             public DateTime LeaveTakenOn { get; set; }            
             public string Remarks { get; set; }         
-            public decimal TotalRemainingLeave { get; set; }
-            public decimal RemainingPaidLeave { get; set; }
-            public decimal RemainingCasualLeave { get; set; }
-            public decimal RemainingFestivalLeave { get; set; }
+            public decimal? TotalRemainingLeave { get; set; }
+            public decimal? RemainingPaidLeave { get; set; }
+            public decimal? RemainingCasualLeave { get; set; }
+            public decimal? RemainingFestivalLeave { get; set; }
             public string CreatedBy { get; set; }
             public DateTime CreatedDate { get; set; }                           
             public Boolean IsDeleted { get; set; }

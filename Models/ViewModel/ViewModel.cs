@@ -664,6 +664,8 @@ namespace LHS_WEB_API.Models.ViewModel
             public decimal TotalAbsent { get; set; }
             public decimal TotalLeave { get; set; }
             public decimal TotalWorkingDays { get; set; }
+            public decimal TotalOff { get; set; }
+            
         }
 
         public class AttendanceDayDTO
