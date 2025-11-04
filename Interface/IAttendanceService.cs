@@ -7,5 +7,9 @@ namespace LHS_WEB_API.Interface
         Task<ApiResult<List<EmployeeAttendanceDTO>>> GetEmployeeMonthlyAttendanceAsync(int? DeptId, string month,int year);
 
         Task<EmployeeAttendancePDFDTO> GetEmployeeAttendanceReportAsync(string empCode, string month, int year);
+
+
+
+        //Task<EmployeeAttendancePDFDTO> GetEmployeeAttendanceReportAsync(string empCode, string month, int year);
     }
 }

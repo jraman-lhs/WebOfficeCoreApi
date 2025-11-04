@@ -1909,7 +1909,8 @@ namespace LHS_WEB_API.InterfaceServices
                     holidayCount++;
             }
 
-            decimal totalOffDays = offDays + holidayCount;
+            //decimal totalOffDays = offDays + holidayCount;
+            decimal totalOffDays = offDays; //holdiay not considered as off day
             workDays = totalDays - totalOffDays;
 
             // 🧮 Step 2: Get Monthly Record or Create New
@@ -1964,7 +1965,9 @@ namespace LHS_WEB_API.InterfaceServices
             monthlyAttendance.OffDays = totalOffDays;
             monthlyAttendance.WorkDays = workDays;
             monthlyAttendance.PrsDays = prsCount;
-            monthlyAttendance.AbsDays = workDays - prsCount;
+            //monthlyAttendance.AbsDays = workDays - prsCount;
+
+            monthlyAttendance.AbsDays = absCount;
             monthlyAttendance.ExtraDays = 0; // if applicable
 
             monthlyAttendance.UpdatedBy = _appUserService.UserId;

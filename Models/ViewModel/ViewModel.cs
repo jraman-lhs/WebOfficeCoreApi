@@ -679,6 +679,29 @@ namespace LHS_WEB_API.Models.ViewModel
             public string Remarks { get; set; }
         }
 
+
+
+
+
+        public class BankSalaryProcessedPDFDTO
+        {
+            //public string EmpName { get; set; }
+            //public string EmpCode { get; set; }
+            public string Department { get; set; }
+            public string Month { get; set; }
+            public int Year { get; set; }
+            public List<AttendanceDayDTO> AttendanceDays { get; set; } = new List<AttendanceDayDTO>();
+            public decimal TotalPresent { get; set; }
+            public decimal TotalAbsent { get; set; }
+            public decimal TotalLeave { get; set; }
+            public decimal TotalWorkingDays { get; set; }
+            public decimal TotalOff { get; set; }
+
+        }
+
+
+
+
         #endregion
 
         #region Auth
