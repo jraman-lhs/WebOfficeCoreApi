@@ -257,10 +257,27 @@ namespace LHS_WEB_API.InterfaceServices
                             empSalary.EmpId = employee.Id;
                             empSalary.EmpCode = employee.EmpCode;
 
+                            var leaveCount = _context.EmployeeAttendanceDaily.Where(a => a.EmpId == EmpID && a.AttendanceStatus == "Leave" && a.AttendanceDate.Month == iMonth && a.AttendanceDate.Year == Year && a.IsActive).Count();
+                            var nhPresentCount = _context.EmployeeAttendanceDaily.Where(a => a.EmpId == EmpID && a.AttendanceStatus == "NH/P" && a.AttendanceDate.Month == iMonth && a.AttendanceDate.Year == Year && a.IsActive).Count();
+                            var nhAbsentCount = _context.EmployeeAttendanceDaily.Where(a => a.EmpId == EmpID && a.AttendanceStatus == "NH/A" && a.AttendanceDate.Month == iMonth && a.AttendanceDate.Year == Year && a.IsActive).Count();
+                            var nhCount = 0;
+                            if (nhPresentCount > 0 )
+                            {
+                                nhCount = nhPresentCount;
+                            }
+                            if (nhAbsentCount > 0)
+                            {
+                                nhCount = nhCount + nhAbsentCount;
+                            }
                             if (empAttend != null && empAttend.PrsDays > -1)
                             {
-                                empSalary.PrsDay = empAttend.PrsDays;
+                                empSalary.PrsDay = empAttend.PrsDays + leaveCount + nhCount; 
                                 empSalary.WorkDays = (empAttend.TotalDays - empAttend.OffDays);
+
+                                if (nhPresentCount != 0)
+                                {
+                                    empSalary.WorkDays = empSalary.WorkDays + 1;
+                                }
                             }
                             else
                             {

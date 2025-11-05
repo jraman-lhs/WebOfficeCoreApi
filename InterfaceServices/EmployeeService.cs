@@ -1891,28 +1891,28 @@ namespace LHS_WEB_API.InterfaceServices
             //int year = attendance.AttendanceDate.Year;
 
             decimal totalDays = DateTime.DaysInMonth(year, monthNumber);
-            decimal offDays = 0;
-            decimal holidayCount = 0;
+            //decimal offDays = 0;
+            //decimal holidayCount = 0;
             decimal workDays = 0;
 
             // Get holiday list
             var holidays = GetNationalHolidays(year);
 
             // 🧮 Step 1: Calculate Off + Holidays
-            for (int day = 1; day <= totalDays; day++)
-            {
-                var date = new DateTime(year, monthNumber, day);
-                if (date.DayOfWeek == DayOfWeek.Sunday)
-                    offDays++;
+            //for (int day = 1; day <= totalDays; day++)
+            //{
+            //    var date = new DateTime(year, monthNumber, day);
+            //    if (date.DayOfWeek == DayOfWeek.Sunday)
+            //        offDays++;
 
-                if (holidays.Any(h => h.Date == date.Date))
-                    holidayCount++;
-            }
+            //    if (holidays.Any(h => h.Date == date.Date))
+            //        holidayCount++;
+            //}
 
             //decimal totalOffDays = offDays + holidayCount;
-            decimal totalOffDays = offDays; //holdiay not considered as off day
-            workDays = totalDays - totalOffDays;
-
+            //decimal totalOffDays = offDays; //holdiay not considered as off day
+           // workDays = totalDays - totalOffDays;
+            workDays = totalDays;
             // 🧮 Step 2: Get Monthly Record or Create New
             var monthlyAttendance = _context.EmployeeAttendances
                 .FirstOrDefault(m => m.EmpCode == empCode && m.Month == month && m.Year == year && m.IsActive);
@@ -1941,29 +1941,33 @@ namespace LHS_WEB_API.InterfaceServices
             //int prsCount = dailyAttendances.Count(d => d.AttendanceStatus == "Present");
 
             decimal prsCount = dailyAttendances.Count(d => d.AttendanceStatus == "Present")
-                 + (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m);
-
+                 + (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m) 
+                 + dailyAttendances.Count(d => d.AttendanceStatus == "NH/P");
+            
             decimal absCount = dailyAttendances.Count(d => d.AttendanceStatus == "Absent") +
                 (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m);
 
             int offCount = dailyAttendances.Count(d => d.AttendanceStatus == "Off");
             int leaveCount = dailyAttendances.Count(d => d.AttendanceStatus == "Leave");
 
-            // 🧮 Step 4: Handle missing days as absent
-            //var daysProcessed = dailyAttendances.Select(d => d.AttendanceDate.Day).ToList();
-            //for (int day = 1; day <= totalDays; day++)
-            //{
-            //    var date = new DateTime(year, monthNumber, day);
-            //    if (!daysProcessed.Contains(day) && !holidays.Any(h => h.Date == date.Date) && date.DayOfWeek != DayOfWeek.Sunday)
-            //    {
-            //        absCount++;
-            //    }
-            //}
+            int nhPrsCount = dailyAttendances.Count(d => d.AttendanceStatus == "NH/P");
 
+            int nhAbsCount = dailyAttendances.Count(d => d.AttendanceStatus == "NH/A");
+
+            int nhCount = 0;           
+                for (int day = 1; day <= totalDays; day++)
+                {
+                    var date = new DateTime(year, monthNumber, day);                 
+                    if (holidays.Any(h => h.Date == date.Date))
+                    {
+                        nhCount++;
+                    }                        
+                }            
+            
             // ✅ Step 5: Update Monthly Record Once
             monthlyAttendance.TotalDays = totalDays;
-            monthlyAttendance.OffDays = totalOffDays;
-            monthlyAttendance.WorkDays = workDays;
+            monthlyAttendance.OffDays = offCount;
+            monthlyAttendance.WorkDays = prsCount + leaveCount + nhCount;//no of days for that payment to be made.
             monthlyAttendance.PrsDays = prsCount;
             //monthlyAttendance.AbsDays = workDays - prsCount;
 
@@ -2136,7 +2140,7 @@ namespace LHS_WEB_API.InterfaceServices
 
 
 
-        private static List<DateTime> GetNationalHolidays(int year)
+        public static List<DateTime> GetNationalHolidays(int year)
         {
             // Calculate movable holidays if needed (for now, some static + lunar placeholders)
             return new List<DateTime>
