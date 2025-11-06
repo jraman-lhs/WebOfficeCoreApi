@@ -641,6 +641,27 @@ namespace LHS_WEB_API.Models.TableModel
             public string Remarks { get; set; }
         }
 
+        [Table("EmployeeWODMaster")]
+        public class EmployeeWODMaster
+        {
+            [Key]
+            public int Id { get; set; }
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+            public int WODNo { get; set; }
+            public string WODName { get; set; }
+            public string CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; } = DateTime.Now;
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }            
+        }
+
+
+
+
+
+
         #endregion
 
 

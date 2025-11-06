@@ -269,15 +269,68 @@ namespace LHS_WEB_API.InterfaceServices
                             {
                                 nhCount = nhCount + nhAbsentCount;
                             }
+
+                            // --- Week Off Calculation Based on EmployeeWODMaster ---
+                            // Added: 11 Nov 2023 (Updated to use numeric WODNo)
+
+                            int daysInMonth = DateTime.DaysInMonth(Year, iMonth);
+
+                            // Fetch all active week-off days for this employee (stored as numbers)
+                            var wodNumbers = _context.EmployeeWODMasters
+                                .Where(x => x.EmpId == EmpID && x.IsActive)
+                                .Select(x => x.WODNo)
+                                .ToList();
+
+                            // Count how many week-off days fall in the selected month
+                            int weekOffCount = 0;
+                            for (int day = 1; day <= daysInMonth; day++)
+                            {
+                                var currentDate = new DateTime(Year, iMonth, day);
+                                int currentDayNo = (int)currentDate.DayOfWeek;  // Sunday=0 ... Saturday=6
+
+                                if (wodNumbers.Contains(currentDayNo))
+                                    weekOffCount++;
+                            }
+                         
+                            int totalExpectedWorkDays = daysInMonth - weekOffCount;
+                       
                             if (empAttend != null && empAttend.PrsDays > -1)
                             {
-                                empSalary.PrsDay = empAttend.PrsDays + leaveCount + nhCount; 
-                                empSalary.WorkDays = (empAttend.TotalDays - empAttend.OffDays);
+                                empSalary.PrsDay = empAttend.PrsDays + leaveCount + nhCount + nhPresentCount;
+                                //empSalary.WorkDays = (empAttend.TotalDays - empAttend.OffDays);
 
-                                if (nhPresentCount != 0)
+                                //here workDay from employee Monthly attendance table note this.
+                                //empSalary.WorkDays = prsCount + leaveCount + nhPrsCount + nhAbsCount
+                             
+                                if (empSalary.WorkDays == totalExpectedWorkDays)
                                 {
-                                    empSalary.WorkDays = empSalary.WorkDays + 1;
+                                    empSalary.WorkDays = empSalary.WorkDays;
                                 }
+                                else if (empSalary.WorkDays > totalExpectedWorkDays)
+                                {
+                                    //check here i
+                                    //if done more days then check if nh ispresent on month 
+                                    //if ()
+                                    //{
+                                    //    //month include nationahilday and present
+                                    //}
+
+                                    //if ()
+                                    //{
+                                    //    //month include nationalholiday and absent
+                                    //}
+
+
+                                }
+                                else if (empSalary.WorkDays < totalExpectedWorkDays)
+                                {
+
+                                }
+
+                                //if (nhPresentCount != 0)
+                                //{
+                                //    empSalary.WorkDays = empSalary.WorkDays + 1;
+                                //}
                             }
                             else
                             {

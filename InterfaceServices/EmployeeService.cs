@@ -1941,8 +1941,8 @@ namespace LHS_WEB_API.InterfaceServices
             //int prsCount = dailyAttendances.Count(d => d.AttendanceStatus == "Present");
 
             decimal prsCount = dailyAttendances.Count(d => d.AttendanceStatus == "Present")
-                 + (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m) 
-                 + dailyAttendances.Count(d => d.AttendanceStatus == "NH/P");
+                 + (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m); 
+                 //+ dailyAttendances.Count(d => d.AttendanceStatus == "NH/P");
             
             decimal absCount = dailyAttendances.Count(d => d.AttendanceStatus == "Absent") +
                 (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m);
@@ -1954,20 +1954,20 @@ namespace LHS_WEB_API.InterfaceServices
 
             int nhAbsCount = dailyAttendances.Count(d => d.AttendanceStatus == "NH/A");
 
-            int nhCount = 0;           
-                for (int day = 1; day <= totalDays; day++)
-                {
-                    var date = new DateTime(year, monthNumber, day);                 
-                    if (holidays.Any(h => h.Date == date.Date))
-                    {
-                        nhCount++;
-                    }                        
-                }            
+            //int nhCount = 0;           
+            //    for (int day = 1; day <= totalDays; day++)
+            //    {
+            //        var date = new DateTime(year, monthNumber, day);                 
+            //        if (holidays.Any(h => h.Date == date.Date))
+            //        {
+            //            nhCount++;
+            //        }                        
+            //    }            
             
             // ✅ Step 5: Update Monthly Record Once
             monthlyAttendance.TotalDays = totalDays;
             monthlyAttendance.OffDays = offCount;
-            monthlyAttendance.WorkDays = prsCount + leaveCount + nhCount;//no of days for that payment to be made.
+            monthlyAttendance.WorkDays = prsCount + leaveCount + nhPrsCount + nhAbsCount;//no of days for that payment to be made.
             monthlyAttendance.PrsDays = prsCount;
             //monthlyAttendance.AbsDays = workDays - prsCount;
 
