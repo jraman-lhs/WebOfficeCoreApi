@@ -260,15 +260,15 @@ namespace LHS_WEB_API.InterfaceServices
                             var leaveCount = _context.EmployeeAttendanceDaily.Where(a => a.EmpId == EmpID && a.AttendanceStatus == "Leave" && a.AttendanceDate.Month == iMonth && a.AttendanceDate.Year == Year && a.IsActive).Count();
                             var nhPresentCount = _context.EmployeeAttendanceDaily.Where(a => a.EmpId == EmpID && a.AttendanceStatus == "NH/P" && a.AttendanceDate.Month == iMonth && a.AttendanceDate.Year == Year && a.IsActive).Count();
                             var nhAbsentCount = _context.EmployeeAttendanceDaily.Where(a => a.EmpId == EmpID && a.AttendanceStatus == "NH/A" && a.AttendanceDate.Month == iMonth && a.AttendanceDate.Year == Year && a.IsActive).Count();
-                            var nhCount = 0;
-                            if (nhPresentCount > 0 )
-                            {
-                                nhCount = nhPresentCount;
-                            }
-                            if (nhAbsentCount > 0)
-                            {
-                                nhCount = nhCount + nhAbsentCount;
-                            }
+                           // var nhCount = 0;
+                            //if (nhPresentCount > 0 )
+                            //{
+                            //    nhCount = nhPresentCount;
+                            //}
+                            //if (nhAbsentCount > 0)
+                            //{
+                            //    nhCount = nhCount + nhAbsentCount;
+                            //}
 
                             // --- Week Off Calculation Based on EmployeeWODMaster ---
                             // Added: 11 Nov 2023 (Updated to use numeric WODNo)
@@ -292,45 +292,116 @@ namespace LHS_WEB_API.InterfaceServices
                                     weekOffCount++;
                             }
                          
-                            int totalExpectedWorkDays = daysInMonth - weekOffCount;
-                       
+                            decimal totalExpectedWorkDays = daysInMonth - weekOffCount;
+                            decimal extraDaysAllownaceCount = 0;
+                            decimal extraAllowanceAmount = 0;
                             if (empAttend != null && empAttend.PrsDays > -1)
                             {
-                                empSalary.PrsDay = empAttend.PrsDays + leaveCount + nhCount + nhPresentCount;
-                                //empSalary.WorkDays = (empAttend.TotalDays - empAttend.OffDays);
-
-                                //here workDay from employee Monthly attendance table note this.
-                                //empSalary.WorkDays = prsCount + leaveCount + nhPrsCount + nhAbsCount
-                             
-                                if (empSalary.WorkDays == totalExpectedWorkDays)
+                                //on the below prssent day, salary is calculated as taking this total attendance day for salary.s
+                                var totalnhPrsCount = 0;
+                                if (nhPresentCount > 0)
                                 {
-                                    empSalary.WorkDays = empSalary.WorkDays;
-                                }
-                                else if (empSalary.WorkDays > totalExpectedWorkDays)
+                                    totalnhPrsCount = (nhPresentCount * 2) + 1;
+                                }                                
+                                empSalary.PrsDay = empAttend.PrsDays + leaveCount + nhAbsentCount + totalnhPrsCount;
+                                //empSalary.WorkDays = (empAttend.TotalDays - empAttend.OffDays);                           
+                                empSalary.WorkDays = totalExpectedWorkDays;
+
+                                if (empSalary.WorkDays == empSalary.PrsDay)
                                 {
-                                    //check here i
-                                    //if done more days then check if nh ispresent on month 
-                                    //if ()
-                                    //{
-                                    //    //month include nationahilday and present
-                                    //}
-
-                                    //if ()
-                                    //{
-                                    //    //month include nationalholiday and absent
-                                    //}
-
-
+                                    //no change in work days.
+                                    empSalary.WorkDays = totalExpectedWorkDays;
                                 }
-                                else if (empSalary.WorkDays < totalExpectedWorkDays)
-                                {
+                                else if (empSalary.PrsDay > empSalary.WorkDays)
+                                {                                   
+                                    //if done more days then check if nh ispresent on month                                 
+                                    if (nhPresentCount > 0 || nhAbsentCount > 0 )
+                                    {
+                                        var totalnhCount = nhPresentCount + nhAbsentCount;
+                                        decimal extraDays = empSalary.PrsDay - empSalary.WorkDays;
+                                        if (extraDays > 0) {
+                                            //first subtract nh days from present days
+                                            decimal extradaytodeducetincasenh = 0;
+                                            if (nhPresentCount > 0)
+                                            {
+                                                //if presnt in nationlai holiday then nationholiday one count will be deducted first
+                                                extradaytodeducetincasenh = extraDays - nhPresentCount;
+                                            }
+                                            else
+                                            {
+                                                extradaytodeducetincasenh = extraDays;
+                                            }
 
-                                }
+                                                empSalary.PrsDay = empSalary.PrsDay - extradaytodeducetincasenh;
 
-                                //if (nhPresentCount != 0)
-                                //{
-                                //    empSalary.WorkDays = empSalary.WorkDays + 1;
-                                //}
+                                            //here on final presnt day calculated above pf esi should calculate.
+
+                                            //and if extradaytodeducetincasenh is > 0 left then add to special allowance
+                                            if (extradaytodeducetincasenh > 0)
+                                            {
+                                                //entry to special allowance
+                                                decimal extraAmount = Math.Round(salaryMaster.Rate * extradaytodeducetincasenh, 2, MidpointRounding.AwayFromZero);
+
+                                                extraDaysAllownaceCount = extradaytodeducetincasenh;
+                                                extraAllowanceAmount = extraAmount;
+                                                //now from here calculated days and amount will be added to special allowance table after saving salary record.
+                                            }
+                                        }                                      
+                                    }else if (nhPresentCount == 0 && nhAbsentCount == 0)
+                                    {
+                                        //in this case all extra days will be added to special allowance table.
+
+                                        decimal extraDays = empSalary.PrsDay - empSalary.WorkDays;
+                                        if (extraDays > 0)
+                                        {
+                                            empSalary.PrsDay = empSalary.PrsDay - extraDays;
+                                            //entry to special allowance
+                                            decimal extraAmount = Math.Round(salaryMaster.Rate * extraDays, 2, MidpointRounding.AwayFromZero);
+                                            //insert to special allowancea table
+                                            extraDaysAllownaceCount = extraDays;
+                                            extraAllowanceAmount = extraAmount;
+
+                                            //now from here calculated days and amount will be added to special allowance table after saving salary record.
+                                        }
+
+                                    }
+
+                                    if (extraDaysAllownaceCount > 0 && extraAllowanceAmount > 0)
+                                    {
+                                        //insert to special allowancea table
+                                        // Create a new SalarySpecialAllowance record
+                                        SalarySpecialAllowance specialAllowance = new SalarySpecialAllowance
+                                        {
+                                            EmpId = employee.Id,
+                                            EmpCode = employee.EmpCode,
+                                            Month = Month,
+                                            Year = Year,
+                                            Amount = extraAllowanceAmount,
+                                            Remarks = $"Extra days allowance for {extraDaysAllownaceCount} days in {Month}-{Year}",
+                                            CreatedBy = _appUserService.UserId, // or current user if you track that
+                                            CreatedDate = DateTime.Now,
+                                            IsActive = true
+                                        };
+
+                                        // Check if already exists to avoid duplicates
+                                        var existingAllowance = _context.SalarySpecialAllowances
+                                            .FirstOrDefault(a => a.EmpId == employee.Id && a.Month.ToLower() == Month.ToLower() && a.Year == Year && a.IsActive);
+
+                                        if (existingAllowance == null)
+                                        {
+                                            _context.SalarySpecialAllowances.Add(specialAllowance);
+                                            _context.SaveChanges();
+                                        }
+                                        else
+                                        {
+                                            // Optionally update existing allowance amount
+                                            existingAllowance.Amount += extraAllowanceAmount;
+                                            existingAllowance.UpdatedBy = _appUserService.UserId;
+                                            existingAllowance.UpdatedDate = DateTime.Now;
+                                            _context.SaveChanges();
+                                        }
+                                    }
+                                }                                                              
                             }
                             else
                             {

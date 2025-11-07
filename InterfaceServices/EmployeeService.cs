@@ -1344,9 +1344,9 @@ namespace LHS_WEB_API.InterfaceServices
                                 LeaveTakenOn = parsedDate.Date,
                                 Remarks = model.InRemarks ?? "Leave taken",
                                 TotalRemainingLeave = totalRemainingLeave,
-                                RemainingPaidLeave = (decimal)employeeData.RemainingPaidLeave,
-                                RemainingCasualLeave = (decimal)employeeData.RemainingCasualLeave,
-                                RemainingFestivalLeave = (decimal)employeeData.RemainingFestivalLeave,
+                                RemainingPaidLeave = employeeData.RemainingPaidLeave == null ? 0 : employeeData.RemainingPaidLeave ,
+                                RemainingCasualLeave = employeeData.RemainingCasualLeave == null ? 0 :employeeData.RemainingCasualLeave,
+                                RemainingFestivalLeave = employeeData.RemainingFestivalLeave == null ?0: employeeData.RemainingFestivalLeave,
                                 CreatedBy = _appUserService.UserId,
                                 CreatedDate = DateTime.Now,
                                 IsDeleted = false,
@@ -1421,9 +1421,9 @@ namespace LHS_WEB_API.InterfaceServices
                                 LeaveTakenOn = parsedDate.Date,
                                 Remarks = model.InRemarks ?? "Leave taken",
                                 TotalRemainingLeave = totalRemainingLeave,
-                                RemainingPaidLeave = (decimal)employeeData.RemainingPaidLeave,
-                                RemainingCasualLeave = (decimal)employeeData.RemainingCasualLeave,
-                                RemainingFestivalLeave = (decimal)employeeData.RemainingFestivalLeave,
+                                RemainingPaidLeave = employeeData.RemainingPaidLeave == null?0: employeeData.RemainingPaidLeave,
+                                RemainingCasualLeave =employeeData.RemainingCasualLeave == null?0: employeeData.RemainingCasualLeave,
+                                RemainingFestivalLeave = employeeData.RemainingFestivalLeave == null ? 0: employeeData.RemainingFestivalLeave,
                                 CreatedBy = _appUserService.UserId,
                                 CreatedDate = DateTime.Now,
                                 IsDeleted = false,
@@ -1652,9 +1652,9 @@ namespace LHS_WEB_API.InterfaceServices
                                 LeaveTakenOn = parsedDate.Date,
                                 Remarks = leaveSign == -1 ? "Leave deducted" : "Leave added",
                                 TotalRemainingLeave = totalRemainingLeave,
-                                RemainingPaidLeave = (decimal)employeeData.RemainingPaidLeave,
-                                RemainingCasualLeave = (decimal)employeeData.RemainingCasualLeave,
-                                RemainingFestivalLeave = (decimal)employeeData.RemainingFestivalLeave,
+                                RemainingPaidLeave = employeeData.RemainingPaidLeave == null?0: employeeData.RemainingPaidLeave,
+                                RemainingCasualLeave = employeeData.RemainingCasualLeave == null?0: employeeData.RemainingCasualLeave,
+                                RemainingFestivalLeave = employeeData.RemainingFestivalLeave == null?0: employeeData.RemainingFestivalLeave,
                                 CreatedBy = _appUserService.UserId,
                                 CreatedDate = DateTime.Now,
                                 IsDeleted = false,
@@ -1745,9 +1745,9 @@ namespace LHS_WEB_API.InterfaceServices
                                 LeaveTakenOn = parsedDate.Date,
                                 Remarks = leaveSign == -1 ? "Leave deducted" : "Leave added",
                                 TotalRemainingLeave = totalRemainingLeave,
-                                RemainingPaidLeave = (decimal)employeeData.RemainingPaidLeave,
-                                RemainingCasualLeave = (decimal)employeeData.RemainingCasualLeave,
-                                RemainingFestivalLeave = (decimal)employeeData.RemainingFestivalLeave,
+                                RemainingPaidLeave = employeeData.RemainingPaidLeave == null?0: employeeData.RemainingPaidLeave,
+                                RemainingCasualLeave = employeeData.RemainingCasualLeave == null ?0: employeeData.RemainingCasualLeave,
+                                RemainingFestivalLeave = employeeData.RemainingFestivalLeave == null ? 0: employeeData.RemainingFestivalLeave,
                                 CreatedBy = _appUserService.UserId,
                                 CreatedDate = DateTime.Now,
                                 IsDeleted = false,
@@ -1941,7 +1941,7 @@ namespace LHS_WEB_API.InterfaceServices
             //int prsCount = dailyAttendances.Count(d => d.AttendanceStatus == "Present");
 
             decimal prsCount = dailyAttendances.Count(d => d.AttendanceStatus == "Present")
-                 + (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m); 
+                 + (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m);
                  //+ dailyAttendances.Count(d => d.AttendanceStatus == "NH/P");
             
             decimal absCount = dailyAttendances.Count(d => d.AttendanceStatus == "Absent") +
@@ -1967,7 +1967,7 @@ namespace LHS_WEB_API.InterfaceServices
             // ✅ Step 5: Update Monthly Record Once
             monthlyAttendance.TotalDays = totalDays;
             monthlyAttendance.OffDays = offCount;
-            monthlyAttendance.WorkDays = prsCount + leaveCount + nhPrsCount + nhAbsCount;//no of days for that payment to be made.
+            monthlyAttendance.WorkDays = prsCount + leaveCount + (nhPrsCount*2) + nhAbsCount;//no of days for that payment to be made.
             monthlyAttendance.PrsDays = prsCount;
             //monthlyAttendance.AbsDays = workDays - prsCount;
 
