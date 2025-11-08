@@ -1,4 +1,6 @@
-﻿using LHS_WEB_API.Data;
+﻿using DocumentFormat.OpenXml.Bibliography;
+using DocumentFormat.OpenXml.InkML;
+using LHS_WEB_API.Data;
 using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.TableModel;
 using LHS_WEB_API.Models.ViewModel;
@@ -159,7 +161,7 @@ namespace LHS_WEB_API.InterfaceServices
 
 
 
-        public async Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeCodeListAsync(int? DeptId, string month ,int? year)
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeCodeListAsync(int? DeptId, string month, int? year)
         {
             var apiResult = new ApiResult<List<CustomSelectListItem>>();
 
@@ -167,7 +169,7 @@ namespace LHS_WEB_API.InterfaceServices
             {
                 year = DateTime.Now.Year;
             }
-           
+
             // Fetch base query
             var query = _context.Employees.Where(w => w.IsActive == true);
 
@@ -218,5 +220,96 @@ namespace LHS_WEB_API.InterfaceServices
             return apiResult;
 
         }
+
+        public async Task<ApiResult<List<SelectListItem>>> SelectListEmployees()
+        {
+            var apiResult = new ApiResult<List<SelectListItem>>();
+            var Items = await _context.Employees.Where(e => e.IsActive == true).Select(s => new SelectListItem
+            {
+                Text = s.EmpName + " (" + s.EmpCode + ")",
+                Value = s.Id.ToString()
+            }).ToListAsync();
+
+            Items.Insert(0, new SelectListItem { Text = "- Select -", Value = "" });
+            apiResult.IsSuccessful = Items.Any();
+            apiResult.Message = Items.Any() ? "Success" : "No data found";
+            apiResult.Data = Items;
+            return apiResult;
+        }
+
+        public async Task<ApiResult<List<SelectListItem>>> SelectListSalariesAsync()
+        {
+            var apiResult = new ApiResult<List<SelectListItem>>();
+
+            var salTypes = await _context.SalaryMasters
+                .Select(y => new
+                {
+                    y.Name,
+                    y.Id,
+                    y.Rate
+                })
+                .ToListAsync();
+
+            var items = salTypes.Select(d => new SelectListItem
+            {
+                Text = $"{d.Name} ({d.Rate})",
+                Value = d.Id.ToString()
+            }).ToList();
+
+            apiResult.IsSuccessful = items.Any();
+            apiResult.Message = items.Any() ? "Success" : "No data found";
+            apiResult.Data = items;
+
+            return apiResult;
+        }
+
+
+
+        public async Task<ApiResult<List<SelectListItem>>> SelectListCompaniesAsync()
+        {
+            var apiResult = new ApiResult<List<SelectListItem>>();
+
+            var companies = await _context.Companies
+                .Select(c => new SelectListItem
+                {
+                    Value = c.CompanyId.ToString(),
+                    Text = c.CompanyName
+                })
+                .ToListAsync();
+
+            apiResult.IsSuccessful = companies.Any();
+            apiResult.Message = companies.Any() ? "Success" : "No data found";
+            apiResult.Data = companies;
+
+            return apiResult;
+        }
+
+        public async Task<ApiResult<List<SelectListItem>>> SelectListClientsAsync()
+        {
+            var apiResult = new ApiResult<List<SelectListItem>>();
+
+            var clients = await _context.Clients
+                .Select(c => new SelectListItem
+                {
+                    Value = c.ClientId.ToString(),
+                    Text = c.ClientName
+                })
+                .ToListAsync();
+
+            apiResult.IsSuccessful = clients.Any();
+            apiResult.Message = clients.Any() ? "Success" : "No data found";
+            apiResult.Data = clients;
+
+            return apiResult;
+        }
+
+
+
+
+
+
+
+
+
     }
 }

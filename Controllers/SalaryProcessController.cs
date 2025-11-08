@@ -30,6 +30,37 @@ namespace LHS_WEB_API.Controllers
             return Ok(result);
         }
 
+
+        [HttpGet("ViewSalary")]
+        public async Task<IActionResult> ViewSalary([FromQuery] int? deptId, [FromQuery] string? month, [FromQuery] int year)
+        {
+            var result = await _service.ViewSalaryAsync(deptId, month, year);
+            return Ok(result);
+        }
+
+
+
+        [HttpGet("ViewSalaryPaged")]
+        public async Task<IActionResult> ViewSalaryPaged(
+    [FromQuery] int? deptId,
+    [FromQuery] string? month,
+    [FromQuery] int year,
+    [FromQuery] int pageNumber = 1,
+    [FromQuery] int pageSize = 10,
+    [FromQuery] string? searchEmpName = null,
+    [FromQuery] string? searchEmpCode = null,
+    [FromQuery] string? searchDesignation = null)
+        {
+            var result = await _service.ViewSalaryPagedAsync(
+                deptId, month, year, pageNumber, pageSize,
+                searchEmpName, searchEmpCode, searchDesignation);
+            return Ok(result);
+        }
+
+
+
+
+
         [HttpGet("ExportTxtFiles")]
         public async Task<IActionResult> ExportTxtFilesAsync(string Month = "", int Year = 0)
         {
@@ -56,6 +87,22 @@ namespace LHS_WEB_API.Controllers
             string filename = $"SALARIES FOR {Month.ToUpper()} {Year}.xlsx";
             return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", filename);
         }
+
+
+
+        #region processed salary delete
+
+        [HttpPost("DeleteProcessedSalary")]
+        public async Task<IActionResult> DeleteProcessedSalary([FromBody] List<EmployeeProcessedSalaryDTO> processedSalaryModels)
+        {
+            var result = await _service.DeleteProcessedSalary(processedSalaryModels);
+            return Ok(result);
+        }
+
+        #endregion
+
+
+
 
     }
 }

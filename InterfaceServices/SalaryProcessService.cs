@@ -2,6 +2,7 @@
 using iTextSharp.text.pdf;
 using LHS_WEB_API.Data;
 using LHS_WEB_API.Interface;
+using LHS_WEB_API.Models;
 using LHS_WEB_API.Models.ViewModel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -1034,6 +1035,279 @@ namespace LHS_WEB_API.InterfaceServices
         //        return sw.GetStringBuilder().ToString();
         //    }
         //}
+
+
+
+        #region Salary processed view and Master
+
+
+
+
+        public async Task<ApiResult<List<EmployeeAttendanceDTO>>> GetEmployeeMonthlyAttendanceAsync(int? DeptId, string month, int year)
+        {
+            var apiResult = new ApiResult<List<EmployeeAttendanceDTO>>();
+            var userID = _appUserService.UserId;
+
+            // Step 1: Get employees whose salary is already processed for this month/year
+            var processedEmpCodes = await _context.EmployeeSalaries
+                .Where(s => s.SalMonth == month && s.SalYear == year)
+                .Select(s => s.EmpCode)
+                .Distinct()
+                .ToListAsync();
+
+            // Step 2: Base query
+            var queryBase = _context.EmployeeAttendances
+                .Join(_context.Employees, A => A.EmpCode, E => E.EmpCode, (A, E) => new { A, E })
+                .Join(_context.Departments, A_E => A_E.E.DeptId, D => D.Id, (A_E, D) => new { A_E, D })
+                .Where(w =>
+                    w.A_E.A.IsActive == true &&
+                    w.A_E.A.Year == year &&
+                    w.A_E.A.Month == month &&
+                    w.A_E.E.IsActive == true &&
+                    !processedEmpCodes.Contains(w.A_E.A.EmpCode) // exclude already processed salary rows
+                );
+
+            // Step 3: Conditionally apply department filter only if DeptId is valid
+            if (DeptId.HasValue && DeptId.Value > 0)
+            {
+                queryBase = queryBase.Where(w => w.D.Id == DeptId.Value);
+            }
+
+            // Step 4: Project to DTO
+            var query = await queryBase
+                .Select(s => new EmployeeAttendanceDTO()
+                {
+                    Id = s.A_E.A.Id,
+                    EmpName = s.A_E.E.EmpName,
+                    EmpId = s.A_E.E.Id,
+                    EmpCode = s.A_E.A.EmpCode,
+                    Month = s.A_E.A.Month,
+                    Year = s.A_E.A.Year,
+                    PrsDays = s.A_E.A.PrsDays,
+                    AbsDays = s.A_E.A.AbsDays,
+                    OffDays = s.A_E.A.OffDays,
+                    WorkDays = s.A_E.A.WorkDays,
+                    CreatedBy = s.A_E.A.CreatedBy,
+                    CreatedDate = s.A_E.A.CreatedDate,
+                    UpdatedBy = s.A_E.A.UpdatedBy,
+                    UpdatedDate = s.A_E.A.UpdatedDate,
+                    IsActive = s.A_E.A.IsActive,
+                })
+                .ToListAsync();
+
+            // Step 5: Return result
+            apiResult.IsSuccessful = query.Any();
+            apiResult.Message = query.Any() ? "Success" : "No data found";
+            apiResult.Data = query;
+
+            return apiResult;
+        }
+
+
+        public async Task<ApiResult<List<SalaryViewModel>>> ViewSalaryAsync(int? deptId, string month, int year)
+        {
+            var apiResult = new ApiResult<List<SalaryViewModel>>();
+            var resultList = new List<SalaryViewModel>();
+
+            // Prepare ViewModel
+            var vModel = new SalaryViewModel
+            {
+                DepartmentId = deptId ?? 0,
+                ListSalaryInfo = new List<SalaryInfo>(),
+                //SelectListDepartments = App.SelectListDepartments(deptId),
+                SelectListMonths = App.SelectListMonths(month ?? DateTime.Now.ToString("MMMM")),
+                SelectListYears = App.SelectListFinYrs(year.ToString())
+            };
+
+            vModel.iMonth = !string.IsNullOrEmpty(month)
+                ? DateTime.ParseExact(month, "MMMM", CultureInfo.CurrentCulture).Month
+                : DateTime.Now.Month;
+
+            vModel.iYear = year;
+
+            if (!string.IsNullOrEmpty(month) && year > 0)
+            {
+                var query = _context.EmployeeSalaries
+                    .Join(_context.Employees,
+                        es => es.EmpId,
+                        e => e.Id,
+                        (es, e) => new { es, e })
+                    .Where(a => a.es.IsActive == true && a.e.IsActive == true &&
+                                a.es.SalMonth.ToLower() == month.ToLower() &&
+                                a.es.SalYear == year);
+
+                if (vModel.DepartmentId > 0)
+                    query = query.Where(w => w.e.DeptId == vModel.DepartmentId);
+
+                var empSalaries = await query.Select(s => s.es).ToListAsync();
+
+                foreach (var empSalary in empSalaries)
+                {
+                    var employee = await _context.Employees.FindAsync(empSalary.EmpId);
+                    if (employee != null)
+                    {
+                        vModel.ListSalaryInfo.Add(new SalaryInfo
+                        {
+                            Employee = employee,
+                            EmpSalary = empSalary
+                        });
+                    }
+                }
+            }
+
+            resultList.Add(vModel);
+
+            apiResult.IsSuccessful = vModel.ListSalaryInfo.Any();
+            apiResult.Message = vModel.ListSalaryInfo.Any() ? "Success" : "No data found";
+            apiResult.Data = resultList;
+
+            return apiResult;
+        }
+
+
+        public async Task<ApiResult<PagedResult<SalaryInfo>>> ViewSalaryPagedAsync(
+    int? deptId, string month, int year, int pageNumber, int pageSize,
+    string? searchEmpName, string? searchEmpCode, string? searchDesignation)
+        {
+            var apiResult = new ApiResult<PagedResult<SalaryInfo>>();
+            var query = _context.EmployeeSalaries
+                .Join(_context.Employees,
+                      es => es.EmpId,
+                      e => e.Id,
+                      (es, e) => new { es, e })
+                .Where(a => a.es.IsActive == true && a.e.IsActive == true &&
+                            a.es.SalMonth.ToLower() == month.ToLower() &&
+                            a.es.SalYear == year);
+
+            if (deptId > 0)
+                query = query.Where(w => w.e.DeptId == deptId);
+
+            // 🔍 Apply search filters
+            if (!string.IsNullOrEmpty(searchEmpName))
+                query = query.Where(w => w.e.EmpName.Contains(searchEmpName));
+            if (!string.IsNullOrEmpty(searchEmpCode))
+                query = query.Where(w => w.e.EmpCode.Contains(searchEmpCode));
+            if (!string.IsNullOrEmpty(searchDesignation))
+                query = query.Where(w => w.e.Designation.Contains(searchDesignation));
+
+            var totalRecords = await query.CountAsync();
+
+            var data = await query
+                .OrderBy(w => w.e.EmpName)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .Select(s => new SalaryInfo
+                {
+                    Employee = s.e,
+                    EmpSalary = s.es
+                })
+                .ToListAsync();
+
+            apiResult.Data = new PagedResult<SalaryInfo>
+            {
+                Items = data,
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalRecords = totalRecords
+            };
+
+            apiResult.IsSuccessful = true;
+            apiResult.Message = "Success";
+            return apiResult;
+        }
+
+
+
+        public async Task<ApiResult> DeleteProcessedSalary(List<EmployeeProcessedSalaryDTO> salaryProcessedModels)
+        {
+            var result = new ApiResult();
+
+            if (salaryProcessedModels == null || !salaryProcessedModels.Any())
+            {
+                result.IsSuccessful = false;
+                result.Message = "No salary data provided.";
+                return result;
+            }
+
+            int deletedCount = 0;
+
+            try
+            {
+                foreach (var model in salaryProcessedModels)
+                {
+                    if (model.EmpId > 0)
+                    {
+                        // Find the processed salary record
+                        var processedSalaryData = await _context.EmployeeSalaries
+                            .Where(w => w.IsActive
+                                        && w.EmpId == model.EmpId
+                                        && w.EmpCode == model.EmpCode
+                                        && w.SalMonth == model.SalMonth
+                                        && w.SalYear == model.SalYear
+                                        && w.Id == model.Id)
+                            .FirstOrDefaultAsync();
+
+                        if (processedSalaryData != null)
+                        {
+                            // Option 1: Remove from database
+                            //_context.EmployeeSalaries.Remove(processedSalaryData);
+
+                            // Option 2: Soft delete
+                             processedSalaryData.IsActive = false;
+                             processedSalaryData.UpdatedDate = DateTime.Now;
+
+                            //also deactive special allwonce provided for that entries.
+
+                            var specialAllowances = await _context.SalarySpecialAllowances
+                                .Where(sa => sa.IsActive
+                                             && sa.EmpCode == model.EmpCode
+                                             && sa.EmpId == model.EmpId
+                                             && sa.Month == model.SalMonth
+                                             && sa.Year == model.SalYear)
+                                .ToListAsync();
+
+                            foreach (var allowance in specialAllowances)
+                            {
+                                allowance.IsActive = false;
+                                allowance.UpdatedDate = DateTime.Now;
+                                allowance.UpdatedBy = _appUserService.UserId;
+                                allowance.Remarks = $"Deactivated due to salary record deletion for {model.SalMonth} {model.SalYear}.";
+                            }
+                            deletedCount++;
+                        }
+                    }
+                }
+
+                if (deletedCount > 0)
+                {
+                    int res = await _context.SaveChangesAsync();
+                    if (res > 0)
+                    {
+                        result.IsSuccessful = true;
+                        result.Message = $"{res} salary record(s) deleted successfully.";
+                    }
+                    else
+                    {
+                        result.IsSuccessful = true;
+                        result.Message = $"{deletedCount} salary record(s) not deleted .";
+                    }                  
+                }
+                else
+                {
+                    result.IsSuccessful = false;
+                    result.Message = "No matching salary records found to delete.";
+                }
+            }
+            catch (Exception ex)
+            {
+                result.IsSuccessful = false;
+                result.Message = "Failed to delete salary records. " + ex.Message;
+            }
+
+            return result;
+        }
+    
+        #endregion
 
     }
 }

@@ -9,5 +9,15 @@ namespace LHS_WEB_API.Interface
         Task<(byte[] FileBytes, string FileName)> ExportTxtFilesAsync(string Month = "", int Year = 0);
 
         Task<byte[]> ExportSalariesToExcelAsync(string Month, int Year);
+
+        // New method for salary viewing
+        Task<ApiResult<List<SalaryViewModel>>> ViewSalaryAsync(int? deptId, string month, int year);
+
+        Task<ApiResult<PagedResult<SalaryInfo>>> ViewSalaryPagedAsync(
+    int? deptId, string month, int year, int pageNumber, int pageSize,
+    string? searchEmpName, string? searchEmpCode, string? searchDesignation);
+
+
+        Task<ApiResult> DeleteProcessedSalary(List<EmployeeProcessedSalaryDTO> salaryProcessedModels);
     }
 }

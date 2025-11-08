@@ -118,6 +118,13 @@ namespace LHS_WEB_API.Models.ViewModel
             public bool IsSuccessful { get; set; }
             public string Message { get; set; }
         }
+        public class PagedResult<T>
+        {
+            public List<T> Items { get; set; } = new();
+            public int PageNumber { get; set; }
+            public int PageSize { get; set; }
+            public int TotalRecords { get; set; }
+        }
 
         public class UserCred
         {
@@ -464,7 +471,18 @@ namespace LHS_WEB_API.Models.ViewModel
         }
 
 
-        public class EmployeeQueryParameters
+
+        public class EmployeeProcessedSalaryDTO
+        {           
+            public int Id { get; set; }
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+            public string SalMonth { get; set; }
+            public int SalYear { get; set; }           
+
+        }
+
+            public class EmployeeQueryParameters
         {
             public int Page { get; set; } = 0;
             public int PageSize { get; set; } = 10;
@@ -700,8 +718,19 @@ namespace LHS_WEB_API.Models.ViewModel
         }
 
 
-
-
+        public class SalaryViewModel
+        {
+            public string Department { get; set; }
+            public int DepartmentId { get; set; } = 0;
+            public string Month { get; set; }
+            public int? iMonth { get; set; }
+            public string Year { get; set; }
+            public int? iYear { get; set; }
+            public IEnumerable<SelectListItem> SelectListDepartments { get; set; }
+            public SelectList SelectListMonths { get; set; }
+            public SelectList SelectListYears { get; set; }
+            public List<SalaryInfo> ListSalaryInfo { get; set; }
+        }     
         #endregion
 
         #region Auth
