@@ -1211,8 +1211,8 @@ namespace LHS_WEB_API.InterfaceServices
                 TotalRecords = totalRecords
             };
 
-            apiResult.IsSuccessful = true;
-            apiResult.Message = "Success";
+            apiResult.IsSuccessful = apiResult.Data.Items.Count() > 0 ? true:false;
+            apiResult.Message = apiResult.IsSuccessful == true?"Success":"No Data found.";
             return apiResult;
         }
 
@@ -1288,7 +1288,7 @@ namespace LHS_WEB_API.InterfaceServices
                     }
                     else
                     {
-                        result.IsSuccessful = true;
+                        result.IsSuccessful = false;
                         result.Message = $"{deletedCount} salary record(s) not deleted .";
                     }                  
                 }

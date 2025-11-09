@@ -730,7 +730,8 @@ namespace LHS_WEB_API.Models.ViewModel
             public SelectList SelectListMonths { get; set; }
             public SelectList SelectListYears { get; set; }
             public List<SalaryInfo> ListSalaryInfo { get; set; }
-        }     
+        }    
+        
         #endregion
 
         #region Auth
