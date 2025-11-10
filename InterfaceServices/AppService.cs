@@ -190,8 +190,38 @@ namespace LHS_WEB_API.InterfaceServices
             var employeeList = await query.Select(s => new CustomSelectListItem
             {
                 Text = s.EmpName + " (" + s.EmpCode + ")" + "(P-day:" + _context.EmployeeAttendances.Where(w => w.IsActive && w.EmpCode == s.EmpCode && w.Month.ToLower() == month.ToLower() && w.Year == year).Select(p => p.PrsDays).FirstOrDefault() + " )",
-                Value = s.EmpCode
-            }).OrderBy(o => o.Text).ToListAsync();
+                Value = s.EmpCode,
+                CustomText = s.EmpName
+            }).OrderBy(o => o.CustomText).ToListAsync();
+
+            // Build response
+            apiResult.IsSuccessful = employeeList.Any();
+            apiResult.Message = employeeList.Any() ? "Success" : "No data found";
+            apiResult.Data = employeeList;
+
+            return apiResult;
+        }
+
+
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeListAsync(int? DeptId)
+        {
+            var apiResult = new ApiResult<List<CustomSelectListItem>>();
+
+            var query = _context.Employees.Where(w => w.IsActive == true);
+
+            // Apply department filter if DeptId is not null or empty
+            if (DeptId > 0)
+            {
+                query = query.Where(e => e.DeptId == DeptId);
+            }
+          
+            // Project to CustomSelectListItem
+            var employeeList = await query.Select(s => new CustomSelectListItem
+            {
+                Text = s.EmpName + " (" + s.EmpCode + ")",
+                Value = s.Id.ToString(),
+                CustomText = s.EmpCode
+            }).OrderBy(o => o.CustomText).ToListAsync();
 
             // Build response
             apiResult.IsSuccessful = employeeList.Any();
@@ -214,6 +244,25 @@ namespace LHS_WEB_API.InterfaceServices
                 })
                 .OrderBy(d => d.Text)
                 .ToListAsync();
+
+            if (departments.Any())
+            {
+                // ✅ Add default "All" option at the top
+                departments.Insert(0, new CustomSelectListItem
+                {
+                    Text = "-- Select department --",
+                    Value = "",
+                    CustomText = "-- Select department --"
+                });
+
+                departments.Insert(1, new CustomSelectListItem
+                {
+                    Text = "All",
+                    Value = "0",
+                    CustomText = "All"
+                });
+            }
+         
             apiResult.IsSuccessful = departments.Any();
             apiResult.Message = departments.Any() ? "Success" : "No data found";
             apiResult.Data = departments;

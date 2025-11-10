@@ -730,8 +730,50 @@ namespace LHS_WEB_API.Models.ViewModel
             public SelectList SelectListMonths { get; set; }
             public SelectList SelectListYears { get; set; }
             public List<SalaryInfo> ListSalaryInfo { get; set; }
-        }    
-        
+        }
+
+
+        public class SalarySpecialAllowanceDTO
+        {           
+            public int? Id { get; set; }
+            public int? EmpId { get; set; }
+            public string? EmpName { get; set; }
+            public string? DeptName { get; set; }
+            public string? EmpCode { get; set; }
+            public string? Designation { get; set; }
+            public string? Month { get; set; }         
+            public int? Year { get; set; }
+            public decimal Amount { get; set; }
+            public string? Remarks { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+        }
+
+
+
+        public class SalaryAdjustmentDTO
+        {         
+            public int? Id { get; set; }
+            public int? EmpId { get; set; }
+            public string? EmpCode { get; set; }
+            public string? EmpName { get; set; }
+            public string? Designation { get; set; }
+            public string? Month { get; set; }      
+            public int? Year { get; set; }
+            public int AdjustType { get; set; }
+            public decimal AdjustAmount { get; set; }
+            public string Remarks { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+        }
+
+
         #endregion
 
         #region Auth

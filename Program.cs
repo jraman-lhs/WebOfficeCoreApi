@@ -39,8 +39,10 @@ builder.Services.AddTransient<IAppServices, AppService>();
 builder.Services.AddTransient<IAttendanceService, AttendanceService>();
 builder.Services.AddTransient<ISalaryProcessService, SalaryProcessService>();
 
-builder.Services.AddMemoryCache();
+builder.Services.AddTransient<ISpecialAllowanceService, SpecialAllowanceService>();
+builder.Services.AddTransient<ISalaryAdjustmentService, SalaryAdjustmentService>();
 
+builder.Services.AddMemoryCache();
 
 builder.Services.AddCors(options =>
 {
