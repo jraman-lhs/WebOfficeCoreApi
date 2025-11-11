@@ -49,7 +49,7 @@ namespace LHS_WEB_API.InterfaceServices
 
             // Step 1: Get employees whose salary is already processed for this month/year
             var processedEmpCodes = await _context.EmployeeSalaries
-                .Where(s => s.SalMonth == month && s.SalYear == year)
+                .Where(s => s.SalMonth == month && s.SalYear == year && s.IsActive == true)
                 .Select(s => s.EmpCode)
                 .Distinct()
                 .ToListAsync();

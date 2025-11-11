@@ -201,7 +201,20 @@ namespace LHS_WEB_API.InterfaceServices
                         empSalary.BankACNo = employeeBank.ACNo;
                         empSalary.BankIFSC = employeeBank.IFSC;
 
-                        SalaryMaster salaryMaster = _context.SalaryMasters.Find(employee.SalMasterId.Value);
+                        //SalaryMaster salaryMaster = _context.SalaryMasters.Find(employee.SalMasterId.Value);
+                        
+                        int lastDayVal = DateTime.DaysInMonth(Year, iMonth);
+                        DateTime salaryDate = new DateTime(Year, iMonth, lastDayVal);
+
+
+                        var salaryMaster = _context.SalaryMasterTransactions
+                                            .Where(smt => smt.SalaryMasterId == employee.SalMasterId.Value
+                                                          && smt.EffectiveFrom <= salaryDate
+                                                          && (smt.EffectiveTo == null || smt.EffectiveTo >= salaryDate)
+                                                          && smt.IsActive)
+                                            .OrderByDescending(smt => smt.EffectiveFrom)
+                                            .FirstOrDefault();
+
                         if (salaryMaster != null)
                         {
                             empSalary.SalType = salaryMaster.SalType;
@@ -302,7 +315,7 @@ namespace LHS_WEB_API.InterfaceServices
                                 var totalnhPrsCount = 0;
                                 if (nhPresentCount > 0)
                                 {
-                                    totalnhPrsCount = (nhPresentCount * 2) + 1;
+                                    totalnhPrsCount = (nhPresentCount * 2);
                                 }                                
                                 empSalary.PrsDay = empAttend.PrsDays + leaveCount + nhAbsentCount + totalnhPrsCount;
                                 //empSalary.WorkDays = (empAttend.TotalDays - empAttend.OffDays);                           

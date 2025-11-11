@@ -37,7 +37,8 @@ namespace LHS_WEB_API.Data
         public DbSet<Project> Projects { get; set; }
         public DbSet<ProjectUser> ProjectUsers { get; set; }
         public DbSet<EmployeeWODMaster> EmployeeWODMasters { get; set; }
-        
+        public DbSet<SalaryMasterTransaction> SalaryMasterTransactions { get; set; }        
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);

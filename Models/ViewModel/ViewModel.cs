@@ -774,6 +774,32 @@ namespace LHS_WEB_API.Models.ViewModel
         }
 
 
+
+        public class SalaryMasterDTO
+        {         
+            public int Id { get; set; }
+            public string Name { get; set; }         
+            public string SalType { get; set; }           
+            public decimal Rate { get; set; }            
+            public decimal Dearness_Allowance { get; set; }        
+            public decimal HRA_Perc { get; set; }           
+            public decimal Conveyance_Perc { get; set; }           
+            public decimal Education_Perc { get; set; }         
+            public bool Weekly_Allowance { get; set; }        
+            public bool Special_Allowance { get; set; }            
+            public decimal Earning_Bonus { get; set; }      
+            public decimal Earning_Leave { get; set; }          
+            public decimal Earning_Advance { get; set; }      
+            public decimal PF_Perc_Employee { get; set; }       
+            public decimal PF_Perc_Employer { get; set; }           
+            public decimal ESI_Perc_Employee { get; set; }       
+            public decimal ESI_Perc_Employer { get; set; }          
+            public decimal TDS_Perc { get; set; }            
+            public decimal Deduction_Advance { get; set; }          
+            public decimal Deduction_Bonus { get; set; }       
+            public decimal Deduction_Leave { get; set; }
+        }
+
         #endregion
 
         #region Auth

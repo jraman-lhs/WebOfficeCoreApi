@@ -536,6 +536,51 @@ namespace LHS_WEB_API.Models.TableModel
             public decimal Deduction_Leave { get; set; }
         }
 
+        [Table("SalaryMasterTransaction")]
+        public class SalaryMasterTransaction
+        {
+            [Key]
+            public int Id { get; set; }
+
+            [ForeignKey("SalaryMaster")]
+            public int SalaryMasterId { get; set; }
+            public SalaryMaster SalaryMaster { get; set; }
+
+            // The period for which this record is valid
+            [Display(Name = "Effective From")]
+            public DateTime EffectiveFrom { get; set; }
+
+            [Display(Name = "Effective To")]
+            public DateTime? EffectiveTo { get; set; }
+
+            // Copy all salary-related fields from SalaryMaster
+            public string Name { get; set; }
+            public string SalType { get; set; }
+            public decimal Rate { get; set; }
+            public decimal Dearness_Allowance { get; set; }
+            public decimal HRA_Perc { get; set; }
+            public decimal Conveyance_Perc { get; set; }
+            public decimal Education_Perc { get; set; }
+            public bool Weekly_Allowance { get; set; }
+            public bool Special_Allowance { get; set; }
+            public decimal Earning_Bonus { get; set; }
+            public decimal Earning_Leave { get; set; }
+            public decimal Earning_Advance { get; set; }
+            public decimal PF_Perc_Employee { get; set; }
+            public decimal PF_Perc_Employer { get; set; }
+            public decimal ESI_Perc_Employee { get; set; }
+            public decimal ESI_Perc_Employer { get; set; }
+            public decimal TDS_Perc { get; set; }
+            public decimal Deduction_Advance { get; set; }
+            public decimal Deduction_Bonus { get; set; }
+            public decimal Deduction_Leave { get; set; }
+
+            // Optional: who/when updated
+            public DateTime CreatedOn { get; set; } = DateTime.Now;
+            public string UpdatedBy { get; set; }
+            public bool IsActive { get; set; }            
+        }
+
 
         [Table("SalarySpecialAllowance")]
         public class SalarySpecialAllowance
