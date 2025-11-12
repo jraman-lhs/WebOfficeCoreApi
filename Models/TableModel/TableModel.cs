@@ -534,6 +534,14 @@ namespace LHS_WEB_API.Models.TableModel
             public decimal Deduction_Bonus { get; set; }
             [Display(Name = "Deduction Leave %")]
             public decimal Deduction_Leave { get; set; }
+            public bool? IsActive { get; set; }
+
+            public string CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }         
+
+            public ICollection<SalaryMasterTransaction> SalaryTransactions { get; set; }
         }
 
         [Table("SalaryMasterTransaction")]

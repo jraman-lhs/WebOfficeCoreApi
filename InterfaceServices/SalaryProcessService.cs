@@ -201,19 +201,19 @@ namespace LHS_WEB_API.InterfaceServices
                         empSalary.BankACNo = employeeBank.ACNo;
                         empSalary.BankIFSC = employeeBank.IFSC;
 
-                        //SalaryMaster salaryMaster = _context.SalaryMasters.Find(employee.SalMasterId.Value);
+                        SalaryMaster salaryMaster = _context.SalaryMasters.Find(employee.SalMasterId.Value);
                         
                         int lastDayVal = DateTime.DaysInMonth(Year, iMonth);
                         DateTime salaryDate = new DateTime(Year, iMonth, lastDayVal);
 
 
-                        var salaryMaster = _context.SalaryMasterTransactions
-                                            .Where(smt => smt.SalaryMasterId == employee.SalMasterId.Value
-                                                          && smt.EffectiveFrom <= salaryDate
-                                                          && (smt.EffectiveTo == null || smt.EffectiveTo >= salaryDate)
-                                                          && smt.IsActive)
-                                            .OrderByDescending(smt => smt.EffectiveFrom)
-                                            .FirstOrDefault();
+                        //var salaryMaster = _context.SalaryMasterTransactions
+                        //                    .Where(smt => smt.SalaryMasterId == employee.SalMasterId.Value
+                        //                                  && smt.EffectiveFrom <= salaryDate
+                        //                                  && (smt.EffectiveTo == null || smt.EffectiveTo >= salaryDate)
+                        //                                  && smt.IsActive)
+                        //                    .OrderByDescending(smt => smt.EffectiveFrom)
+                        //                    .FirstOrDefault();
 
                         if (salaryMaster != null)
                         {

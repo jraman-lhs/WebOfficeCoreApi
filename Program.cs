@@ -42,6 +42,8 @@ builder.Services.AddTransient<ISalaryProcessService, SalaryProcessService>();
 builder.Services.AddTransient<ISpecialAllowanceService, SpecialAllowanceService>();
 builder.Services.AddTransient<ISalaryAdjustmentService, SalaryAdjustmentService>();
 
+builder.Services.AddTransient<ISalaryMasterService, SalaryMasterService>();
+
 builder.Services.AddMemoryCache();
 
 builder.Services.AddCors(options =>

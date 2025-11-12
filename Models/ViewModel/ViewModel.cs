@@ -798,6 +798,12 @@ namespace LHS_WEB_API.Models.ViewModel
             public decimal Deduction_Advance { get; set; }          
             public decimal Deduction_Bonus { get; set; }       
             public decimal Deduction_Leave { get; set; }
+            public bool? IsActive { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }           
+            public List<SalaryMasterTransaction> SalaryTransactions { get; set; }
         }
 
         #endregion
