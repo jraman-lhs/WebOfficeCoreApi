@@ -201,7 +201,7 @@ namespace LHS_WEB_API.InterfaceServices
                         empSalary.BankACNo = employeeBank.ACNo;
                         empSalary.BankIFSC = employeeBank.IFSC;
 
-                        SalaryMaster salaryMaster = _context.SalaryMasters.Find(employee.SalMasterId.Value);
+                        SalaryMaster salaryMaster = _context.SalaryMasters.Where(w => w.IsActive == true && w.Id == employee.SalMasterId.Value).FirstOrDefault();
                         
                         int lastDayVal = DateTime.DaysInMonth(Year, iMonth);
                         DateTime salaryDate = new DateTime(Year, iMonth, lastDayVal);
