@@ -61,5 +61,15 @@ namespace LHS_WEB_API.Controllers
         }
         #endregion
 
+
+        [HttpGet("GetSalaryMaster")]
+        public async Task<ActionResult<List<CustomSelectListItem>>> GetSalaryMaster()
+        {
+            var data = await _service.GetSalaryMasterAsync();
+            //if (data == null || !data.Data.Any())
+            //    return NotFound();
+            return Ok(data);
+        }
+
     }
 }

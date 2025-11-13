@@ -356,7 +356,44 @@ namespace LHS_WEB_API.InterfaceServices
 
 
 
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetSalaryMasterAsync()
+        {
+            var apiResult = new ApiResult<List<CustomSelectListItem>>();
+            var salary = await _context.SalaryMasters
+                .Where(e => e.IsActive == true)
+                .Select(g => new CustomSelectListItem
+                {
+                    Text = g.Name,
+                    Value = g.Id.ToString(),
+                    CustomText = g.Name + " (" + g.SalType + ")"
+                })
+                .OrderBy(d => d.Text)
+                .ToListAsync();
 
+            if (salary.Any())
+            {
+                // ✅ Add default "All" option at the top
+                salary.Insert(0, new CustomSelectListItem
+                {
+                    Text = "-- Select salary master --",
+                    Value = "",
+                    CustomText = "-- Select salary master --"
+                });
+
+                salary.Insert(1, new CustomSelectListItem
+                {
+                    Text = "All",
+                    Value = "0",
+                    CustomText = "All"
+                });
+            }
+
+            apiResult.IsSuccessful = salary.Any();
+            apiResult.Message = salary.Any() ? "Success" : "No data found";
+            apiResult.Data = salary;
+            return apiResult;
+
+        }
 
 
 

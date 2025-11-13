@@ -11,5 +11,7 @@ namespace LHS_WEB_API.Interface
         Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeListAsync(int? DeptId);
 
         Task<ApiResult<List<CustomSelectListItem>>> GetDepartmentAsync();
+
+        Task<ApiResult<List<CustomSelectListItem>>> GetSalaryMasterAsync();
     }
 }
