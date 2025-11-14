@@ -1,4 +1,5 @@
-﻿using LHS_WEB_API.Data;
+﻿using DocumentFormat.OpenXml.InkML;
+using LHS_WEB_API.Data;
 using LHS_WEB_API.Helper.EmailTemplates;
 using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.ViewModel;
@@ -292,6 +293,35 @@ namespace LHS_WEB_API.InterfaceServices
 
             return dto;
         }
+
+
+
+
+        public async Task<List<EmployeeWODS>> GetEmployeeWODUserName(string userName)
+        {       
+            var id = await _context.Employees.Where(e => e.EmpCode == userName).Select(e => e.Id).FirstOrDefaultAsync();
+            if (id == 0)
+                throw new BadRequestException("Employee not found for the given user");
+
+            var employeeWods = await _context.EmployeeWODMasters.Join(_context.Employees ,WOD => WOD.EmpId ,E => E.Id, (WOD,E) => new { WOD, E })
+                .Where(w => w.WOD.IsActive == true && w.E.Id == id && w.E.EmpCode == userName) 
+                .Select(s => new EmployeeWODS()
+            {
+                EmpId = s.E.Id,
+                EmpCode = s.E.EmpCode,
+                WODName = s.WOD.WODName,
+                WODNo = s.WOD.WODNo
+            }).ToListAsync();
+                
+            if (employeeWods == null)
+                throw new BadRequestException("Employee not found for the given user");
+
+            return employeeWods;
+        }
+
+
+
+
 
         public async Task<Employee> AddWithAttachmentsAsync(
                                                 Employee employee,
@@ -1031,6 +1061,83 @@ namespace LHS_WEB_API.InterfaceServices
             return existing;
         }
 
+
+
+
+
+        //Approv employee profile
+        public async Task<ApiResult<EmployeeApproveProfileDTO>> ApproveEmeployeeprofileAsync(EmployeeApproveProfileDTO model)
+        {
+            var apiResult = new ApiResult<EmployeeApproveProfileDTO>();
+            var existing = await _context.Employees
+                .Include(e => e.EmployeeBanks)
+                .FirstOrDefaultAsync(e => e.Id == model.EmpId);
+
+            if (existing == null)
+            {
+                apiResult.IsSuccessful = false;
+                apiResult.Message = "Employee not found";
+                return apiResult;
+            }
+
+            existing.IsActive = model.IsActive;
+            existing.IsProfileCompleted = model.IsProfileCompleted;
+            existing.IsProfileApproved = model.IsProfileApproved;
+            existing.IsLeaveApplicable = model.IsLeaveApplicable;
+            existing.IsPLApplicable = model.IsPLApplicable;
+            existing.IsCLApplicable = model.IsCLApplicable;
+            existing.IsFLApplicable = model.IsFLApplicable;
+            existing.TotalRemainingLeave = model.TotalRemainingLeave;
+            existing.RemainingPaidLeave = model.RemainingPaidLeave;
+            existing.RemainingCasualLeave = model.RemainingCasualLeave;
+            existing.RemainingFestivalLeave = model.RemainingFestivalLeave;
+            existing.TotalRemainingLeave = model.TotalRemainingLeave;
+
+
+            //now udpdat the WOD of emplyess.
+            var wodData = _context.EmployeeWODMasters.Where(w => w.EmpId == model.EmpId && w.EmpCode == model.EmpCode && w.IsActive).ToList();
+            //first delet old entries then enter new datas 
+            if (wodData.Count > 0)
+            {
+                _context.EmployeeWODMasters.RemoveRange(wodData);
+            }
+          
+            foreach (var data in model.WODS)
+            {
+                //make multiple entries for that
+
+                var wod = new EmployeeWODMaster()
+                {
+                    EmpId = model.Id,
+                    EmpCode = model.EmpCode,
+                    WODNo = data.WODNo,
+                    WODName = data.WODName,
+                    CreatedBy = _appUserService.UserId,
+                    CreatedDate = DateTime.Now,
+                    IsActive = true           
+                };
+                _context.EmployeeWODMasters.AddRange(wod);
+            }
+
+            existing.UpdatedBy = _appUserService.UserId;
+            existing.UpdatedDate = DateTime.Now;
+
+                    
+           var res = await _context.SaveChangesAsync();
+            if (res > 0)
+            {
+                apiResult.IsSuccessful = true;
+                apiResult.Message = "Employee profile modified succesfully.";
+                return apiResult;
+            }
+            else
+            {
+                apiResult.IsSuccessful = false;
+                apiResult.Message = "Employee profile not updated.Please try again.";
+                return apiResult;
+            }
+               
+        }
 
         public async Task<bool> DeleteAsync(int id)
         {

@@ -271,7 +271,7 @@ namespace LHS_WEB_API.Models.ViewModel
 
         }
 
-            public class EmployeeDTO
+        public class EmployeeDTO
         {
             public int? Id { get; set; }
             public int? SalMasterId { get; set; }
@@ -321,7 +321,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public IFormFile? HigherQualificationDoc { get; set; }
             public IFormFile? PoliceVerification { get; set; }
             public IFormFile? Passport { get; set; }
-            public IFormFile? BankPassbookDoc { get; set; }            
+            public IFormFile? BankPassbookDoc { get; set; }
             public List<IFormFile>? OtherDocs { get; set; }
             public string? ImagePath { get; set; }
             public string? ResumePath { get; set; }
@@ -329,7 +329,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public string? PanPath { get; set; }
             public string? HigherQualificationDocPath { get; set; }
             public string? BankPassbookDocPath { get; set; }
-            public List<string>? OtherDocPaths { get; set; }         
+            public List<string>? OtherDocPaths { get; set; }
             public string? PoliceVerificationPath { get; set; }
             public string? PassportPath { get; set; }
             public bool? IsProfileCompleted { get; set; }
@@ -440,8 +440,8 @@ namespace LHS_WEB_API.Models.ViewModel
             public string Shift { get; set; }
             public string InRemarks { get; set; }
             public string OutRemarks { get; set; }
-            public string LeaveType { get; set; }    
-            
+            public string LeaveType { get; set; }
+
             public string LeaveTypeSign { get; set; }
 
         }
@@ -457,7 +457,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public int Year { get; set; }
             public decimal? TotalDays { get; set; }
             public decimal? PrsDays { get; set; }
-            public decimal? LeaveDays { get; set; }            
+            public decimal? LeaveDays { get; set; }
             public decimal? ExtraDays { get; set; }
             public decimal? AbsDays { get; set; }
             public decimal? OffDays { get; set; }
@@ -473,28 +473,61 @@ namespace LHS_WEB_API.Models.ViewModel
 
 
         public class EmployeeProcessedSalaryDTO
-        {           
+        {
             public int Id { get; set; }
             public int EmpId { get; set; }
             public string EmpCode { get; set; }
             public string SalMonth { get; set; }
-            public int SalYear { get; set; }           
+            public int SalYear { get; set; }
 
         }
 
-            public class EmployeeQueryParameters
+        public class EmployeeQueryParameters
         {
             public int Page { get; set; } = 0;
             public int PageSize { get; set; } = 10;
-
             public string? SortField { get; set; }
             public string? SortDirection { get; set; } = "asc";
-
             public Dictionary<string, string>? Filters { get; set; } = new();
         }
+
+
+        public class EmployeeApproveProfileDTO
+        {
+            public int Id { get; set; }
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+
+            public bool? IsActive { get; set; }
+            public bool? IsProfileCompleted { get; set; }
+            public bool? IsProfileApproved { get; set; }
+
+            public bool? IsLeaveApplicable { get; set; }
+            public bool? IsPLApplicable { get; set; }
+            public bool? IsCLApplicable { get; set; }
+            public bool? IsFLApplicable { get; set; }
+
+            public decimal? TotalRemainingLeave { get; set; }
+            public decimal? RemainingPaidLeave { get; set; }
+            public decimal? RemainingCasualLeave { get; set; }
+            public decimal? RemainingFestivalLeave { get; set; }          
+            public decimal? TotalRemainingCount { get; set; }
+            public decimal? TakenCount { get; set; }
+            public List<EmployeeWODS> WODS { get; set; }
+
+        }
+
+        public class EmployeeWODS
+        {
+            public int? EmpId { get; set; }
+            public string? EmpCode { get; set; }
+            public int WODNo { get; set; }
+            public string WODName { get; set; }
+        }
+
         public class EmpUploadAttchmentDTO
-        {            
-            public int EmpId { get; set; }        
+        {
+            public int EmpId { get; set; }
             public string EmpCode { get; set; }
             public string UserName { get; set; }
             public IFormFile? Image { get; set; }
@@ -524,9 +557,9 @@ namespace LHS_WEB_API.Models.ViewModel
 
         public class EmployeeLeaveDTO
         {
-            public int? Id { get; set; }       
+            public int? Id { get; set; }
             public string EmpCode { get; set; }
-            public string EmpName { get; set; }          
+            public string EmpName { get; set; }
             public bool? IsProfileCompleted { get; set; }
             public bool? IsProfileApproved { get; set; }
 
@@ -556,7 +589,7 @@ namespace LHS_WEB_API.Models.ViewModel
         }
 
         public class DepartmentDTO
-        {            
+        {
             public int Id { get; set; }
             public string DeptCode { get; set; }
             public string DeptName { get; set; }
@@ -683,7 +716,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public decimal TotalLeave { get; set; }
             public decimal TotalWorkingDays { get; set; }
             public decimal TotalOff { get; set; }
-            
+
         }
 
         public class AttendanceDayDTO
@@ -734,14 +767,14 @@ namespace LHS_WEB_API.Models.ViewModel
 
 
         public class SalarySpecialAllowanceDTO
-        {           
+        {
             public int? Id { get; set; }
             public int? EmpId { get; set; }
             public string? EmpName { get; set; }
             public string? DeptName { get; set; }
             public string? EmpCode { get; set; }
             public string? Designation { get; set; }
-            public string? Month { get; set; }         
+            public string? Month { get; set; }
             public int? Year { get; set; }
             public decimal Amount { get; set; }
             public string? Remarks { get; set; }
@@ -755,13 +788,13 @@ namespace LHS_WEB_API.Models.ViewModel
 
 
         public class SalaryAdjustmentDTO
-        {         
+        {
             public int? Id { get; set; }
             public int? EmpId { get; set; }
             public string? EmpCode { get; set; }
             public string? EmpName { get; set; }
             public string? Designation { get; set; }
-            public string? Month { get; set; }      
+            public string? Month { get; set; }
             public int? Year { get; set; }
             public int AdjustType { get; set; }
             public decimal AdjustAmount { get; set; }
@@ -776,33 +809,33 @@ namespace LHS_WEB_API.Models.ViewModel
 
 
         public class SalaryMasterDTO
-        {         
+        {
             public int Id { get; set; }
-            public string Name { get; set; }         
-            public string SalType { get; set; }           
-            public decimal Rate { get; set; }            
-            public decimal Dearness_Allowance { get; set; }        
-            public decimal HRA_Perc { get; set; }           
-            public decimal Conveyance_Perc { get; set; }           
-            public decimal Education_Perc { get; set; }         
-            public bool Weekly_Allowance { get; set; }        
-            public bool Special_Allowance { get; set; }            
-            public decimal Earning_Bonus { get; set; }      
-            public decimal Earning_Leave { get; set; }          
-            public decimal Earning_Advance { get; set; }      
-            public decimal PF_Perc_Employee { get; set; }       
-            public decimal PF_Perc_Employer { get; set; }           
-            public decimal ESI_Perc_Employee { get; set; }       
-            public decimal ESI_Perc_Employer { get; set; }          
-            public decimal TDS_Perc { get; set; }            
-            public decimal Deduction_Advance { get; set; }          
-            public decimal Deduction_Bonus { get; set; }       
+            public string Name { get; set; }
+            public string SalType { get; set; }
+            public decimal Rate { get; set; }
+            public decimal Dearness_Allowance { get; set; }
+            public decimal HRA_Perc { get; set; }
+            public decimal Conveyance_Perc { get; set; }
+            public decimal Education_Perc { get; set; }
+            public bool Weekly_Allowance { get; set; }
+            public bool Special_Allowance { get; set; }
+            public decimal Earning_Bonus { get; set; }
+            public decimal Earning_Leave { get; set; }
+            public decimal Earning_Advance { get; set; }
+            public decimal PF_Perc_Employee { get; set; }
+            public decimal PF_Perc_Employer { get; set; }
+            public decimal ESI_Perc_Employee { get; set; }
+            public decimal ESI_Perc_Employer { get; set; }
+            public decimal TDS_Perc { get; set; }
+            public decimal Deduction_Advance { get; set; }
+            public decimal Deduction_Bonus { get; set; }
             public decimal Deduction_Leave { get; set; }
             public bool? IsActive { get; set; }
             public string? CreatedBy { get; set; }
             public DateTime? CreatedDate { get; set; }
             public string? UpdatedBy { get; set; }
-            public DateTime? UpdatedDate { get; set; }           
+            public DateTime? UpdatedDate { get; set; }
             public List<SalaryMasterTransaction> SalaryTransactions { get; set; }
         }
 
@@ -824,7 +857,7 @@ namespace LHS_WEB_API.Models.ViewModel
 
         public class UpdatePasswordDto
         {
-            public string Username { get; set; }          
+            public string Username { get; set; }
             public string NewPassword { get; set; }
             public string Otp { get; set; }
         }

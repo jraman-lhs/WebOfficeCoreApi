@@ -88,6 +88,15 @@ namespace LHS_WEB_API.Controllers
         }
 
 
+        
+        [HttpGet("GetEmployeeWODUserName")]
+        public async Task<ActionResult<EmployeeWODS>> GetEmployeeWODUserName(string userName)
+        {
+            var wods = await _service.GetEmployeeWODUserName(userName);
+            if (wods == null) return NotFound();
+            return Ok(wods);
+        }
+
         [HttpPost("Add")]
         [Consumes("multipart/form-data")]
         public async Task<ActionResult<Employee>> Add([FromForm] EmployeeDTO employeeDto)
@@ -328,6 +337,22 @@ namespace LHS_WEB_API.Controllers
                 return BadRequest(result);
         }
         #endregion
+
+        #region employee Profile
+        [HttpPut("ApproveEmployeeProfile/{id}")]
+        public async Task<IActionResult> ApproveEmployeeProfile(int id, [FromBody] EmployeeApproveProfileDTO employee)
+        {
+            if (id != employee.Id)
+                return BadRequest("ID mismatch");
+
+            var res = await _service.ApproveEmeployeeprofileAsync(employee);
+            return Ok(res);
+        }
+
+
+        #endregion
+
+
 
         #region Leave Management
 

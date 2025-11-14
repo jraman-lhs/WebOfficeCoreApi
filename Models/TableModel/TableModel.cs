@@ -124,8 +124,10 @@ namespace LHS_WEB_API.Models.TableModel
             public decimal? TotalRemainingLeave { get; set; }
             public decimal? RemainingPaidLeave { get; set; }
             public decimal? RemainingCasualLeave { get; set; }
-            public decimal? RemainingFestivalLeave { get; set; }
+            public decimal? RemainingFestivalLeave { get; set; }            
         }
+
+
         [Table("EmployeeOtherDocuments")]
         public class EmployeeDocument
         {
@@ -707,7 +709,10 @@ namespace LHS_WEB_API.Models.TableModel
             public DateTime CreatedDate { get; set; } = DateTime.Now;
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
-            public bool IsActive { get; set; }            
+            public bool IsActive { get; set; }
+
+            [ForeignKey("EmpId")]
+            public Employee? Employee { get; set; }
         }
 
 

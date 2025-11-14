@@ -22,12 +22,15 @@ namespace LHS_WEB_API.Interface
         Task<IEnumerable<object>> GetAttendanceDataAsync();
         Task<IEnumerable<object>> GetEmployeeAttendanceDataAsync(string? EmpCode);
         Task<IEnumerable<object>> GetAttendanceListAsync(string empCode);
-
         Task<object?> GetAttendanceDataByDateAsync(DateTime date);
         Task<ApiResult> SubmitDailyAttendanceAsync(List<AttendanceDailyModel> attendanceModels, double userLat, double userLon);
         Task<ApiResult> UpdateSubmittedAttendanceAsync(List<AttendanceDailyModel> attendanceModels, string empCode);
         Task<Employee> AddExistingEmployee(Employee employee);
-        Task<ApiResult<string>> UploadAttachemnt(EmpUploadAttchmentDTO employee);
+        Task<ApiResult<string>> UploadAttachemnt(EmpUploadAttchmentDTO employee);     
+        Task<ApiResult<EmployeeApproveProfileDTO>> ApproveEmeployeeprofileAsync(EmployeeApproveProfileDTO employee);
+
+        Task<List<EmployeeWODS>> GetEmployeeWODUserName(string username);
+
 
     }
 }
