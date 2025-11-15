@@ -14,6 +14,7 @@ using Microsoft.EntityFrameworkCore;
 using System.Drawing;
 using System.Globalization;
 using System.IO.Compression;
+using System.Linq;
 using System.Reflection.Metadata;
 using System.Text;
 using static LHS_WEB_API.Models.TableModel.TableModel;
@@ -274,7 +275,8 @@ namespace LHS_WEB_API.InterfaceServices
                             var leaveCount = _context.EmployeeAttendanceDaily.Where(a => a.EmpId == EmpID && a.AttendanceStatus == "Leave" && a.AttendanceDate.Month == iMonth && a.AttendanceDate.Year == Year && a.IsActive).Count();
                             var nhPresentCount = _context.EmployeeAttendanceDaily.Where(a => a.EmpId == EmpID && a.AttendanceStatus == "NH/P" && a.AttendanceDate.Month == iMonth && a.AttendanceDate.Year == Year && a.IsActive).Count();
                             var nhAbsentCount = _context.EmployeeAttendanceDaily.Where(a => a.EmpId == EmpID && a.AttendanceStatus == "NH/A" && a.AttendanceDate.Month == iMonth && a.AttendanceDate.Year == Year && a.IsActive).Count();
-                           // var nhCount = 0;
+                            var offdayCount = _context.EmployeeAttendanceDaily.Where(a => a.EmpId == EmpID && a.AttendanceStatus == "Off" && a.AttendanceDate.Month == iMonth && a.AttendanceDate.Year == Year && a.IsActive).Count();
+                            // var nhCount = 0;
                             //if (nhPresentCount > 0 )
                             //{
                             //    nhCount = nhPresentCount;
@@ -305,8 +307,15 @@ namespace LHS_WEB_API.InterfaceServices
                                 if (wodNumbers.Contains(currentDayNo))
                                     weekOffCount++;
                             }
-                         
-                            decimal totalExpectedWorkDays = daysInMonth - weekOffCount;
+
+                            //commented and allowed to manpluate off day in attendance by monthly .
+                            //decimal totalExpectedWorkDays = daysInMonth - weekOffCount;
+                            if (offdayCount > 5)
+                            {
+                                offdayCount = 5;
+                            }
+                            decimal totalExpectedWorkDays = daysInMonth - offdayCount;
+
                             decimal extraDaysAllownaceCount = 0;
                             decimal extraAllowanceAmount = 0;
                             if (empAttend != null && empAttend.PrsDays > -1)
@@ -321,12 +330,19 @@ namespace LHS_WEB_API.InterfaceServices
                                 //empSalary.WorkDays = (empAttend.TotalDays - empAttend.OffDays);                           
                                 empSalary.WorkDays = totalExpectedWorkDays;
 
+                                //get those department for which all presnet day will considered for calculating pf esi and all.
+                                //like 1.CRM,2.CRM BARA,3.SAMPARK                                                         
+                                var deptIdList = _context.Departments
+                                                    .Where(d => d.IsStatutoryBasedOnPresentDays == true && d.IsActive)
+                                                    .Select(d => d.Id)
+                                                    .ToList();
+
                                 if (empSalary.WorkDays == empSalary.PrsDay)
                                 {
                                     //no change in work days.
                                     empSalary.WorkDays = totalExpectedWorkDays;
-                                }
-                                else if (empSalary.PrsDay > empSalary.WorkDays)
+                                }                              
+                                else if (empSalary.PrsDay > empSalary.WorkDays && !deptIdList.Contains((int)employee.DeptId))
                                 {                                   
                                     //if done more days then check if nh ispresent on month                                 
                                     if (nhPresentCount > 0 || nhAbsentCount > 0 )

@@ -229,15 +229,15 @@ namespace LHS_WEB_API.Controllers
                 var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
 
                 var filePaths = new List<string?>()
-            {
-            employee.ImagePath,
-            employee.ResumePath,
-            employee.AadhaarPath,
-            employee.PanPath,
-            employee.HigherQualificationDocPath,
-            employee.PoliceVerificationDocPath,
-            employee.PassportDocPath
-            }
+                {
+                employee.ImagePath,
+                employee.ResumePath,
+                employee.AadhaarPath,
+                employee.PanPath,
+                employee.HigherQualificationDocPath,
+                employee.PoliceVerificationDocPath,
+                employee.PassportDocPath
+                }
                 .Where(p => !string.IsNullOrWhiteSpace(p))
                 .Select(p => Path.Combine(webRoot, p!))
                 .ToList();
@@ -329,12 +329,9 @@ namespace LHS_WEB_API.Controllers
         [HttpPost("UpdateSubmittedAttendance")]
         public async Task<IActionResult> UpdateSubmittedAttendance([FromBody] List<AttendanceDailyModel> attendanceModels,[FromQuery] string empCode)
         {
-            var result = await _service.UpdateSubmittedAttendanceAsync(attendanceModels, empCode);
-
-            if (result.IsSuccessful)
-                return Ok(result);
-            else
-                return BadRequest(result);
+            var result = await _service.UpdateSubmittedAttendanceAsync(attendanceModels, empCode);           
+            return Ok(result);
+         
         }
         #endregion
 

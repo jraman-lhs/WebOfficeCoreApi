@@ -298,29 +298,26 @@ namespace LHS_WEB_API.InterfaceServices
 
 
         public async Task<List<EmployeeWODS>> GetEmployeeWODUserName(string userName)
-        {       
+        {
             var id = await _context.Employees.Where(e => e.EmpCode == userName).Select(e => e.Id).FirstOrDefaultAsync();
             if (id == 0)
                 throw new BadRequestException("Employee not found for the given user");
 
-            var employeeWods = await _context.EmployeeWODMasters.Join(_context.Employees ,WOD => WOD.EmpId ,E => E.Id, (WOD,E) => new { WOD, E })
-                .Where(w => w.WOD.IsActive == true && w.E.Id == id && w.E.EmpCode == userName) 
+            var employeeWods = await _context.EmployeeWODMasters.Join(_context.Employees, WOD => WOD.EmpId, E => E.Id, (WOD, E) => new { WOD, E })
+                .Where(w => w.WOD.IsActive == true && w.E.Id == id && w.E.EmpCode == userName)
                 .Select(s => new EmployeeWODS()
-            {
-                EmpId = s.E.Id,
-                EmpCode = s.E.EmpCode,
-                WODName = s.WOD.WODName,
-                WODNo = s.WOD.WODNo
-            }).ToListAsync();
-                
+                {
+                    EmpId = s.E.Id,
+                    EmpCode = s.E.EmpCode,
+                    WODName = s.WOD.WODName,
+                    WODNo = s.WOD.WODNo
+                }).ToListAsync();
+
             if (employeeWods == null)
                 throw new BadRequestException("Employee not found for the given user");
 
             return employeeWods;
         }
-
-
-
 
 
         public async Task<Employee> AddWithAttachmentsAsync(
@@ -1087,11 +1084,63 @@ namespace LHS_WEB_API.InterfaceServices
             existing.IsPLApplicable = model.IsPLApplicable;
             existing.IsCLApplicable = model.IsCLApplicable;
             existing.IsFLApplicable = model.IsFLApplicable;
-            existing.TotalRemainingLeave = model.TotalRemainingLeave;
-            existing.RemainingPaidLeave = model.RemainingPaidLeave;
-            existing.RemainingCasualLeave = model.RemainingCasualLeave;
-            existing.RemainingFestivalLeave = model.RemainingFestivalLeave;
-            existing.TotalRemainingLeave = model.TotalRemainingLeave;
+         
+           // existing.RemainingPaidLeave = model.RemainingPaidLeave;
+            //existing.RemainingCasualLeave = model.RemainingCasualLeave;
+           // existing.RemainingFestivalLeave = model.RemainingFestivalLeave;
+           // existing.TotalRemainingLeave = model.TotalRemainingLeave;
+
+
+            var lastLeaveTransaction = await _context.EmployeeLeaveTransactions
+                .Where(lt => lt.EmpId == model.EmpId && lt.IsActive)
+                .OrderByDescending(lt => lt.CreatedDate)
+                .FirstOrDefaultAsync();
+            //pl
+            if (model.IsPLApplicable == true)
+            {
+                if (lastLeaveTransaction != null)
+                {
+                    existing.RemainingPaidLeave = lastLeaveTransaction.RemainingPaidLeave;
+                }
+                else
+                {
+                    existing.RemainingPaidLeave = 15;
+                }
+            }
+            else { existing.RemainingPaidLeave = 0; }
+
+
+            //cl
+            if (model.IsCLApplicable == true)
+            {
+                if (lastLeaveTransaction != null)
+                {
+                    existing.RemainingCasualLeave = lastLeaveTransaction.RemainingCasualLeave;
+                }
+                else
+                {
+                    existing.RemainingCasualLeave = 7;
+                }
+            }
+            else { existing.RemainingCasualLeave = 0; }
+
+
+            //fl
+            if (model.IsFLApplicable == true)
+            {
+                if (lastLeaveTransaction != null)
+                {
+                    existing.RemainingFestivalLeave = lastLeaveTransaction.RemainingFestivalLeave;
+                }
+                else
+                {
+                    existing.RemainingFestivalLeave = 4;
+                }
+            }
+            else { existing.RemainingFestivalLeave = 0; }
+
+            //total leave
+            existing.TotalRemainingLeave = existing.RemainingPaidLeave + existing.RemainingCasualLeave + existing.RemainingFestivalLeave;
 
 
             //now udpdat the WOD of emplyess.
@@ -1101,7 +1150,7 @@ namespace LHS_WEB_API.InterfaceServices
             {
                 _context.EmployeeWODMasters.RemoveRange(wodData);
             }
-          
+
             foreach (var data in model.WODS)
             {
                 //make multiple entries for that
@@ -1114,7 +1163,7 @@ namespace LHS_WEB_API.InterfaceServices
                     WODName = data.WODName,
                     CreatedBy = _appUserService.UserId,
                     CreatedDate = DateTime.Now,
-                    IsActive = true           
+                    IsActive = true
                 };
                 _context.EmployeeWODMasters.AddRange(wod);
             }
@@ -1122,8 +1171,8 @@ namespace LHS_WEB_API.InterfaceServices
             existing.UpdatedBy = _appUserService.UserId;
             existing.UpdatedDate = DateTime.Now;
 
-                    
-           var res = await _context.SaveChangesAsync();
+
+            var res = await _context.SaveChangesAsync();
             if (res > 0)
             {
                 apiResult.IsSuccessful = true;
@@ -1136,7 +1185,7 @@ namespace LHS_WEB_API.InterfaceServices
                 apiResult.Message = "Employee profile not updated.Please try again.";
                 return apiResult;
             }
-               
+
         }
 
         public async Task<bool> DeleteAsync(int id)
@@ -1393,7 +1442,7 @@ namespace LHS_WEB_API.InterfaceServices
                             AttendanceDate = parsedDate.Date,
                             InTime = model.InTime == "" ? null : model.InTime,
                             OutTime = model.OutTime == "" ? null : model.OutTime,
-                            Shift = model.Shift == "" ? "NA" : model.Shift,
+                            Shift = model.Shift == "" ? "" : model.Shift,
                             //AttendanceRemarks = model.AttendanceRemarks,
                             InRemarks = model.InRemarks,
                             OutRemarks = model.OutRemarks,
@@ -1402,7 +1451,7 @@ namespace LHS_WEB_API.InterfaceServices
                             CreatedBy = _appUserService.UserId,
                             CreatedDate = DateTime.Now,
                             IsActive = true,
-                            LeaveType = model.LeaveType
+                            LeaveType = model.Status == "Leave" ? model.LeaveType : null,
                         };
                         _context.EmployeeAttendanceDaily.Add(attendance);
 
@@ -1451,9 +1500,9 @@ namespace LHS_WEB_API.InterfaceServices
                                 LeaveTakenOn = parsedDate.Date,
                                 Remarks = model.InRemarks ?? "Leave taken",
                                 TotalRemainingLeave = totalRemainingLeave,
-                                RemainingPaidLeave = employeeData.RemainingPaidLeave == null ? 0 : employeeData.RemainingPaidLeave ,
-                                RemainingCasualLeave = employeeData.RemainingCasualLeave == null ? 0 :employeeData.RemainingCasualLeave,
-                                RemainingFestivalLeave = employeeData.RemainingFestivalLeave == null ?0: employeeData.RemainingFestivalLeave,
+                                RemainingPaidLeave = employeeData.RemainingPaidLeave == null ? 0 : employeeData.RemainingPaidLeave,
+                                RemainingCasualLeave = employeeData.RemainingCasualLeave == null ? 0 : employeeData.RemainingCasualLeave,
+                                RemainingFestivalLeave = employeeData.RemainingFestivalLeave == null ? 0 : employeeData.RemainingFestivalLeave,
                                 CreatedBy = _appUserService.UserId,
                                 CreatedDate = DateTime.Now,
                                 IsDeleted = false,
@@ -1528,9 +1577,9 @@ namespace LHS_WEB_API.InterfaceServices
                                 LeaveTakenOn = parsedDate.Date,
                                 Remarks = model.InRemarks ?? "Leave taken",
                                 TotalRemainingLeave = totalRemainingLeave,
-                                RemainingPaidLeave = employeeData.RemainingPaidLeave == null?0: employeeData.RemainingPaidLeave,
-                                RemainingCasualLeave =employeeData.RemainingCasualLeave == null?0: employeeData.RemainingCasualLeave,
-                                RemainingFestivalLeave = employeeData.RemainingFestivalLeave == null ? 0: employeeData.RemainingFestivalLeave,
+                                RemainingPaidLeave = employeeData.RemainingPaidLeave == null ? 0 : employeeData.RemainingPaidLeave,
+                                RemainingCasualLeave = employeeData.RemainingCasualLeave == null ? 0 : employeeData.RemainingCasualLeave,
+                                RemainingFestivalLeave = employeeData.RemainingFestivalLeave == null ? 0 : employeeData.RemainingFestivalLeave,
                                 CreatedBy = _appUserService.UserId,
                                 CreatedDate = DateTime.Now,
                                 IsDeleted = false,
@@ -1547,7 +1596,7 @@ namespace LHS_WEB_API.InterfaceServices
                     if (model.InTime != null && currentTime < thresholdTime)
                     {
                         attendance.InTime = model.InTime == "" ? null : model.InTime;
-                        attendance.Shift = model.Shift == "" ? "NA" : model.Shift;
+                        attendance.Shift = model.Shift == "" ? "" : model.Shift;
 
 
                         attendance.InRemarks = model.InRemarks;
@@ -1568,7 +1617,7 @@ namespace LHS_WEB_API.InterfaceServices
                         //return new ApiResult { IsSuccessful = false, Message = "Time out is required or Can't save Out Time before 6:00 PM !!" };
                         return new ApiResult { IsSuccessful = false, Message = "Time out is required or please try after some time !!" };
                     }
-                }  
+                }
                 res = await _context.SaveChangesAsync();
             }
 
@@ -1655,13 +1704,13 @@ namespace LHS_WEB_API.InterfaceServices
                     if (IsProfileApproved == false)
                     {
                         result.IsSuccessful = false;
-                        result.Message = "Your profile is not approved.Please contact to administrator.";
+                        result.Message = $"Employee: {empCode} 's profile is not approved.Please contact to admin.";
                         return result;
                     }
                 }
-          
+
                 foreach (var model in attendanceModels)
-                {                
+                {
                     if (!DateTime.TryParse(model.AttendanceDate, out var parsedDate))
                     {
                         return new ApiResult { IsSuccessful = false, Message = "Invalid attendance date format." };
@@ -1685,7 +1734,7 @@ namespace LHS_WEB_API.InterfaceServices
                             InRemarks = model.InRemarks,
                             OutRemarks = model.OutRemarks,
                             AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent" : model.Status,
-                            LeaveType = model.LeaveType,
+                            LeaveType = model.Status == "Leave" ? model.LeaveType : null,
                             CreatedBy = _appUserService.UserId,
                             CreatedDate = DateTime.Now,
                             IsActive = true
@@ -1693,56 +1742,91 @@ namespace LHS_WEB_API.InterfaceServices
 
                         await _context.EmployeeAttendanceDaily.AddAsync(attendance);
 
-                        if (!string.IsNullOrEmpty(model.LeaveType))
+
+                        //if leave type is selected then substarct that leave from employee remaining count.
+                        var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
+                        // Step 2: Check if the provided leave type is valid
+                        if (!leaveTypeList.Contains(model.LeaveType))
                         {
-                            //if leave type is selected then substarct that leave from employee remaining count.
-                            var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
-                            // Step 2: Check if the provided leave type is valid
-                            if (!leaveTypeList.Contains(model.LeaveType))
+                            return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
+                        }
+                        var employeeData = _context.Employees.Where(w => w.EmpCode == empCode && w.Id == empId).FirstOrDefault();
+
+                        // ✅ Convert LeaveTypeSign (+1 or -1) to numeric value
+                        int leaveSign = model.LeaveTypeSign == "+1" ? 1 : (model.LeaveTypeSign == "-1" ? -1 : 0);
+
+                        if (leaveSign == 0)
+                        {
+                            return new ApiResult
                             {
-                                return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
-                            }
-                            var employeeData = _context.Employees.Where(w => w.EmpCode == empCode && w.Id == empId).FirstOrDefault();
-                           
-                            // ✅ Convert LeaveTypeSign (+1 or -1) to numeric value
-                            int leaveSign = model.LeaveTypeSign == "+1" ? 1 : (model.LeaveTypeSign == "-1" ? -1 : 0);
+                                IsSuccessful = false,
+                                Message = "Invalid LeaveTypeSign. It must be either +1 or -1."
+                            };
+                        }
 
-                            if (leaveSign == 0)
+                        if (leaveSign == 1)
+                        {
+                            attendance.LeaveType = null;
+                        }
+                        var insertLeaveTransaction = false;
+                        var oldLeaveType = attendance.LeaveType;
+                        var newLeaveType = model.LeaveType;
+
+                        // CASE 1: Leave added
+                        if (oldLeaveType == null && newLeaveType != null)
+                        {
+                            DeductLeave(employeeData, newLeaveType);
+                            insertLeaveTransaction = true;
+                        }
+
+                        // CASE 2: Leave removed
+                        else if (oldLeaveType != null && newLeaveType == null)
+                        {
+                            AddBackLeave(employeeData, oldLeaveType);
+                            insertLeaveTransaction = true;
+                        }
+
+                        // CASE 3: Leave changed
+                        else if (oldLeaveType != null && newLeaveType != null && oldLeaveType != newLeaveType)
+                        {
+                            // reverse old
+                            AddBackLeave(employeeData, oldLeaveType);
+
+                            // apply new
+                            DeductLeave(employeeData, newLeaveType);
+                            insertLeaveTransaction = true;
+                        }
+
+
+                        // ✅ Apply leave addition or reduction
+                        //switch (model.LeaveType)
+                        //{
+                        //    case "PL":
+                        //        employeeData.RemainingPaidLeave += leaveSign;
+                        //        break;
+                        //    case "CL":
+                        //        employeeData.RemainingCasualLeave += leaveSign;
+                        //        break;
+                        //    case "FL":
+                        //        employeeData.RemainingFestivalLeave += leaveSign;
+                        //        break;
+                        //}
+
+
+                        // ✅ Prevent negative leave values
+                        if (employeeData.RemainingPaidLeave < 0 ||
+                            employeeData.RemainingCasualLeave < 0 ||
+                            employeeData.RemainingFestivalLeave < 0)
+                        {
+                            return new ApiResult
                             {
-                                return new ApiResult
-                                {
-                                    IsSuccessful = false,
-                                    Message = "Invalid LeaveTypeSign. It must be either +1 or -1."
-                                };
-                            }
+                                IsSuccessful = false,
+                                Message = "Insufficient leave balance."
+                            };
+                        }
 
-                            // ✅ Apply leave addition or reduction
-                            switch (model.LeaveType)
-                            {
-                                case "PL":
-                                    employeeData.RemainingPaidLeave += leaveSign;
-                                    break;
-                                case "CL":
-                                    employeeData.RemainingCasualLeave += leaveSign;
-                                    break;
-                                case "FL":
-                                    employeeData.RemainingFestivalLeave += leaveSign;
-                                    break;
-                            }
-
-                            // ✅ Prevent negative leave values
-                            if (employeeData.RemainingPaidLeave < 0 ||
-                                employeeData.RemainingCasualLeave < 0 ||
-                                employeeData.RemainingFestivalLeave < 0)
-                            {
-                                return new ApiResult
-                                {
-                                    IsSuccessful = false,
-                                    Message = "Insufficient leave balance."
-                                };
-                            }
-
-
+                        if (insertLeaveTransaction == true)
+                        {
                             //entry in leave transaction.
                             // ✅ Step 4: Calculate total remaining leave
                             decimal totalRemainingLeave =
@@ -1759,83 +1843,119 @@ namespace LHS_WEB_API.InterfaceServices
                                 LeaveTakenOn = parsedDate.Date,
                                 Remarks = leaveSign == -1 ? "Leave deducted" : "Leave added",
                                 TotalRemainingLeave = totalRemainingLeave,
-                                RemainingPaidLeave = employeeData.RemainingPaidLeave == null?0: employeeData.RemainingPaidLeave,
-                                RemainingCasualLeave = employeeData.RemainingCasualLeave == null?0: employeeData.RemainingCasualLeave,
-                                RemainingFestivalLeave = employeeData.RemainingFestivalLeave == null?0: employeeData.RemainingFestivalLeave,
+                                RemainingPaidLeave = employeeData.RemainingPaidLeave == null ? 0 : employeeData.RemainingPaidLeave,
+                                RemainingCasualLeave = employeeData.RemainingCasualLeave == null ? 0 : employeeData.RemainingCasualLeave,
+                                RemainingFestivalLeave = employeeData.RemainingFestivalLeave == null ? 0 : employeeData.RemainingFestivalLeave,
                                 CreatedBy = _appUserService.UserId,
                                 CreatedDate = DateTime.Now,
                                 IsDeleted = false,
                                 IsActive = true
                             };
-
                             _context.EmployeeLeaveTransactions.Add(leaveTransaction);
                         }
+
                     }
                     else
                     {
                         attendance.AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent" : model.Status;
                         attendance.InTime = model.InTime == "" ? null : model.InTime;
-                        attendance.Shift = model.Shift == "" ? "NA" : model.Shift;
+                        attendance.Shift = model.Shift == "" ? "" : model.Shift;
                         attendance.AttendanceRemarks = model.AttendanceRemarks;
                         attendance.InRemarks = model.InRemarks;
                         attendance.OutTime = model.OutTime == "" ? null : model.OutTime;
                         attendance.OutRemarks = model.OutRemarks;
-                        attendance.LeaveType = model.LeaveType;
+                        attendance.LeaveType = model.Status == "Leave" ? model.LeaveType : null;
                         attendance.UpdatedBy = _appUserService.UserId;
                         attendance.UpdatedDate = DateTime.Now;
 
 
-                        if (!string.IsNullOrEmpty(model.LeaveType))
+                        //if leave type is selected then substarct that leave from employee remaining count.
+                        var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
+                        // Step 2: Check if the provided leave type is valid
+                        if (!leaveTypeList.Contains(model.LeaveType) && !string.IsNullOrEmpty(model.LeaveType))
                         {
-                            //if leave type is selected then substarct that leave from employee remaining count.
-                            var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
-                            // Step 2: Check if the provided leave type is valid
-                            if (!leaveTypeList.Contains(model.LeaveType))
+                            return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
+                        }
+                        var employeeData = _context.Employees.Where(w => w.EmpCode == empCode && w.Id == empId).FirstOrDefault();
+
+
+                        // ✅ Convert LeaveTypeSign (+1 or -1) to numeric value
+                        int leaveSign = model.LeaveTypeSign == "+1" ? 1 : (model.LeaveTypeSign == "-1" ? -1 : 0);
+
+                        if (leaveSign == 0)
+                        {
+                            return new ApiResult
                             {
-                                return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
-                            }
-                            var employeeData = _context.Employees.Where(w => w.EmpCode == empCode && w.Id == empId).FirstOrDefault();
-                           
+                                IsSuccessful = false,
+                                Message = "Invalid LeaveTypeSign. It must be either +1 or -1."
+                            };
+                        }
 
-                            // ✅ Convert LeaveTypeSign (+1 or -1) to numeric value
-                            int leaveSign = model.LeaveTypeSign == "+1" ? 1 : (model.LeaveTypeSign == "-1" ? -1 : 0);
+                        //if leave type is addition then remove leave type from the attendace row.
 
-                            if (leaveSign == 0)
+                        if (leaveSign == 1)
+                        {
+                            attendance.LeaveType = null;
+                        }
+
+                        var insertLeaveTransaction = false;
+                        var oldLeaveType = attendance.LeaveType;
+                        var newLeaveType = model.LeaveType;
+
+                        // CASE 1: Leave added
+                        if ((oldLeaveType == null && oldLeaveType == "") && (newLeaveType != null && newLeaveType != ""))
+                        {
+                            DeductLeave(employeeData, newLeaveType);
+                            insertLeaveTransaction = true;
+                        }
+
+                        // CASE 2: Leave removed
+                        else if ((oldLeaveType != null && oldLeaveType == "") && (newLeaveType == null && newLeaveType == ""))
+                        {
+                            AddBackLeave(employeeData, oldLeaveType);
+                            insertLeaveTransaction = true;
+                        }
+
+                        // CASE 3: Leave changed
+                        else if ((oldLeaveType != null && oldLeaveType != "") && (newLeaveType != null && newLeaveType != "") && oldLeaveType != newLeaveType )
+                        {
+                            // reverse old
+                            AddBackLeave(employeeData, oldLeaveType);
+
+                            // apply new
+                            DeductLeave(employeeData, newLeaveType);
+                            insertLeaveTransaction = true;
+                        }
+
+
+                        // ✅ Apply leave addition or reduction
+                        //switch (model.LeaveType)
+                        //{
+                        //    case "PL":
+                        //        employeeData.RemainingPaidLeave += leaveSign;
+                        //        break;
+                        //    case "CL":
+                        //        employeeData.RemainingCasualLeave += leaveSign;
+                        //        break;
+                        //    case "FL":
+                        //        employeeData.RemainingFestivalLeave += leaveSign;
+                        //        break;
+                        //}
+
+                        // ✅ Prevent negative leave values
+                        if (employeeData.RemainingPaidLeave < 0 ||
+                            employeeData.RemainingCasualLeave < 0 ||
+                            employeeData.RemainingFestivalLeave < 0)
+                        {
+                            return new ApiResult
                             {
-                                return new ApiResult
-                                {
-                                    IsSuccessful = false,
-                                    Message = "Invalid LeaveTypeSign. It must be either +1 or -1."
-                                };
-                            }
+                                IsSuccessful = false,
+                                Message = "Insufficient leave balance."
+                            };
+                        }
 
-                            // ✅ Apply leave addition or reduction
-                            switch (model.LeaveType)
-                            {
-                                case "PL":
-                                    employeeData.RemainingPaidLeave += leaveSign;
-                                    break;
-                                case "CL":
-                                    employeeData.RemainingCasualLeave += leaveSign;
-                                    break;
-                                case "FL":
-                                    employeeData.RemainingFestivalLeave += leaveSign;
-                                    break;
-                            }
-
-                            // ✅ Prevent negative leave values
-                            if (employeeData.RemainingPaidLeave < 0 ||
-                                employeeData.RemainingCasualLeave < 0 ||
-                                employeeData.RemainingFestivalLeave < 0)
-                            {
-                                return new ApiResult
-                                {
-                                    IsSuccessful = false,
-                                    Message = "Insufficient leave balance."
-                                };
-                            }
-
-
+                        if (insertLeaveTransaction == true)
+                        {
                             //entry in leave transaction.
                             // ✅ Step 4: Calculate total remaining leave
                             decimal totalRemainingLeave =
@@ -1852,17 +1972,17 @@ namespace LHS_WEB_API.InterfaceServices
                                 LeaveTakenOn = parsedDate.Date,
                                 Remarks = leaveSign == -1 ? "Leave deducted" : "Leave added",
                                 TotalRemainingLeave = totalRemainingLeave,
-                                RemainingPaidLeave = employeeData.RemainingPaidLeave == null?0: employeeData.RemainingPaidLeave,
-                                RemainingCasualLeave = employeeData.RemainingCasualLeave == null ?0: employeeData.RemainingCasualLeave,
-                                RemainingFestivalLeave = employeeData.RemainingFestivalLeave == null ? 0: employeeData.RemainingFestivalLeave,
+                                RemainingPaidLeave = employeeData.RemainingPaidLeave == null ? 0 : employeeData.RemainingPaidLeave,
+                                RemainingCasualLeave = employeeData.RemainingCasualLeave == null ? 0 : employeeData.RemainingCasualLeave,
+                                RemainingFestivalLeave = employeeData.RemainingFestivalLeave == null ? 0 : employeeData.RemainingFestivalLeave,
                                 CreatedBy = _appUserService.UserId,
                                 CreatedDate = DateTime.Now,
                                 IsDeleted = false,
                                 IsActive = true
                             };
-
                             _context.EmployeeLeaveTransactions.Add(leaveTransaction);
                         }
+
                     }
                     res = await _context.SaveChangesAsync();
 
@@ -1899,6 +2019,43 @@ namespace LHS_WEB_API.InterfaceServices
                 result.Message = "Error: " + ex.Message;
                 return result;
             }
+        }
+
+
+        private void DeductLeave(Employee employee, string leaveType)
+        {
+            switch (leaveType)
+            {
+                case "PL": employee.RemainingPaidLeave--; break;
+                case "CL": employee.RemainingCasualLeave--; break;
+                case "FL": employee.RemainingFestivalLeave--; break;
+            }
+
+            //then update total remaining leave also.
+            decimal totalRemainingLeave =
+                              (employee.RemainingPaidLeave ?? 0) +
+                              (employee.RemainingCasualLeave ?? 0) +
+                              (employee.RemainingFestivalLeave ?? 0);
+            employee.TotalRemainingLeave = totalRemainingLeave;
+        }
+
+        private void AddBackLeave(Employee employee, string leaveType)
+        {
+
+
+            switch (leaveType)
+            {
+                case "PL": employee.RemainingPaidLeave++; break;
+                case "CL": employee.RemainingCasualLeave++; break;
+                case "FL": employee.RemainingFestivalLeave++; break;
+            }
+
+            //then update total remaining leave also.
+            decimal totalRemainingLeave =
+                              (employee.RemainingPaidLeave ?? 0) +
+                              (employee.RemainingCasualLeave ?? 0) +
+                              (employee.RemainingFestivalLeave ?? 0);
+            employee.TotalRemainingLeave = totalRemainingLeave;
         }
 
 
@@ -1988,7 +2145,7 @@ namespace LHS_WEB_API.InterfaceServices
         //}
 
 
-        private int UpdateMonthlyAttendanceByAdmin(int empId, string empCode,string month,int monthNumber,int year)
+        private int UpdateMonthlyAttendanceByAdmin(int empId, string empCode, string month, int monthNumber, int year)
         {
             //if (string.IsNullOrEmpty(attendance.OutTime))
             //    return 0;
@@ -2018,7 +2175,7 @@ namespace LHS_WEB_API.InterfaceServices
 
             //decimal totalOffDays = offDays + holidayCount;
             //decimal totalOffDays = offDays; //holdiay not considered as off day
-           // workDays = totalDays - totalOffDays;
+            // workDays = totalDays - totalOffDays;
             workDays = totalDays;
             // 🧮 Step 2: Get Monthly Record or Create New
             var monthlyAttendance = _context.EmployeeAttendances
@@ -2049,8 +2206,8 @@ namespace LHS_WEB_API.InterfaceServices
 
             decimal prsCount = dailyAttendances.Count(d => d.AttendanceStatus == "Present")
                  + (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m);
-                 //+ dailyAttendances.Count(d => d.AttendanceStatus == "NH/P");
-            
+            //+ dailyAttendances.Count(d => d.AttendanceStatus == "NH/P");
+
             decimal absCount = dailyAttendances.Count(d => d.AttendanceStatus == "Absent") +
                 (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m);
 
@@ -2070,11 +2227,11 @@ namespace LHS_WEB_API.InterfaceServices
             //            nhCount++;
             //        }                        
             //    }            
-            
+
             // ✅ Step 5: Update Monthly Record Once
             monthlyAttendance.TotalDays = totalDays;
             monthlyAttendance.OffDays = offCount;
-            monthlyAttendance.WorkDays = prsCount + leaveCount + (nhPrsCount*2) + nhAbsCount;//no of days for that payment to be made.
+            monthlyAttendance.WorkDays = prsCount + leaveCount + (nhPrsCount * 2) + nhAbsCount;//no of days for that payment to be made.
             monthlyAttendance.PrsDays = prsCount;
             //monthlyAttendance.AbsDays = workDays - prsCount;
 

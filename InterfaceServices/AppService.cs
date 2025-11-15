@@ -1,4 +1,5 @@
 ﻿using DocumentFormat.OpenXml.Bibliography;
+using DocumentFormat.OpenXml.Drawing.Charts;
 using DocumentFormat.OpenXml.InkML;
 using LHS_WEB_API.Data;
 using LHS_WEB_API.Interface;
@@ -7,6 +8,8 @@ using LHS_WEB_API.Models.ViewModel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
+using Org.BouncyCastle.Ocsp;
+using System.Globalization;
 using static LHS_WEB_API.Models.TableModel.TableModel;
 using static LHS_WEB_API.Models.ViewModel.ViewModel;
 
@@ -44,7 +47,7 @@ namespace LHS_WEB_API.InterfaceServices
             _configuration = configuration;
         }
 
-        public async Task<ApiResult<List<EmployeeLeaveDTO>>> GetLeaveTypeAsync(string empCode = null)
+        public async Task<ApiResult<List<EmployeeLeaveDTO>>> GetLeaveTypeAsync(string empCode = null,string month = null ,int year = 0)
         {
             try
             {
@@ -71,6 +74,16 @@ namespace LHS_WEB_API.InterfaceServices
                     return apiResult;
                 }
 
+                if (month == null || month == "")
+                {
+                    month = DateTime.Now.ToString("MMMM");
+                }
+
+                if(year == 0)
+                {
+                    year = DateTime.Now.Year;
+                }
+
                 // 2️⃣ Get employee
                 var employee = await _context.Employees
                     .Where(e => e.EmpCode == empCode && e.IsActive == true)
@@ -94,22 +107,157 @@ namespace LHS_WEB_API.InterfaceServices
 
                 // 4️⃣ Map leave codes to employee remaining leave dynamically
                 var leaveMapping = new Dictionary<string, decimal?>
-            {
+                {
                 { "PL", employee.RemainingPaidLeave },
                 { "CL", employee.RemainingCasualLeave },
                 { "FL", employee.RemainingFestivalLeave }
                 // Add more if needed
-            };
+                };
 
-                // 5️⃣ Helper: calculate eligible
+                ////////###################################################################
+
+
+                //int iMonth = DateTime.ParseExact(month, "MMMM", CultureInfo.CurrentCulture).Month;
+                //var dailyAttendances = _context.EmployeeAttendanceDaily
+                //.Where(d => d.EmpCode == empCode && d.AttendanceDate.Month == iMonth && d.AttendanceDate.Year == year && d.IsActive)
+                //.ToList();
+
+
+                //int daysInMonth = DateTime.DaysInMonth(year, iMonth);
+
+                //// Fetch all active week-off days for this employee (stored as numbers)
+                //var wodNumbers = _context.EmployeeWODMasters
+                //    .Where(x => x.EmpId == employee.Id && x.IsActive)
+                //    .Select(x => x.WODNo)
+                //    .ToList();
+
+                //// Count how many week-off days fall in the selected month
+                //int weekOffCount = 0;
+                //for (int day = 1; day <= daysInMonth; day++)
+                //{
+                //    var currentDate = new DateTime(year, iMonth, day);
+                //    int currentDayNo = (int)currentDate.DayOfWeek;  // Sunday=0 ... Saturday=6
+
+                //    if (wodNumbers.Contains(currentDayNo))
+                //        weekOffCount++;
+                //}
+
+                //decimal totalExpectedWorkDays = daysInMonth - weekOffCount;
+
+                //decimal prsCount = dailyAttendances.Count(d => d.AttendanceStatus == "Present")
+                //     + (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m);
+                ////+ dailyAttendances.Count(d => d.AttendanceStatus == "NH/P");
+
+                //decimal absCount = dailyAttendances.Count(d => d.AttendanceStatus == "Absent") +
+                //    (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m);
+
+                //int nhPrsCount = dailyAttendances.Count(d => d.AttendanceStatus == "NH/P");
+
+                ////int nhAbsCount = dailyAttendances.Count(d => d.AttendanceStatus == "NH/A");
+
+                //var IMonthworkDays = totalExpectedWorkDays - nhPrsCount;
+
+
+                //decimal CalculateEligible(decimal totalYearlyLeave, decimal? remaining)
+                //{
+                //    decimal perMonthLeave = totalYearlyLeave / 12m;
+
+                //    // Monthly eligible leave based on presence %
+                //    decimal presentRatio = IMonthworkDays == 0 ? 0 : prsCount / IMonthworkDays;
+
+                //    decimal monthlyEarnedLeave = perMonthLeave * presentRatio;
+
+                //    // Total accrued leave until the selected month
+                //    decimal accrued = monthlyEarnedLeave * currentMonth;
+
+                //    decimal taken = totalYearlyLeave - (remaining ?? 0);
+
+                //    decimal eligible = accrued - taken;
+
+                //    return eligible < 0 ? 0 : Math.Round(eligible, 2);
+                //}
+
+                ////////###################################################################
+
+
+                int iMonth = DateTime.ParseExact(month, "MMMM", CultureInfo.CurrentCulture).Month;
+                int selectedMonth = iMonth;
+
+                // YTD accumulators
+                decimal totalPresentYTD = 0;
+                decimal totalWorkDaysYTD = 0;
+
+                for (int m = 1; m <= selectedMonth; m++)
+                {
+                    int daysInMonthLoop = DateTime.DaysInMonth(year, m);
+
+                    // Get attendance for this month
+                    var monthAttendance = _context.EmployeeAttendanceDaily
+                        .Where(d => d.EmpCode == empCode &&
+                                    d.AttendanceDate.Month == m &&
+                                    d.AttendanceDate.Year == year &&
+                                    d.IsActive)
+                        .ToList();
+
+                    // Count week-offs for this month
+                    int weekOffsLoop = 0;
+
+                    //// Fetch all active week-off days for this employee (stored as numbers)
+                    var wodNumbers = _context.EmployeeWODMasters
+                        .Where(x => x.EmpId == employee.Id && x.IsActive)
+                        .Select(x => x.WODNo)
+                        .ToList();
+
+                    for (int d = 1; d <= daysInMonthLoop; d++)
+                    {
+                        var dt = new DateTime(year, m, d);
+                        if (wodNumbers.Contains((int)dt.DayOfWeek))
+                            weekOffsLoop++;
+                    }
+
+                    decimal expectedWorkDays = daysInMonthLoop - weekOffsLoop;
+
+                    decimal prs = monthAttendance.Count(a => a.AttendanceStatus == "Present")
+                                  + (monthAttendance.Count(a => a.AttendanceStatus == "HalfDay") * 0.5m);
+
+                    int nhPrs = monthAttendance.Count(a => a.AttendanceStatus == "NH/P");
+                    int nhAbs = monthAttendance.Count(a => a.AttendanceStatus == "NH/A");
+
+                    expectedWorkDays -= (nhPrs + nhAbs);
+
+                    totalPresentYTD += (prs + nhPrs);
+                    totalWorkDaysYTD += expectedWorkDays;
+                }
+
+
+
                 decimal CalculateEligible(decimal totalYearlyLeave, decimal? remaining)
                 {
-                    decimal perMonth = totalYearlyLeave / 12m;
-                    decimal accrued = perMonth * currentMonth;
-                    decimal eligible = accrued - ((totalYearlyLeave - (remaining ?? 0)));
+                    decimal perMonthLeave = totalYearlyLeave / 12m;
+
+                    // YTD presence ratio
+                    decimal presentRatio = totalWorkDaysYTD == 0 ? 0 : totalPresentYTD / totalWorkDaysYTD;
+
+                    // Earned leave up to the selected month
+                    decimal earned = perMonthLeave * currentMonth * presentRatio;
+
+                    decimal taken = totalYearlyLeave - (remaining ?? 0);
+
+                    decimal eligible = earned - taken;
+
                     return eligible < 0 ? 0 : Math.Round(eligible, 2);
                 }
 
+
+
+                // 5️⃣ Helper: calculate eligible
+                //decimal CalculateEligible(decimal totalYearlyLeave, decimal? remaining)
+                //{
+                //    decimal perMonth = totalYearlyLeave / 12m;
+                //    decimal accrued = perMonth * currentMonth;
+                //    decimal eligible = accrued - ((totalYearlyLeave - (remaining ?? 0)));
+                //    return eligible < 0 ? 0 : Math.Round(eligible, 2);
+                //}
                 // 6️⃣ Map leave types to DTO, only include eligible leaves
                 var result = leaveTypes
                     .Where(lt =>
@@ -164,14 +312,47 @@ namespace LHS_WEB_API.InterfaceServices
         public async Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeCodeListAsync(int? DeptId, string month, int? year)
         {
             var apiResult = new ApiResult<List<CustomSelectListItem>>();
-
+                  
             if (year == null || year == 0)
             {
                 year = DateTime.Now.Year;
             }
 
+            // Parse month (string) to integer month number
+            int monthNumber;
+            if (!int.TryParse(month, out monthNumber))
+            {
+                // if month is text like "January", convert it
+                monthNumber = DateTime.ParseExact(month, "MMMM", null).Month;
+            }
+
+            // Check if the request is for current payroll month
+            bool isCurrentPayrollMonth =
+                monthNumber == DateTime.Now.Month &&
+                year == DateTime.Now.Year;
+
+            // Base Query
+            IQueryable<Employee> query;
+
+            if (isCurrentPayrollMonth)
+            {               
+                query = _context.Employees.Where(e => e.IsActive == true);
+            }
+            else
+            {
+                // For past months: include employees active during that month
+                var payrollMonthStart = new DateTime(year.Value, monthNumber, 1);
+                var payrollMonthEnd = payrollMonthStart.AddMonths(1).AddDays(-1);
+
+                query = _context.Employees.Where(e =>
+                    e.DOJ <= payrollMonthEnd &&                       // joined before month ended
+                    (e.DOE == null || e.DOE >= payrollMonthStart) // not exited before month started
+                );
+            }
+
+
             // Fetch base query
-            var query = _context.Employees.Where(w => w.IsActive == true);
+            //var query = _context.Employees.Where(w => w.IsActive == true);
 
             // Apply department filter if DeptId is not null or empty
             if (DeptId > 0)

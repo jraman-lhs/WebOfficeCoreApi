@@ -69,6 +69,7 @@ namespace LHS_WEB_API.Models.TableModel
             public string? Email { get; set; }
             [DisplayFormat(DataFormatString = "{0:dd/MM/yyyy}", ApplyFormatInEditMode = true)]
             public DateTime? DOJ { get; set; }
+            public DateTime? DOE { get; set; }           
             public string? Qualification { get; set; }
             public string? Designation { get; set; }
             public string? PAN { get; set; }
@@ -335,6 +336,8 @@ namespace LHS_WEB_API.Models.TableModel
             public string UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
             public bool IsActive { get; set; }
+
+            public bool? IsStatutoryBasedOnPresentDays { get; set; }            
         }
 
         [Table("DoWoMaster")]

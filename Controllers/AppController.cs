@@ -25,9 +25,9 @@ namespace LHS_WEB_API.Controllers
 
         #region Leave
         [HttpGet("GetLeaveTypeMaster")]
-        public async Task<ActionResult<LeaveTypeMaster>> GetLeaveTypeMaster([FromQuery] string empCode=null)
+        public async Task<ActionResult<LeaveTypeMaster>> GetLeaveTypeMaster([FromQuery] string empCode=null , [FromQuery] string month = null, [FromQuery] int year = 0)
         {
-            var data = await _service.GetLeaveTypeAsync(empCode);
+            var data = await _service.GetLeaveTypeAsync(empCode,month,year);
             //if (data == null) return NotFound();
             return Ok(data);
         }   
