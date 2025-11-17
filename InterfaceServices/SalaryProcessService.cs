@@ -217,7 +217,7 @@ namespace LHS_WEB_API.InterfaceServices
                                             .FirstOrDefault();
 
                         if (salaryMaster != null)
-                        {
+                        {                          
                             empSalary.SalType = salaryMaster.SalType;
                             decimal payableSalary = 0;
                             decimal totalScaleAllowance = 0;
@@ -310,9 +310,16 @@ namespace LHS_WEB_API.InterfaceServices
 
                             //commented and allowed to manpluate off day in attendance by monthly .
                             //decimal totalExpectedWorkDays = daysInMonth - weekOffCount;
-                            if (offdayCount > 5)
+                            if (offdayCount > 5 && wodNumbers.Count() < 2)
                             {
                                 offdayCount = 5;
+                            }
+                            if (wodNumbers.Count() == 2)
+                            {
+                                if (offdayCount > 8)
+                                {
+                                    offdayCount = 9;
+                                }                               
                             }
                             decimal totalExpectedWorkDays = daysInMonth - offdayCount;
 

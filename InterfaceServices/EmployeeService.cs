@@ -1764,7 +1764,9 @@ namespace LHS_WEB_API.InterfaceServices
                             };
                         }
 
-                        if (leaveSign == 1)
+                        //if leave type is addition then remove leave type from the attendace row.
+
+                        if (leaveSign == 1 || model.Status != "Leave")
                         {
                             attendance.LeaveType = null;
                         }
@@ -1857,6 +1859,12 @@ namespace LHS_WEB_API.InterfaceServices
                     }
                     else
                     {
+
+                        var insertLeaveTransaction = false;
+                        var oldLeaveType = attendance.LeaveType;
+                        var newLeaveType = model.LeaveType == ""?null: model.LeaveType;
+
+
                         attendance.AttendanceStatus = (model.Status == "" || model.Status == null) ? "Absent" : model.Status;
                         attendance.InTime = model.InTime == "" ? null : model.InTime;
                         attendance.Shift = model.Shift == "" ? "" : model.Shift;
@@ -1893,31 +1901,29 @@ namespace LHS_WEB_API.InterfaceServices
 
                         //if leave type is addition then remove leave type from the attendace row.
 
-                        if (leaveSign == 1)
+                        if (leaveSign == 1 || model.Status != "Leave")
                         {
                             attendance.LeaveType = null;
                         }
 
-                        var insertLeaveTransaction = false;
-                        var oldLeaveType = attendance.LeaveType;
-                        var newLeaveType = model.LeaveType;
+                      
 
                         // CASE 1: Leave added
-                        if ((oldLeaveType == null && oldLeaveType == "") && (newLeaveType != null && newLeaveType != ""))
+                        if ((oldLeaveType == null ) && (newLeaveType != null))
                         {
                             DeductLeave(employeeData, newLeaveType);
                             insertLeaveTransaction = true;
                         }
 
                         // CASE 2: Leave removed
-                        else if ((oldLeaveType != null && oldLeaveType == "") && (newLeaveType == null && newLeaveType == ""))
+                        else if ((oldLeaveType != null ) && (newLeaveType == null))
                         {
                             AddBackLeave(employeeData, oldLeaveType);
                             insertLeaveTransaction = true;
                         }
 
                         // CASE 3: Leave changed
-                        else if ((oldLeaveType != null && oldLeaveType != "") && (newLeaveType != null && newLeaveType != "") && oldLeaveType != newLeaveType )
+                        else if ((oldLeaveType != null) && (newLeaveType != null) && oldLeaveType != newLeaveType )
                         {
                             // reverse old
                             AddBackLeave(employeeData, oldLeaveType);
