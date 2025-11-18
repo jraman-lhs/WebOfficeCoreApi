@@ -54,9 +54,7 @@ namespace LHS_WEB_API.Controllers
         [HttpGet("GetDepartment")]
         public async Task<ActionResult<List<CustomSelectListItem>>> GetDepartment()
         {
-            var data = await _service.GetDepartmentAsync();
-            //if (data == null || !data.Data.Any())
-            //    return NotFound();
+            var data = await _service.GetDepartmentAsync();         
             return Ok(data);
         }
         #endregion
@@ -65,11 +63,27 @@ namespace LHS_WEB_API.Controllers
         [HttpGet("GetSalaryMaster")]
         public async Task<ActionResult<List<CustomSelectListItem>>> GetSalaryMaster()
         {
-            var data = await _service.GetSalaryMasterAsync();
-            //if (data == null || !data.Data.Any())
-            //    return NotFound();
+            var data = await _service.GetSalaryMasterAsync();     
             return Ok(data);
         }
+
+
+        [HttpGet("GetClient")]
+        public async Task<ActionResult<List<CustomSelectListItem>>> GetClient()
+        {
+            var data = await _service.GetClientListAsync();         
+            return Ok(data);
+        }
+
+
+        [HttpGet("GetCompany")]
+        public async Task<ActionResult<List<CustomSelectListItem>>> GetCompany()
+        {
+            var data = await _service.GetCompanyListAsync();       
+            return Ok(data);
+        }
+
+
 
     }
 }

@@ -361,6 +361,10 @@ namespace LHS_WEB_API.Models.TableModel
             [DisplayFormat(DataFormatString = "{0:dd/MM/yyyy}", ApplyFormatInEditMode = true)]
             public DateTime? ValidTo { get; set; }
             public bool IsActive { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
         }
 
 

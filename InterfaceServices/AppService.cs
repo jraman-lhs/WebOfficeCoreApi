@@ -114,72 +114,6 @@ namespace LHS_WEB_API.InterfaceServices
                 // Add more if needed
                 };
 
-                ////////###################################################################
-
-
-                //int iMonth = DateTime.ParseExact(month, "MMMM", CultureInfo.CurrentCulture).Month;
-                //var dailyAttendances = _context.EmployeeAttendanceDaily
-                //.Where(d => d.EmpCode == empCode && d.AttendanceDate.Month == iMonth && d.AttendanceDate.Year == year && d.IsActive)
-                //.ToList();
-
-
-                //int daysInMonth = DateTime.DaysInMonth(year, iMonth);
-
-                //// Fetch all active week-off days for this employee (stored as numbers)
-                //var wodNumbers = _context.EmployeeWODMasters
-                //    .Where(x => x.EmpId == employee.Id && x.IsActive)
-                //    .Select(x => x.WODNo)
-                //    .ToList();
-
-                //// Count how many week-off days fall in the selected month
-                //int weekOffCount = 0;
-                //for (int day = 1; day <= daysInMonth; day++)
-                //{
-                //    var currentDate = new DateTime(year, iMonth, day);
-                //    int currentDayNo = (int)currentDate.DayOfWeek;  // Sunday=0 ... Saturday=6
-
-                //    if (wodNumbers.Contains(currentDayNo))
-                //        weekOffCount++;
-                //}
-
-                //decimal totalExpectedWorkDays = daysInMonth - weekOffCount;
-
-                //decimal prsCount = dailyAttendances.Count(d => d.AttendanceStatus == "Present")
-                //     + (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m);
-                ////+ dailyAttendances.Count(d => d.AttendanceStatus == "NH/P");
-
-                //decimal absCount = dailyAttendances.Count(d => d.AttendanceStatus == "Absent") +
-                //    (dailyAttendances.Count(d => d.AttendanceStatus == "HalfDay") * 0.5m);
-
-                //int nhPrsCount = dailyAttendances.Count(d => d.AttendanceStatus == "NH/P");
-
-                ////int nhAbsCount = dailyAttendances.Count(d => d.AttendanceStatus == "NH/A");
-
-                //var IMonthworkDays = totalExpectedWorkDays - nhPrsCount;
-
-
-                //decimal CalculateEligible(decimal totalYearlyLeave, decimal? remaining)
-                //{
-                //    decimal perMonthLeave = totalYearlyLeave / 12m;
-
-                //    // Monthly eligible leave based on presence %
-                //    decimal presentRatio = IMonthworkDays == 0 ? 0 : prsCount / IMonthworkDays;
-
-                //    decimal monthlyEarnedLeave = perMonthLeave * presentRatio;
-
-                //    // Total accrued leave until the selected month
-                //    decimal accrued = monthlyEarnedLeave * currentMonth;
-
-                //    decimal taken = totalYearlyLeave - (remaining ?? 0);
-
-                //    decimal eligible = accrued - taken;
-
-                //    return eligible < 0 ? 0 : Math.Round(eligible, 2);
-                //}
-
-                ////////###################################################################
-
-
                 int iMonth = DateTime.ParseExact(month, "MMMM", CultureInfo.CurrentCulture).Month;
                 int selectedMonth = iMonth;
 
@@ -317,7 +251,10 @@ namespace LHS_WEB_API.InterfaceServices
             {
                 year = DateTime.Now.Year;
             }
-
+            if (string.IsNullOrWhiteSpace(month))
+            {
+                month = DateTime.Now.ToString("MMMM").ToLower();
+            }
             // Parse month (string) to integer month number
             int monthNumber;
             if (!int.TryParse(month, out monthNumber))
@@ -327,32 +264,32 @@ namespace LHS_WEB_API.InterfaceServices
             }
 
             // Check if the request is for current payroll month
-            bool isCurrentPayrollMonth =
-                monthNumber == DateTime.Now.Month &&
-                year == DateTime.Now.Year;
+            //bool isCurrentPayrollMonth =
+            //    monthNumber == DateTime.Now.Month &&
+            //    year == DateTime.Now.Year;
 
-            // Base Query
-            IQueryable<Employee> query;
+            //// Base Query
+            //IQueryable<Employee> query;
 
-            if (isCurrentPayrollMonth)
-            {               
-                query = _context.Employees.Where(e => e.IsActive == true);
-            }
-            else
-            {
-                // For past months: include employees active during that month
-                var payrollMonthStart = new DateTime(year.Value, monthNumber, 1);
-                var payrollMonthEnd = payrollMonthStart.AddMonths(1).AddDays(-1);
+            //if (isCurrentPayrollMonth)
+            //{               
+            //    query = _context.Employees.Where(e => e.IsActive == true);
+            //}
+            //else
+            //{
+            //    // For past months: include employees active during that month
+            //    var payrollMonthStart = new DateTime(year.Value, monthNumber, 1);
+            //    var payrollMonthEnd = payrollMonthStart.AddMonths(1).AddDays(-1);
 
-                query = _context.Employees.Where(e =>
-                    e.DOJ <= payrollMonthEnd &&                       // joined before month ended
-                    (e.DOE == null || e.DOE >= payrollMonthStart) // not exited before month started
-                );
-            }
+            //    query = _context.Employees.Where(e =>
+            //        e.DOJ <= payrollMonthEnd &&                       // joined before month ended
+            //        (e.DOE == null || e.DOE >= payrollMonthStart) // not exited before month started
+            //    );
+            //}
 
 
             // Fetch base query
-            //var query = _context.Employees.Where(w => w.IsActive == true);
+            var query = _context.Employees.Where(w => w.IsActive == true);
 
             // Apply department filter if DeptId is not null or empty
             if (DeptId > 0)
@@ -495,12 +432,12 @@ namespace LHS_WEB_API.InterfaceServices
 
 
 
-        public async Task<ApiResult<List<SelectListItem>>> SelectListCompaniesAsync()
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetCompanyListAsync()
         {
-            var apiResult = new ApiResult<List<SelectListItem>>();
+            var apiResult = new ApiResult<List<CustomSelectListItem>>();
 
             var companies = await _context.Companies
-                .Select(c => new SelectListItem
+                .Select(c => new CustomSelectListItem
                 {
                     Value = c.CompanyId.ToString(),
                     Text = c.CompanyName
@@ -514,12 +451,12 @@ namespace LHS_WEB_API.InterfaceServices
             return apiResult;
         }
 
-        public async Task<ApiResult<List<SelectListItem>>> SelectListClientsAsync()
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetClientListAsync()
         {
-            var apiResult = new ApiResult<List<SelectListItem>>();
+            var apiResult = new ApiResult<List<CustomSelectListItem>>();
 
             var clients = await _context.Clients
-                .Select(c => new SelectListItem
+                .Select(c => new CustomSelectListItem
                 {
                     Value = c.ClientId.ToString(),
                     Text = c.ClientName

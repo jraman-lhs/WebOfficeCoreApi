@@ -839,6 +839,29 @@ namespace LHS_WEB_API.Models.ViewModel
             public List<SalaryMasterTransaction> SalaryTransactions { get; set; }
         }
 
+
+
+        public class DoWoMasterDTO
+        {            
+            public int Id { get; set; }
+            public string EmpCode { get; set; }
+            public string EmpName { get; set; }
+            public int? EmpId { get; set; }         
+            public string OrderType { get; set; }       
+            public long OrderNo { get; set; }    
+            public string OrderItemNo { get; set; }          
+            public decimal? Rate { get; set; }       
+            public DateTime? ValidFrom { get; set; }       
+            public DateTime? ValidTo { get; set; }
+            public bool IsActive { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+        }
+
+
+
         #endregion
 
         #region Auth

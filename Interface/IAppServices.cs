@@ -9,9 +9,12 @@ namespace LHS_WEB_API.Interface
         Task<ApiResult<List<EmployeeLeaveDTO>>> GetLeaveTypeAsync(string empCode = null, string month = null, int year = 0);             
         Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeCodeListAsync(int? DeptId, string month ,int? Year);
         Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeListAsync(int? DeptId);
-
         Task<ApiResult<List<CustomSelectListItem>>> GetDepartmentAsync();
-
         Task<ApiResult<List<CustomSelectListItem>>> GetSalaryMasterAsync();
+
+
+        Task<ApiResult<List<CustomSelectListItem>>> GetClientListAsync();
+        Task<ApiResult<List<CustomSelectListItem>>> GetCompanyListAsync();
+
     }
 }
