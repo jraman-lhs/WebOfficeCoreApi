@@ -66,7 +66,7 @@ namespace LHS_WEB_API.InterfaceServices
                 query = query.Where(w => w.WO.Rate == rateValue);
 
 
-            if (!string.IsNullOrEmpty(searchOrderNo) && decimal.TryParse(searchRate, out var OrderNo))
+            if (!string.IsNullOrEmpty(searchOrderNo) && decimal.TryParse(searchOrderNo, out var OrderNo))
                 query = query.Where(w => w.WO.OrderNo == OrderNo);
 
             if (!string.IsNullOrEmpty(searchOrderItemNo))
