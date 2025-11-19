@@ -3,12 +3,13 @@ using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.ViewModel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.ComponentModel.DataAnnotations;
 using static LHS_WEB_API.Models.TableModel.TableModel;
 using static LHS_WEB_API.Models.ViewModel.ViewModel;
 
 namespace LHS_WEB_API.InterfaceServices
 {
-    public class DoWoMasterService:IDoWoMaster
+    public class DoWoMasterService : IDoWoMaster
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<EmployeeService> _logger;
@@ -40,26 +41,26 @@ namespace LHS_WEB_API.InterfaceServices
             _configuration = configuration;
         }
 
-
-
-
         public async Task<ApiResult<PagedResult<DoWoMasterDTO>>> GetDoWoMasterListAsync(
             int? deptId, string month, int year, int pageNumber, int pageSize,
-         string? searchName, string? searchEmpCode, string? searchSalType, string? searchRate ,string? searchOrderNo ,string? searchOrderItemNo)
+         string? empName, string? searchEmpCode, string? searchOrderType, string? searchRate, string? searchOrderNo, string? searchOrderItemNo)
         {
             var apiResult = new ApiResult<PagedResult<DoWoMasterDTO>>();
 
             var query = _context.DoWoMasters
-                 .Join(_context.Employees ,WO => WO.EmpId ,E => E.Id, (WO,E) => new { WO, E })
+                 .Join(_context.Employees, WO => WO.EmpId, E => E.Id, (WO, E) => new { WO, E })
                 //.Where(w => w..IsActive == true)
                 .AsQueryable();
 
             // 🔍 Filters
-            //if (!string.IsNullOrEmpty(searchName))
-            //    query = query.Where(w => w.OrderNo.Contains(searchName));
+            if (!string.IsNullOrEmpty(empName))
+                query = query.Where(w => w.E.EmpName.Contains(empName));
 
-            if (!string.IsNullOrEmpty(searchSalType))
-                query = query.Where(w => w.WO.OrderType.Contains(searchSalType));
+            if (!string.IsNullOrEmpty(searchEmpCode))
+                query = query.Where(w => w.E.EmpCode.Contains(searchEmpCode));
+
+            if (!string.IsNullOrEmpty(searchOrderType))
+                query = query.Where(w => w.WO.OrderType.Contains(searchOrderType));
 
             if (!string.IsNullOrEmpty(searchRate) && decimal.TryParse(searchRate, out var rateValue))
                 query = query.Where(w => w.WO.Rate == rateValue);
@@ -80,11 +81,20 @@ namespace LHS_WEB_API.InterfaceServices
                 .Select(s => new DoWoMasterDTO
                 {
                     Id = s.WO.Id,
-                   
+                    EmpCode = s.E.EmpCode,
+                    EmpName = s.E.EmpName,
+                    EmpId = s.E.Id,
+                    OrderType = s.WO.OrderType,
+                    OrderNo = s.WO.OrderNo,
+                    OrderItemNo = s.WO.OrderItemNo,
+                    Rate = s.WO.Rate,
+                    ValidFrom = s.WO.ValidFrom,
+                    ValidTo = s.WO.ValidTo,
                     CreatedBy = _context.Users.Where(w => w.Id == s.WO.CreatedBy).Select(u => u.UserName).FirstOrDefault(),
                     CreatedDate = s.WO.CreatedDate,
                     UpdatedBy = _context.Users.Where(w => w.Id == s.WO.UpdatedBy).Select(u => u.UserName).FirstOrDefault(),
-                    UpdatedDate = s.WO.UpdatedDate,                
+                    UpdatedDate = s.WO.UpdatedDate,
+                    IsActive = s.WO.IsActive
                 })
                 .ToListAsync();
 
@@ -103,7 +113,7 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
-        public async Task<ApiResult> AddSalaryMasterAsync(List<SalaryMasterDTO> models)
+        public async Task<ApiResult> AddDoWoMasterAsync(List<DoWoMasterDTO> models)
         {
             var result = new ApiResult();
 
@@ -121,87 +131,42 @@ namespace LHS_WEB_API.InterfaceServices
                 foreach (var model in models)
                 {
                     // ✅ Create main SalaryMaster
-                    var salaryMaster = new SalaryMaster
+                    var data = new DoWoMaster
                     {
-                        Name = model.Name,
-                        SalType = model.SalType,
+                        EmpId = model.EmpId,
+                        OrderType = model.OrderType,
+                        OrderNo = model.OrderNo,
+                        OrderItemNo = model.OrderItemNo,
                         Rate = model.Rate,
-                        Dearness_Allowance = model.Dearness_Allowance,
-                        HRA_Perc = model.HRA_Perc,
-                        Conveyance_Perc = model.Conveyance_Perc,
-                        Education_Perc = model.Education_Perc,
-                        Weekly_Allowance = model.Weekly_Allowance,
-                        Special_Allowance = model.Special_Allowance,
-                        Earning_Bonus = model.Earning_Bonus,
-                        Earning_Leave = model.Earning_Leave,
-                        Earning_Advance = model.Earning_Advance,
-                        PF_Perc_Employee = model.PF_Perc_Employee,
-                        PF_Perc_Employer = model.PF_Perc_Employer,
-                        ESI_Perc_Employee = model.ESI_Perc_Employee,
-                        ESI_Perc_Employer = model.ESI_Perc_Employer,
-                        TDS_Perc = model.TDS_Perc,
-                        Deduction_Advance = model.Deduction_Advance,
-                        Deduction_Bonus = model.Deduction_Bonus,
-                        Deduction_Leave = model.Deduction_Leave,
+                        ValidFrom = model.ValidFrom,
+                        ValidTo = model.ValidTo,
                         IsActive = true,
                         CreatedDate = DateTime.Now,
                         CreatedBy = _appUserService.UserId
                     };
 
-                    _context.SalaryMasters.Add(salaryMaster);
+                    _context.DoWoMasters.Add(data);
                     await _context.SaveChangesAsync(); // Save to get the Id
 
-                    // ✅ Create SalaryMasterTransaction snapshot
-                    var transaction = new SalaryMasterTransaction
-                    {
-                        SalaryMasterId = salaryMaster.Id,
-                        EffectiveFrom = DateTime.Now,
-                        EffectiveTo = null,
-                        Name = salaryMaster.Name,
-                        SalType = salaryMaster.SalType,
-                        Rate = salaryMaster.Rate,
-                        Dearness_Allowance = salaryMaster.Dearness_Allowance,
-                        HRA_Perc = salaryMaster.HRA_Perc,
-                        Conveyance_Perc = salaryMaster.Conveyance_Perc,
-                        Education_Perc = salaryMaster.Education_Perc,
-                        Weekly_Allowance = salaryMaster.Weekly_Allowance,
-                        Special_Allowance = salaryMaster.Special_Allowance,
-                        Earning_Bonus = salaryMaster.Earning_Bonus,
-                        Earning_Leave = salaryMaster.Earning_Leave,
-                        Earning_Advance = salaryMaster.Earning_Advance,
-                        PF_Perc_Employee = salaryMaster.PF_Perc_Employee,
-                        PF_Perc_Employer = salaryMaster.PF_Perc_Employer,
-                        ESI_Perc_Employee = salaryMaster.ESI_Perc_Employee,
-                        ESI_Perc_Employer = salaryMaster.ESI_Perc_Employer,
-                        TDS_Perc = salaryMaster.TDS_Perc,
-                        Deduction_Advance = salaryMaster.Deduction_Advance,
-                        Deduction_Bonus = salaryMaster.Deduction_Bonus,
-                        Deduction_Leave = salaryMaster.Deduction_Leave,
-                        CreatedOn = DateTime.Now,
-                        UpdatedBy = _appUserService.UserId,
-                        IsActive = true
-                    };
-
-                    _context.SalaryMasterTransactions.Add(transaction);
                     addedCount++;
                 }
 
                 await _context.SaveChangesAsync();
 
                 result.IsSuccessful = true;
-                result.Message = $"{addedCount} Salary Master record(s) added successfully.";
+                result.Message = $"{addedCount} Do Master record(s) added successfully.";
             }
             catch (Exception ex)
             {
                 result.IsSuccessful = false;
-                result.Message = "Failed to add Salary Master records. " + ex.Message;
+                result.Message = "Failed to add Do Master records. " + ex.Message;
             }
 
             return result;
         }
 
 
-        public async Task<ApiResult> UpdateSalaryMasterAsync(List<SalaryMasterDTO> models)
+        public async Task<ApiResult> UpdateDoWoMasterAsync(List<DoWoMasterDTO> models)
         {
             var result = new ApiResult();
 
@@ -218,80 +183,24 @@ namespace LHS_WEB_API.InterfaceServices
             {
                 foreach (var model in models)
                 {
-                    var existing = await _context.SalaryMasters
-                        .Include(s => s.SalaryTransactions)
+                    var existing = await _context.DoWoMasters
                         .FirstOrDefaultAsync(s => s.Id == model.Id);
 
                     if (existing == null)
                         continue;
 
-                    // ✅ Close the previous transaction
-                    var lastTransaction = existing.SalaryTransactions
-                        .Where(t => t.IsActive && t.EffectiveTo == null)
-                        .OrderByDescending(t => t.EffectiveFrom)
-                        .FirstOrDefault();
-
-                    if (lastTransaction != null)
-                    {
-                        lastTransaction.EffectiveTo = DateTime.Now;
-                        lastTransaction.IsActive = false;
-                    }
-
                     // ✅ Update master fields
-                    existing.Name = model.Name;
-                    existing.SalType = model.SalType;
+                    existing.EmpId = model.EmpId;
+                    existing.OrderNo = model.OrderNo;
                     existing.Rate = model.Rate;
-                    existing.Dearness_Allowance = model.Dearness_Allowance;
-                    existing.HRA_Perc = model.HRA_Perc;
-                    existing.Conveyance_Perc = model.Conveyance_Perc;
-                    existing.Education_Perc = model.Education_Perc;
-                    existing.Weekly_Allowance = model.Weekly_Allowance;
-                    existing.Special_Allowance = model.Special_Allowance;
-                    existing.Earning_Bonus = model.Earning_Bonus;
-                    existing.Earning_Leave = model.Earning_Leave;
-                    existing.Earning_Advance = model.Earning_Advance;
-                    existing.PF_Perc_Employee = model.PF_Perc_Employee;
-                    existing.PF_Perc_Employer = model.PF_Perc_Employer;
-                    existing.ESI_Perc_Employee = model.ESI_Perc_Employee;
-                    existing.ESI_Perc_Employer = model.ESI_Perc_Employer;
-                    existing.TDS_Perc = model.TDS_Perc;
-                    existing.Deduction_Advance = model.Deduction_Advance;
-                    existing.Deduction_Bonus = model.Deduction_Bonus;
-                    existing.Deduction_Leave = model.Deduction_Leave;
+                    existing.OrderItemNo = model.OrderItemNo;
+                    existing.OrderType = model.OrderType;
+                    existing.ValidFrom = model.ValidFrom;
+                    existing.ValidTo = model.ValidTo;
                     existing.UpdatedDate = DateTime.Now;
                     existing.UpdatedBy = _appUserService.UserId;
+                    existing.IsActive = model.IsActive;
 
-                    // ✅ Add new transaction snapshot
-                    var newTransaction = new SalaryMasterTransaction
-                    {
-                        SalaryMasterId = existing.Id,
-                        EffectiveFrom = DateTime.Now,
-                        Name = existing.Name,
-                        SalType = existing.SalType,
-                        Rate = existing.Rate,
-                        Dearness_Allowance = existing.Dearness_Allowance,
-                        HRA_Perc = existing.HRA_Perc,
-                        Conveyance_Perc = existing.Conveyance_Perc,
-                        Education_Perc = existing.Education_Perc,
-                        Weekly_Allowance = existing.Weekly_Allowance,
-                        Special_Allowance = existing.Special_Allowance,
-                        Earning_Bonus = existing.Earning_Bonus,
-                        Earning_Leave = existing.Earning_Leave,
-                        Earning_Advance = existing.Earning_Advance,
-                        PF_Perc_Employee = existing.PF_Perc_Employee,
-                        PF_Perc_Employer = existing.PF_Perc_Employer,
-                        ESI_Perc_Employee = existing.ESI_Perc_Employee,
-                        ESI_Perc_Employer = existing.ESI_Perc_Employer,
-                        TDS_Perc = existing.TDS_Perc,
-                        Deduction_Advance = existing.Deduction_Advance,
-                        Deduction_Bonus = existing.Deduction_Bonus,
-                        Deduction_Leave = existing.Deduction_Leave,
-                        CreatedOn = DateTime.Now,
-                        UpdatedBy = _appUserService.UserId,
-                        IsActive = true
-                    };
-
-                    _context.SalaryMasterTransactions.Add(newTransaction);
                     updatedCount++;
                 }
 
@@ -299,20 +208,20 @@ namespace LHS_WEB_API.InterfaceServices
 
                 result.IsSuccessful = updatedCount > 0;
                 result.Message = result.IsSuccessful
-                    ? $"{updatedCount} Salary Master record(s) updated successfully."
-                    : "No Salary Master records were updated.";
+                    ? $"{updatedCount} Do Master record(s) updated successfully."
+                    : "No Do Master records were updated.";
             }
             catch (Exception ex)
             {
                 result.IsSuccessful = false;
-                result.Message = "Failed to update Salary Master records. " + ex.Message;
+                result.Message = "Failed to update Do Master records. " + ex.Message;
             }
 
             return result;
         }
 
 
-        public async Task<ApiResult> DeleteSalaryMasterAsync(List<SalaryMasterDTO> models)
+        public async Task<ApiResult> DeleteDoWoMasterAsync(List<DoWoMasterDTO> models)
         {
             var result = new ApiResult();
 
@@ -329,8 +238,7 @@ namespace LHS_WEB_API.InterfaceServices
             {
                 foreach (var model in models)
                 {
-                    var existing = await _context.SalaryMasters
-                        .Include(s => s.SalaryTransactions)
+                    var existing = await _context.DoWoMasters                        
                         .FirstOrDefaultAsync(s => s.Id == model.Id);
 
                     if (existing != null)
@@ -338,14 +246,7 @@ namespace LHS_WEB_API.InterfaceServices
                         existing.IsActive = false;
                         existing.UpdatedDate = DateTime.Now;
                         existing.UpdatedBy = _appUserService.UserId;
-
-                        foreach (var tr in existing.SalaryTransactions)
-                        {
-                            tr.IsActive = false;
-                            tr.UpdatedBy = _appUserService.UserId;
-                            tr.EffectiveTo = DateTime.Now;
-                        }
-
+                       
                         deletedCount++;
                     }
                 }
@@ -354,7 +255,7 @@ namespace LHS_WEB_API.InterfaceServices
                 {
                     await _context.SaveChangesAsync();
                     result.IsSuccessful = true;
-                    result.Message = $"{deletedCount} Salary Master record(s) deleted successfully.";
+                    result.Message = $"{deletedCount} Do Master record(s) deleted successfully.";
                 }
                 else
                 {
@@ -365,25 +266,11 @@ namespace LHS_WEB_API.InterfaceServices
             catch (Exception ex)
             {
                 result.IsSuccessful = false;
-                result.Message = "Failed to delete Salary Master records. " + ex.Message;
+                result.Message = "Failed to delete Do Master records. " + ex.Message;
             }
 
             return result;
         }
 
-        Task<ApiResult> IDoWoMaster.AddDoWoMasterAsync(List<DoWoMasterDTO> models)
-        {
-            throw new NotImplementedException();
-        }
-
-        Task<ApiResult> IDoWoMaster.UpdateDoWoMasterAsync(List<DoWoMasterDTO> models)
-        {
-            throw new NotImplementedException();
-        }
-
-        Task<ApiResult> IDoWoMaster.DeleteDoWoMasterAsync(List<DoWoMasterDTO> models)
-        {
-            throw new NotImplementedException();
-        }
     }
 }

@@ -44,6 +44,8 @@ builder.Services.AddTransient<ISalaryAdjustmentService, SalaryAdjustmentService>
 
 builder.Services.AddTransient<ISalaryMasterService, SalaryMasterService>();
 
+builder.Services.AddTransient<IDoWoMaster, DoWoMasterService>();
+
 builder.Services.AddMemoryCache();
 
 builder.Services.AddCors(options =>
