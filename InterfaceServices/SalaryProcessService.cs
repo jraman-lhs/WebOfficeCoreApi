@@ -1,4 +1,5 @@
 ﻿using ClosedXML.Excel;
+using DocumentFormat.OpenXml.InkML;
 using iTextSharp.text.pdf;
 using LHS_WEB_API.Data;
 using LHS_WEB_API.Interface;
@@ -674,15 +675,16 @@ namespace LHS_WEB_API.InterfaceServices
             }    
         }
 
-        public SalarySlip ProcessSalarySlip(int Id)
+        public async Task<SalarySlip> ProcessSalarySlip(int Id ,string month, int year ,string empCode)
         {
             SalarySlip salarySlip = new SalarySlip();
-          
-                var empSalary = _context.EmployeeSalaries.Find(Id);
+
+            var empSalary = await _context.EmployeeSalaries.Where(w => w.IsActive)
+                            .FirstOrDefaultAsync(s => s.EmpCode == empCode && s.SalMonth == month && s.SalYear == year);
                 if (empSalary != null)
                 {
-                    salarySlip.Employee = _context.Employees.Find(empSalary.EmpId);
-                    salarySlip.Department = _context.Departments.Where(d => d.Id == salarySlip.Employee.DeptId).FirstOrDefault();
+                    salarySlip.Employee = await _context.Employees.FindAsync(empSalary.EmpId);
+                    salarySlip.Department = await _context.Departments.Where(d => d.Id == salarySlip.Employee.DeptId).FirstOrDefaultAsync();
                     salarySlip.EmployeeSalary = empSalary;
                     if (salarySlip.EmployeeSalary.SalType == "DO" || salarySlip.EmployeeSalary.SalType == "FIXED")
                     {

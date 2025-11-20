@@ -157,10 +157,10 @@ namespace LHS_WEB_API.InterfaceServices
         public async Task<EmployeeAttendancePDFDTO> GetEmployeeAttendanceReportAsync(string empCode, string month, int year)
         {
             var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpCode.Trim() == empCode.Trim());
-            var dept = await _context.Departments.FirstOrDefaultAsync(d => d.Id == emp.DeptId);
+            var dept = await _context.Departments.FirstOrDefaultAsync(d => d.Id == emp.DeptId && d.IsActive);
 
             var attendances = await _context.EmployeeAttendanceDaily
-                .Where(a => a.EmpCode == empCode && a.AttendanceDate.Month == DateTime.ParseExact(month, "MMMM", null).Month && a.AttendanceDate.Year == year)
+                .Where(a => a.IsActive && a.EmpCode == empCode && a.AttendanceDate.Month == DateTime.ParseExact(month, "MMMM", null).Month && a.AttendanceDate.Year == year)
                 .OrderBy(a => a.AttendanceDate)
                 .ToListAsync();
 

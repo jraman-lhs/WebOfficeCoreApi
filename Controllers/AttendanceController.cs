@@ -17,13 +17,15 @@ namespace LHS_WEB_API.Controllers
     public class AttendanceController : ControllerBase
     {
         private readonly IAttendanceService _service;
+        private readonly ISalaryProcessService _salaryProcessService;
         private readonly ApplicationDbContext _context;
         private readonly IWebHostEnvironment _env;
-        public AttendanceController(IAttendanceService service, ApplicationDbContext context, IWebHostEnvironment env)
+        public AttendanceController(IAttendanceService service, ApplicationDbContext context, IWebHostEnvironment env , ISalaryProcessService salaryProcessService)
         {
             _service = service;
             _context = context;
             _env = env;
+            _salaryProcessService = salaryProcessService;
         }
 
 
@@ -261,9 +263,14 @@ namespace LHS_WEB_API.Controllers
                 if (emp == null) return NotFound("Employee not found.");
 
                 // 🔹 Fetch Salary Info
-                var sal = await _context.EmployeeSalaries
-                    .FirstOrDefaultAsync(s => s.EmpCode == empCode && s.SalMonth == month && s.SalYear == year);
+                //var sal = await _context.EmployeeSalaries.Where(w => w.IsActive)
+                //    .FirstOrDefaultAsync(s => s.EmpCode == empCode && s.SalMonth == month && s.SalYear == year);
+
+
+                var sal = await _salaryProcessService.ProcessSalarySlip(emp.Id, month, year , empCode);
+                
                 if (sal == null) return NotFound($"Salary record not found for {month} {year}.");
+                if (sal.EmployeeSalary == null) return NotFound($"Salary record not found for {month} {year}.");
 
                 // 🔹 Department Name
                 var deptName = await _context.Departments
@@ -285,7 +292,7 @@ namespace LHS_WEB_API.Controllers
                 // 🔹 Attendance
                 int monthNumber = DateTime.ParseExact(month, "MMMM", CultureInfo.InvariantCulture).Month;
                 var attendance = await _context.EmployeeAttendanceDaily
-                    .Where(a => a.EmpCode == empCode && a.AttendanceDate.Month == monthNumber && a.AttendanceDate.Year == year)
+                    .Where(a => a.EmpCode == empCode && a.AttendanceDate.Month == monthNumber && a.AttendanceDate.Year == year && a.IsActive)
                     .ToListAsync();
 
                 int totalDays = DateTime.DaysInMonth(year, monthNumber);
@@ -352,23 +359,26 @@ namespace LHS_WEB_API.Controllers
                 AddCell(emp.EmpName); AddCell(emp.EmpCode); AddCell(deptName); AddCell(emp.Designation);
 
                 AddCell("Month/Year", true); AddCell("Date of Joining", true);
-                AddCell("Bank Name / A/C No", true); AddCell("IFSC Code", true);
+                AddCell("Bank Name || A/C No", true); AddCell("IFSC Code", true);
                 AddCell($"{month} {year}"); AddCell(emp.DOJ?.ToString("dd-MMM-yyyy") ?? "-");
-                AddCell($"{sal.BankName} ({sal.BankACNo})"); AddCell(sal.BankIFSC);
+                AddCell($"{sal.EmployeeSalary.BankName} ({sal.EmployeeSalary.BankACNo})"); AddCell(sal.EmployeeSalary.BankIFSC);
 
                 if (emp.PFInd == true)
                 {
                     AddCell("PF Number", true); AddCell(emp.PFNo ?? "-");
                     AddCell("UAN", true); AddCell(emp.UAN ?? "-");
                 }
-
+                AddCell("PAN || Aadhar ", true); AddCell(emp.PAN + " || " + emp.AadhaarNo ?? "-");
                 if (emp.ESIInd == true)
                 {
                     AddCell("ESI Number", true); AddCell(emp.ESINo ?? "-");
-                    AddCell("", true); AddCell("");
+                }
+                else
+                {
+                    AddCell("", true); AddCell("-");
                 }
 
-                doc.Add(empTable);
+                    doc.Add(empTable);
 
                 // === SALARY TABLE ===
                 var salTable = new PdfPTable(4) { WidthPercentage = 100, SpacingBefore = 6f };
@@ -393,41 +403,60 @@ namespace LHS_WEB_API.Controllers
                     salTable.AddCell(new PdfPCell(new Phrase(da?.ToString("0.00") ?? "-", textFont)) { BorderColor = BaseColor.GRAY });
                 }
 
-                AddRow("Basic", sal.Basic, "PF (Employee)", sal.PF_Employee);
-                AddRow("HRA", sal.HRA, "ESIC (Employee)", sal.ESIC_Employee);
-                AddRow("DA", sal.DA, "TDS", sal.TDS);
-                AddRow("Conveyance", sal.Conv_Allow, "Advance Deduction", sal.Deduction_Advance);
-                AddRow("Education Allowance", sal.Edu_Allow, "Bonus Deduction", sal.Deduction_Bonus);
-                AddRow("Special Allowance", sal.Spl_Allow, "Leave Deduction", sal.Deduction_Leave);
-                AddRow("Bonus", sal.Earning_Bonus, "", 0);
+                AddRow("Basic", sal.EmployeeSalary.Basic, "PF (Employee)", sal.EmployeeSalary.PF_Employee);
+                AddRow("HRA", sal.EmployeeSalary.HRA, "ESIC (Employee)", sal.EmployeeSalary.ESIC_Employee);
+                AddRow("DA", sal.EmployeeSalary.DA, "TDS", sal.EmployeeSalary.TDS);
+                AddRow("Conveyance", sal.EmployeeSalary.Conv_Allow, "Advance Deduction", sal.EmployeeSalary.Deduction_Advance);
+                AddRow("Education Allowance", sal.EmployeeSalary.Edu_Allow, "Bonus Deduction", sal.EmployeeSalary.Deduction_Bonus);
+                AddRow("Special Allowance", sal.EmployeeSalary.Spl_Allow, "Leave Deduction", sal.EmployeeSalary.Deduction_Leave);
+                AddRow("Bonus", sal.EmployeeSalary.Earning_Bonus, "", 0);
 
                 // Totals
                 salTable.AddCell(new PdfPCell(new Phrase("Total Earnings", labelFont)) { BackgroundColor = lightGray });
-                salTable.AddCell(new PdfPCell(new Phrase(sal.Total_Earning.ToString("0.00"), labelFont)) { BackgroundColor = lightGray });
+                salTable.AddCell(new PdfPCell(new Phrase(sal.EmployeeSalary.Total_Earning.ToString("0.00"), labelFont)) { BackgroundColor = lightGray });
                 salTable.AddCell(new PdfPCell(new Phrase("Total Deductions", labelFont)) { BackgroundColor = lightGray });
-                salTable.AddCell(new PdfPCell(new Phrase(sal.Total_Deduction.ToString("0.00"), labelFont)) { BackgroundColor = lightGray });
+                salTable.AddCell(new PdfPCell(new Phrase(sal.EmployeeSalary.Total_Deduction.ToString("0.00"), labelFont)) { BackgroundColor = lightGray });
 
                 doc.Add(salTable);
 
                 // === ATTENDANCE & LEAVE SUMMARY (Readable 2-row layout) ===
                 var summaryItems = new List<(string Label, string Value)>
-        {
-            ("Working Days", totalDays.ToString()),
-            ("Present", present.ToString()),
-            ("Absent", absent.ToString()),
-            ("Leave Taken", leave.ToString()),
-            ("Off", off.ToString()),
-            ("NH", nh.ToString())
-        };
-
+                {
+                    ("Working Days", sal.EmployeeSalary.WorkDays.ToString()),
+                    ("Payble Days", sal.EmployeeSalary.PrsDay.ToString()),
+                    ("Present", present.ToString()),
+                    ("Absent", absent.ToString()),
+                    ("Leave Taken", leave.ToString()),
+                    ("Off", off.ToString()),
+                    ("NH", nh.ToString())
+                };
+                int applicableLeaveTypes = 0;
                 if (emp.IsPLApplicable == true)
+                {
                     summaryItems.Add(("Remaining PL", remainingPaid.ToString("0.0")));
+                    applicableLeaveTypes++;
+                }
                 if (emp.IsCLApplicable == true)
+                {
                     summaryItems.Add(("Remaining CL", remainingCasual.ToString("0.0")));
+                    applicableLeaveTypes++;
+                }
                 if (emp.IsFLApplicable == true)
+                {
                     summaryItems.Add(("Remaining FL", remainingFestival.ToString("0.0")));
+                    applicableLeaveTypes++;
+                }
 
-                summaryItems.Add(("Total Remaining", totalRemaining.ToString("0.0")));
+                if (applicableLeaveTypes >= 2)
+                {
+                    summaryItems.Add(("Total Remaining", totalRemaining.ToString("0.0")));
+                }
+
+
+                if (nh == 0)
+                {
+                    summaryItems.RemoveAll(item => item.Label == "NH");
+                }
 
                 PdfPTable summaryTable = new PdfPTable(summaryItems.Count)
                 {
@@ -464,9 +493,9 @@ namespace LHS_WEB_API.Controllers
                 // === NET PAY ===
                 var net = new PdfPTable(2) { WidthPercentage = 100, SpacingBefore = 6f };
                 net.SetWidths(new float[] { 70, 30 });
-                net.AddCell(new PdfPCell(new Phrase("Net Pay (in words): " + NumberToWords((int)sal.PaidAmt).ToUpper() + " ONLY", labelFont))
+                net.AddCell(new PdfPCell(new Phrase("Net Pay (in words): " + NumberToWords((int)sal.EmployeeSalary.PaidAmt).ToUpper() + " ONLY", labelFont))
                 { BorderColor = BaseColor.GRAY, Padding = 4f });
-                net.AddCell(new PdfPCell(new Phrase("₹ " + sal.PaidAmt.ToString("0.00"), labelFont))
+                net.AddCell(new PdfPCell(new Phrase("₹ " + sal.EmployeeSalary.PaidAmt.ToString("0.00"), labelFont))
                 { BorderColor = BaseColor.GRAY, HorizontalAlignment = Element.ALIGN_RIGHT, Padding = 4f });
 
                 doc.Add(net);

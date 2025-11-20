@@ -19,5 +19,7 @@ namespace LHS_WEB_API.Interface
 
 
         Task<ApiResult> DeleteProcessedSalary(List<EmployeeProcessedSalaryDTO> salaryProcessedModels);
+
+        Task<SalarySlip> ProcessSalarySlip(int Id, string month, int year, string empCode);
     }
 }
