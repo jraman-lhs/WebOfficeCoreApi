@@ -717,12 +717,106 @@ namespace LHS_WEB_API.Models.TableModel
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
             public bool IsActive { get; set; }
-
             [ForeignKey("EmpId")]
             public Employee? Employee { get; set; }
         }
 
 
+        [Table("Order")]
+        public class Order
+        {
+            public int Id { get; set; }
+            public string OrderCode { get; set; }
+            public string OrderType { get; set; }
+            public int DeptId { get; set; }
+            public int VendorId { get; set; }
+            public int CompanyId { get; set; }
+            public int ClientId { get; set; }
+            public decimal? Rate { get; set; }
+            public DateTime? StartDate { get; set; }
+            public DateTime? EndDate { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+            public ICollection<OrderItem> OrderItems { get; set; }
+        }
+    
+        [Table("OrderItem")]
+        public class OrderItem
+        {
+            public int Id { get; set; }
+            public int OrderId { get; set; }
+            public string OrderCode { get; set; }
+            public string Name { get; set; }
+            public string Description { get; set; }
+            public decimal? Rate { get; set; }
+            public DateTime? StartDate { get; set; }
+            public DateTime? EndDate { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+        }
+
+        [Table("CompanyMaster")]
+        public class CompanyMaster
+        {
+            public int Id { get; set; }    
+            public string Name { get; set; }
+            public string Code { get; set; }
+            public string Description { get; set; }
+            public string Address { get; set; }
+            public string Location { get; set; }
+            public string ContactNo { get; set; }
+            public string GSTINNo { get; set; }
+            public int PaymentTermId { get; set; }
+            public DateTime? StartDate { get; set; }
+            public DateTime? EndDate { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+        }
+
+        [Table("ClientMaster")]
+        public class ClientMaster
+        {
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Code { get; set; }
+            public string Description { get; set; }
+            public string Address { get; set; }
+            public string Location { get; set; }
+            public string ContactNo { get; set; }
+            public string GSTINNo { get; set; }
+            public int PaymentTermId { get; set; }
+            public DateTime? StartDate { get; set; }
+            public DateTime? EndDate { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+        }
+
+
+        [Table("PaymentTermMaster")]
+        public class PaymentTermMaster
+        {
+            public int Id { get; set; }        
+            public string Name { get; set; }
+            public string Type { get; set; }
+            public string Description { get; set; }          
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+        }
 
 
 

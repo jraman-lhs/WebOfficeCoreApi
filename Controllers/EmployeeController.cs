@@ -214,6 +214,17 @@ namespace LHS_WEB_API.Controllers
         }
 
 
+
+        [HttpPost("UploadProfileImages")]
+        [Consumes("multipart/form-data")]
+        public Task<ApiResult<string>> UploadProfileImages([FromForm] EmpProfileImagesDTO employee)
+        {
+            var result = _service.UploadProfileImages(employee);
+            return result;
+        }
+
+
+
         [HttpGet("DownloadAllAttachments/{empCode}")]
         public async Task<IActionResult> DownloadAllAttachments(string empCode)
         {
@@ -276,6 +287,86 @@ namespace LHS_WEB_API.Controllers
         }
 
 
+        //for downloading profile images as zip for face recognition based attendance
+        [HttpGet("DownloadProfileImages/{empCode}")]
+        public async Task<IActionResult> DownloadProfileImages(string empCode)
+        {
+            try
+            {
+                if (string.IsNullOrWhiteSpace(empCode))
+                    return BadRequest("Employee code is required.");
+
+                var employee = await _context.Employees
+                    .Where(e => e.EmpCode == empCode.Trim() && e.IsActive == true)
+                    .FirstOrDefaultAsync();
+
+                if (employee == null)
+                    return NotFound($"No employee found with EmpCode: {empCode?.Trim()}");
+
+                var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+
+                // Folder: wwwroot/employee-attachments/EMP001/ProfileAttendanceImages
+                var profileFolder = Path.Combine(webRoot, "employee-attachments", employee.EmpCode, "ProfileAttendanceImages");
+
+                if (!Directory.Exists(profileFolder))
+                    return NotFound("ProfileAttendanceImages folder does not exist for this employee.");
+
+                // Get all image files
+                var imageFiles = Directory.GetFiles(profileFolder)
+                                          .Where(f => f != null && System.IO.File.Exists(f))
+                                          .ToList();
+
+                if (!imageFiles.Any())
+                    return BadRequest("No profile images found to download.");
+
+                var memoryStream = new MemoryStream();
+
+                using (var zip = new ZipArchive(memoryStream, ZipArchiveMode.Create, leaveOpen: true))
+                {
+                    foreach (var file in imageFiles)
+                    {
+                        var entryName = Path.GetFileName(file);
+                        zip.CreateEntryFromFile(file, entryName);
+                    }
+                }
+
+                memoryStream.Position = 0;
+
+                var zipFileName = $"{empCode.Trim()}_ProfileImages_{DateTime.Now:yyyyMMdd_HHmmss}.zip";
+
+                return File(memoryStream, "application/zip", zipFileName);
+            }
+            catch (Exception ex)
+            {
+                return StatusCode(500, "Internal server error occurred while generating image zip.");
+            }
+        }
+
+        [HttpGet("GetProfileImageUrls/{empCode}")]
+        public async Task<IActionResult> GetProfileImageUrls(string empCode)
+        {
+            var employee = await _context.Employees
+                .Where(e => e.EmpCode == empCode && e.IsActive == true)
+                .FirstOrDefaultAsync();
+
+            if (employee == null)
+                return NotFound($"Employee {empCode} not found.");
+
+            var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+            var profileFolder = Path.Combine(webRoot, "employee-attachments", employee.EmpCode, "ProfileAttendanceImages");
+
+            if (!Directory.Exists(profileFolder))
+                return NotFound("Profile images folder not found.");
+
+            // Build URLs for Python to download
+            var baseUrl = $"{Request.Scheme}://{Request.Host}";
+
+            var urls = Directory.GetFiles(profileFolder)
+                .Select(f => $"{baseUrl}/employee-attachments/{employee.EmpCode}/ProfileAttendanceImages/{Path.GetFileName(f)}")
+                .ToList();
+
+            return Ok(urls);
+        }
 
         #region Attendance
 

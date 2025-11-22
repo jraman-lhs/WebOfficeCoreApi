@@ -26,7 +26,11 @@ namespace LHS_WEB_API.Interface
         Task<ApiResult> SubmitDailyAttendanceAsync(List<AttendanceDailyModel> attendanceModels, double userLat, double userLon);
         Task<ApiResult> UpdateSubmittedAttendanceAsync(List<AttendanceDailyModel> attendanceModels, string empCode);
         Task<Employee> AddExistingEmployee(Employee employee);
-        Task<ApiResult<string>> UploadAttachemnt(EmpUploadAttchmentDTO employee);     
+        Task<ApiResult<string>> UploadAttachemnt(EmpUploadAttchmentDTO employee);
+
+        //for face recognition based attendance
+        Task<ApiResult<string>> UploadProfileImages(EmpProfileImagesDTO employee);
+
         Task<ApiResult<EmployeeApproveProfileDTO>> ApproveEmeployeeprofileAsync(EmployeeApproveProfileDTO employee);
 
         Task<List<EmployeeWODS>> GetEmployeeWODUserName(string username);

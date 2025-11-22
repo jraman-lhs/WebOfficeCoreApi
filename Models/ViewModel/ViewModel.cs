@@ -542,6 +542,15 @@ namespace LHS_WEB_API.Models.ViewModel
 
         }
 
+
+        public class EmpProfileImagesDTO
+        {
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }     
+            public List<IFormFile>? ProfileImages { get; set; }   
+        }
+
+
         public class JobApplicationDto
         {
             public string FullName { get; set; }
@@ -861,7 +870,40 @@ namespace LHS_WEB_API.Models.ViewModel
         }
 
 
+        public class OrderDTO
+        {
+            public int Id { get; set; }
+            public string OrderCode { get; set; }    
+            public string OrderType { get; set; }    
+            public decimal? Rate { get; set; }
+            public DateTime? StartDate { get; set; }
+            public DateTime? EndDate { get; set; }         
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
 
+            List<OrderItemDTO> OrderItems { get; set; }
+        }
+
+
+        public class OrderItemDTO
+        {
+            public int Id { get; set; }
+            public int OrderId { get; set; }
+            public string OrderCode { get; set; }
+            public string Name { get; set; }
+            public string Description { get; set; }
+            public decimal? Rate { get; set; }
+            public DateTime? StartDate { get; set; }
+            public DateTime? EndDate { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+        }
         #endregion
 
         #region Auth

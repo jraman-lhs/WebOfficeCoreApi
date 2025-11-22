@@ -644,6 +644,112 @@ namespace LHS_WEB_API.InterfaceServices
             return result;
 
         }
+       
+        // Upload multiple profile images used for face recognition
+        public async Task<ApiResult<string>> UploadProfileImages(EmpProfileImagesDTO model)
+        {
+            ApiResult<string> result = new ApiResult<string> { Data = null, IsSuccessful = false };
+
+            if (model == null)
+            {
+                result.Message = "No data found to save. Please try again.";
+                return result;
+            }
+
+            var employee = await _context.Employees
+                .Where(w => w.EmpCode == model.EmpCode && w.IsActive == true)
+                .FirstOrDefaultAsync();
+
+            if (employee == null)
+            {
+                result.Message = $"Employee '{model.EmpCode}' not found or inactive.";
+                return result;
+            }
+
+            var user = await _appUserService.GetUserAsync();
+
+            // Root path of wwwroot
+            var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+
+            // Create main emp folder -> wwwroot/employee-attachments/EMP001
+            var empCodeFolder = Path.Combine(webRoot, "employee-attachments", employee.EmpCode);
+
+            if (!Directory.Exists(empCodeFolder))
+                Directory.CreateDirectory(empCodeFolder);
+
+            // Create inner folder -> wwwroot/employee-attachments/EMP001/ProfileAttendanceImages
+            var profileFolder = Path.Combine(empCodeFolder, "ProfileAttendanceImages");
+
+            if (!Directory.Exists(profileFolder))
+                Directory.CreateDirectory(profileFolder);
+
+            // Helper method to save a file
+            async Task<string?> SaveFileAsync(IFormFile file)
+            {
+                if (file == null || file.Length == 0) return null;
+
+                var sanitizedFileName = Path.GetFileName(file.FileName).Replace(" ", "_");
+                var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+                var fileName = $"{employee.EmpCode}_profile_{timestamp}_{sanitizedFileName}";
+                var filePath = Path.Combine(profileFolder, fileName);
+
+                using (var stream = new FileStream(filePath, FileMode.Create))
+                {
+                    await file.CopyToAsync(stream);
+                }
+
+                // Return relative web path for database
+                return $"employee-attachments/{employee.EmpCode}/ProfileAttendanceImages/{fileName}".Replace("\\", "/");
+            }
+
+            // Save images
+            if (model.ProfileImages != null && model.ProfileImages.Any())
+            {
+                employee.EmployeeDocuments ??= new List<EmployeeDocument>();
+
+                foreach (var img in model.ProfileImages)
+                {
+                    try
+                    {
+                        var path = await SaveFileAsync(img);
+                        if (path != null)
+                        {
+                            employee.EmployeeDocuments.Add(new EmployeeDocument
+                            {
+                                FileName = Path.GetFileName(path),
+                                FilePath = path,
+                                EmployeeId = employee.Id,
+                                EmpCode = employee.EmpCode,
+                                IsActive = true,
+                                CreatedBy = user.Id,
+                                CreatedDate = DateTime.Now
+                            });
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Error saving file {File}", img.FileName);
+                    }
+                }
+            }
+
+            // Save to database
+            var save = await _context.SaveChangesAsync();
+            if (save > 0)
+            {
+                result.IsSuccessful = true;
+                result.Message = $"Images uploaded successfully for employee: {model.EmpCode}.";
+            }
+            else
+            {
+                result.Message = $"Unable to save images for employee: {model.EmpCode}. Please try again.";
+            }
+
+            return result;
+        }
+
+
+
 
 
         public async Task<Employee> AddExistingEmployee(Employee employee)
