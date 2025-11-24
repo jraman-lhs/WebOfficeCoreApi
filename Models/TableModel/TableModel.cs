@@ -726,6 +726,7 @@ namespace LHS_WEB_API.Models.TableModel
         public class Order
         {
             public int Id { get; set; }
+            public string OrderNo { get; set; }
             public string OrderCode { get; set; }
             public string OrderType { get; set; }
             public int DeptId { get; set; }
@@ -742,7 +743,7 @@ namespace LHS_WEB_API.Models.TableModel
             public bool IsActive { get; set; }
             public ICollection<OrderItem> OrderItems { get; set; }
         }
-    
+
         [Table("OrderItem")]
         public class OrderItem
         {
@@ -764,7 +765,7 @@ namespace LHS_WEB_API.Models.TableModel
         [Table("CompanyMaster")]
         public class CompanyMaster
         {
-            public int Id { get; set; }    
+            public int Id { get; set; }
             public string Name { get; set; }
             public string Code { get; set; }
             public string Description { get; set; }
@@ -807,10 +808,10 @@ namespace LHS_WEB_API.Models.TableModel
         [Table("PaymentTermMaster")]
         public class PaymentTermMaster
         {
-            public int Id { get; set; }        
+            public int Id { get; set; }
             public string Name { get; set; }
             public string Type { get; set; }
-            public string Description { get; set; }          
+            public string Description { get; set; }
             public string? CreatedBy { get; set; }
             public DateTime? CreatedDate { get; set; }
             public string? UpdatedBy { get; set; }

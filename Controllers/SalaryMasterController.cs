@@ -53,6 +53,13 @@ namespace LHS_WEB_API.Controllers
             return Ok(result);
         }
 
+        [HttpPost("UpdateSalaryMasterTransaction")]
+        public async Task<IActionResult> UpdateSalaryMasterTransaction([FromBody] List<SalaryMasterDTO> models)
+        {
+            var result = await _service.UpdateSalaryTransactionMasterAsync(models);
+            return Ok(result);
+        }
+
         [HttpPost("DeleteSalaryMaster")]
         public async Task<IActionResult> DeleteSalaryMaster([FromBody] List<SalaryMasterDTO> models)
         {

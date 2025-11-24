@@ -10,6 +10,7 @@ namespace LHS_WEB_API.Interface
 
         Task<ApiResult> AddSalaryMasterAsync(List<SalaryMasterDTO> models);
         Task<ApiResult> UpdateSalaryMasterAsync(List<SalaryMasterDTO> models);
-        Task<ApiResult> DeleteSalaryMasterAsync(List<SalaryMasterDTO> models);
+        Task<ApiResult> DeleteSalaryMasterAsync(List<SalaryMasterDTO> models);        
+        Task<ApiResult> UpdateSalaryTransactionMasterAsync(List<SalaryMasterDTO> models);
     }
 }

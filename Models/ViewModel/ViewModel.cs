@@ -845,6 +845,11 @@ namespace LHS_WEB_API.Models.ViewModel
             public DateTime? CreatedDate { get; set; }
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
+
+            public DateTime? EffectiveTo { get; set; }
+            public DateTime? EffectiveFrom { get; set; }
+            public int? SalTransactionId { get; set; }
+
             public List<SalaryMasterTransaction> SalaryTransactions { get; set; }
         }
 

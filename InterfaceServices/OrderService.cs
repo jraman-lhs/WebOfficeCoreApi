@@ -55,83 +55,97 @@ namespace LHS_WEB_API.InterfaceServices
             throw new NotImplementedException();
         }
 
+        public Task<ApiResult<PagedResult<OrderDTO>>> GetOrderMasterListAsync(int? deptId, string month, int year, int pageNumber, int pageSize, int? componyId, int? clientId, string searchOrderType, string searchRate, string searchOrderNo, string searchOrderItemNo, string vendorId)
+        {
+            throw new NotImplementedException();
+        }
+
         public Task<ApiResult> UpdateOrderMasterAsync(List<OrderDTO> models)
         {
             throw new NotImplementedException();
         }
 
 
-        //       public async Task<ApiResult<PagedResult<DoWoMasterDTO>>> GetOrderMasterListAsync(
-        //   int? deptId, string month, int year, int pageNumber, int pageSize,
-        //string? empName, string? searchEmpCode, string? searchOrderType, string? searchRate, string? searchOrderNo, string? searchOrderItemNo)
-        //       {
-        //           var apiResult = new ApiResult<PagedResult<DoWoMasterDTO>>();
+ //       public async Task<ApiResult<PagedResult<DoWoMasterDTO>>> GetOrderMasterListAsync(
+ //   int? deptId, string month, int year, int pageNumber, int pageSize,
+ //int? componyId, int? clientId, string? searchOrderType, string? searchRate, string? searchOrderNo, string? searchOrderItemNo ,int? vendorId)
+ //       {
+ //           var apiResult = new ApiResult<PagedResult<DoWoMasterDTO>>();
 
-        //           var query = _context.Orders
-        //               .Include(w => w.OrderItems)
-        //                .Join(_context.Departments, O => O.Id, D => D.Id, (O, D) => new { O, D })
-        //                .Join(_context.CompanyMasters ,O_D => O_D.O.CompanyId ,CM => CM.Id, (O_D,C) => new { O_D, C })
-        //               .AsQueryable();
+ //           var query = _context.Orders
+ //                .Include(w => w.OrderItems)
+ //                .Join(_context.Departments, O => O.Id, D => D.Id, (O, D) => new { O, D })
+ //                .Join(_context.CompanyMasters, O_D => O_D.O.CompanyId, CM => CM.Id, (O_D, C) => new { O_D, C })
+ //               .AsQueryable();
 
-        //           // 🔍 Filters
-        //           if (!string.IsNullOrEmpty(empName))
-        //               query = query.Where(w => w.E.EmpName.Contains(empName));
+ //           // 🔍 Filters
 
-        //           if (!string.IsNullOrEmpty(searchEmpCode))
-        //               query = query.Where(w => w.E.EmpCode.Contains(searchEmpCode));
+ //           if(deptId.HasValue && deptId > 0)
+ //               query = query.Where(w => w.O_D.O.DeptId == deptId);
 
-        //           if (!string.IsNullOrEmpty(searchOrderType))
-        //               query = query.Where(w => w.WO.OrderType.Contains(searchOrderType));
-
-        //           if (!string.IsNullOrEmpty(searchRate) && decimal.TryParse(searchRate, out var rateValue))
-        //               query = query.Where(w => w.WO.Rate == rateValue);
+ //           if (componyId.HasValue && componyId > 0)
+ //               query = query.Where(w => w.O_D.O.CompanyId == componyId);
 
 
-        //           if (!string.IsNullOrEmpty(searchOrderNo) && decimal.TryParse(searchOrderNo, out var OrderNo))
-        //               query = query.Where(w => w.WO.OrderNo == OrderNo);
+ //           if (clientId.HasValue && clientId > 0)
+ //               query = query.Where(w => w.O_D.O.ClientId == clientId);
 
-        //           if (!string.IsNullOrEmpty(searchOrderItemNo))
-        //               query = query.Where(w => w.WO.OrderItemNo.Contains(searchOrderItemNo));
+ //           if (vendorId.HasValue && vendorId > 0)
+ //               query = query.Where(w => w.O_D.O.VendorId == vendorId);
 
-        //           var totalRecords = await query.CountAsync();
 
-        //           var data = await query
-        //               .OrderBy(w => w.WO.Id)
-        //               .Skip((pageNumber - 1) * pageSize)
-        //               .Take(pageSize)
-        //               .Select(s => new DoWoMasterDTO
-        //               {
-        //                   Id = s.WO.Id,
-        //                   EmpCode = s.E.EmpCode,
-        //                   EmpName = s.E.EmpName,
-        //                   EmpId = s.E.Id,
-        //                   OrderType = s.WO.OrderType,
-        //                   OrderNo = s.WO.OrderNo,
-        //                   OrderItemNo = s.WO.OrderItemNo,
-        //                   Rate = s.WO.Rate,
-        //                   ValidFrom = s.WO.ValidFrom,
-        //                   ValidTo = s.WO.ValidTo,
-        //                   CreatedBy = _context.Users.Where(w => w.Id == s.WO.CreatedBy).Select(u => u.UserName).FirstOrDefault(),
-        //                   CreatedDate = s.WO.CreatedDate,
-        //                   UpdatedBy = _context.Users.Where(w => w.Id == s.WO.UpdatedBy).Select(u => u.UserName).FirstOrDefault(),
-        //                   UpdatedDate = s.WO.UpdatedDate,
-        //                   IsActive = s.WO.IsActive
-        //               })
-        //               .ToListAsync();
+ //           if (!string.IsNullOrEmpty(searchOrderType))
+ //               query = query.Where(w => w.O_D.O.OrderType.Contains(searchOrderType));
 
-        //           apiResult.Data = new PagedResult<DoWoMasterDTO>
-        //           {
-        //               Items = data,
-        //               PageNumber = pageNumber,
-        //               PageSize = pageSize,
-        //               TotalRecords = totalRecords
-        //           };
+ //           if (!string.IsNullOrEmpty(searchRate) && decimal.TryParse(searchRate, out var rateValue))
+ //               query = query.Where(w => w.O_D.O.Rate == rateValue);
 
-        //           apiResult.IsSuccessful = data.Count > 0;
-        //           apiResult.Message = apiResult.IsSuccessful ? "Success" : "No Data found.";
 
-        //           return apiResult;
-        //       }
+ //           if (!string.IsNullOrEmpty(searchOrderNo))
+ //               query = query.Where(w => w.O_D.O.OrderNo == searchOrderNo);
+
+ //           if (!string.IsNullOrEmpty(searchOrderItemNo))
+ //               query = query.Where(w => w.O_D.O.OrderItems.Where(w => w.ite).OrderItemNo.Contains(searchOrderItemNo));
+
+ //           var totalRecords = await query.CountAsync();
+
+ //           var data = await query
+ //               .OrderBy(w => w.WO.Id)
+ //               .Skip((pageNumber - 1) * pageSize)
+ //               .Take(pageSize)
+ //               .Select(s => new DoWoMasterDTO
+ //               {
+ //                   Id = s.WO.Id,
+ //                   EmpCode = s.E.EmpCode,
+ //                   EmpName = s.E.EmpName,
+ //                   EmpId = s.E.Id,
+ //                   OrderType = s.WO.OrderType,
+ //                   OrderNo = s.WO.OrderNo,
+ //                   OrderItemNo = s.WO.OrderItemNo,
+ //                   Rate = s.WO.Rate,
+ //                   ValidFrom = s.WO.ValidFrom,
+ //                   ValidTo = s.WO.ValidTo,
+ //                   CreatedBy = _context.Users.Where(w => w.Id == s.WO.CreatedBy).Select(u => u.UserName).FirstOrDefault(),
+ //                   CreatedDate = s.WO.CreatedDate,
+ //                   UpdatedBy = _context.Users.Where(w => w.Id == s.WO.UpdatedBy).Select(u => u.UserName).FirstOrDefault(),
+ //                   UpdatedDate = s.WO.UpdatedDate,
+ //                   IsActive = s.WO.IsActive
+ //               })
+ //               .ToListAsync();
+
+ //           apiResult.Data = new PagedResult<DoWoMasterDTO>
+ //           {
+ //               Items = data,
+ //               PageNumber = pageNumber,
+ //               PageSize = pageSize,
+ //               TotalRecords = totalRecords
+ //           };
+
+ //           apiResult.IsSuccessful = data.Count > 0;
+ //           apiResult.Message = apiResult.IsSuccessful ? "Success" : "No Data found.";
+
+ //           return apiResult;
+ //       }
 
 
 

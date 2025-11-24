@@ -238,14 +238,14 @@ namespace LHS_WEB_API.InterfaceServices
 
                     // ✅ Close the previous transaction
                     var lastTransaction = existing.SalaryTransactions
-                        .Where(t => t.IsActive && t.EffectiveTo == null)
+                        .Where(t => t.IsActive)
                         .OrderByDescending(t => t.EffectiveFrom)
                         .FirstOrDefault();
 
                     if (lastTransaction != null)
                     {
                         lastTransaction.EffectiveTo = DateTime.Now;
-                        lastTransaction.IsActive = false;
+                        //lastTransaction.IsActive = false;
                     }
 
                     // ✅ Update master fields
@@ -377,6 +377,150 @@ namespace LHS_WEB_API.InterfaceServices
             {
                 result.IsSuccessful = false;
                 result.Message = "Failed to delete Salary Master records. " + ex.Message;
+            }
+
+            return result;
+        }
+
+
+
+        public async Task<ApiResult> UpdateSalaryTransactionMasterAsync(List<SalaryMasterDTO> models)
+        {
+            var result = new ApiResult();
+
+            if (models == null || !models.Any())
+            {
+                result.IsSuccessful = false;
+                result.Message = "No data provided.";
+                return result;
+            }
+
+            await using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                var modelIds = models.Select(m => m.Id).Distinct().ToList();
+                var transactionIds = models.Select(m => m.SalTransactionId).Distinct().ToList();
+
+                // -------------------------------------------------------
+                // 1) LOAD ALL REQUIRED SalaryMasters + Transactions
+                //    (Only ONE DB Call)
+                // -------------------------------------------------------
+                var salaryMasters = await _context.SalaryMasters
+                    .Include(s => s.SalaryTransactions)
+                    .Where(s => modelIds.Contains(s.Id))
+                    .ToListAsync();
+
+                int updatedCount = 0;
+
+                // -------------------------------------------------------
+                // 2) Update SalaryTransactions FIRST
+                // -------------------------------------------------------
+                foreach (var model in models)
+                {
+                    var existing = salaryMasters.FirstOrDefault(s => s.Id == model.Id);
+                    if (existing == null)
+                        continue;
+
+                    var transactionToUpdate = existing.SalaryTransactions
+                        .FirstOrDefault(t => t.Id == model.SalTransactionId);
+
+                    if (transactionToUpdate == null)
+                        continue;
+
+                    transactionToUpdate.EffectiveFrom = (DateTime)model.EffectiveFrom;
+                    transactionToUpdate.EffectiveTo = model.EffectiveTo;
+                    transactionToUpdate.Rate = model.Rate;
+                    transactionToUpdate.Dearness_Allowance = model.Dearness_Allowance;
+                    transactionToUpdate.HRA_Perc = model.HRA_Perc;
+                    transactionToUpdate.Conveyance_Perc = model.Conveyance_Perc;
+                    transactionToUpdate.Education_Perc = model.Education_Perc;
+                    transactionToUpdate.Weekly_Allowance = model.Weekly_Allowance;
+                    transactionToUpdate.Special_Allowance = model.Special_Allowance;
+                    transactionToUpdate.Earning_Bonus = model.Earning_Bonus;
+                    transactionToUpdate.Earning_Leave = model.Earning_Leave;
+                    transactionToUpdate.Earning_Advance = model.Earning_Advance;
+                    transactionToUpdate.PF_Perc_Employee = model.PF_Perc_Employee;
+                    transactionToUpdate.PF_Perc_Employer = model.PF_Perc_Employer;
+                    transactionToUpdate.ESI_Perc_Employee = model.ESI_Perc_Employee;
+                    transactionToUpdate.ESI_Perc_Employer = model.ESI_Perc_Employer;
+                    transactionToUpdate.TDS_Perc = model.TDS_Perc;
+                    transactionToUpdate.Deduction_Advance = model.Deduction_Advance;
+                    transactionToUpdate.Deduction_Bonus = model.Deduction_Bonus;
+                    transactionToUpdate.Deduction_Leave = model.Deduction_Leave;
+                    transactionToUpdate.UpdatedBy = _appUserService.UserId;
+
+                    updatedCount++;
+                }
+
+                // -------------------------------------------------------
+                // 3) Update SalaryMaster based on latest Active Transaction
+                // -------------------------------------------------------
+                foreach (var model in models)
+                {
+                    var existing = salaryMasters.FirstOrDefault(s => s.Id == model.Id);
+                    if (existing == null)
+                        continue;
+
+                    var lastTransaction = existing.SalaryTransactions
+                        .Where(t => t.IsActive)
+                        .OrderByDescending(t => t.EffectiveFrom)
+                        .FirstOrDefault();
+
+                    if (lastTransaction == null)
+                        continue;
+
+                    existing.Name = lastTransaction.Name;
+                    existing.SalType = lastTransaction.SalType;
+                    existing.Rate = lastTransaction.Rate;
+                    existing.Dearness_Allowance = lastTransaction.Dearness_Allowance;
+                    existing.HRA_Perc = lastTransaction.HRA_Perc;
+                    existing.Conveyance_Perc = lastTransaction.Conveyance_Perc;
+                    existing.Education_Perc = lastTransaction.Education_Perc;
+                    existing.Weekly_Allowance = lastTransaction.Weekly_Allowance;
+                    existing.Special_Allowance = lastTransaction.Special_Allowance;
+                    existing.Earning_Bonus = lastTransaction.Earning_Bonus;
+                    existing.Earning_Leave = lastTransaction.Earning_Leave;
+                    existing.Earning_Advance = lastTransaction.Earning_Advance;
+                    existing.PF_Perc_Employee = lastTransaction.PF_Perc_Employee;
+                    existing.PF_Perc_Employer = lastTransaction.PF_Perc_Employer;
+                    existing.ESI_Perc_Employee = lastTransaction.ESI_Perc_Employee;
+                    existing.ESI_Perc_Employer = lastTransaction.ESI_Perc_Employer;
+                    existing.TDS_Perc = lastTransaction.TDS_Perc;
+                    existing.Deduction_Advance = lastTransaction.Deduction_Advance;
+                    existing.Deduction_Bonus = lastTransaction.Deduction_Bonus;
+                    existing.Deduction_Leave = lastTransaction.Deduction_Leave;
+                    existing.UpdatedDate = DateTime.Now;
+                    existing.UpdatedBy = _appUserService.UserId;
+
+                    updatedCount++;
+                }
+
+                // -------------------------------------------------------
+                // 4) SINGLE SaveChanges call (VERY FAST)
+                // -------------------------------------------------------
+             var res =   await _context.SaveChangesAsync();
+
+                // -------------------------------------------------------
+                // 5) COMMIT TRANSACTION
+                // -------------------------------------------------------
+                if (res > 0)
+                {
+                    await transaction.CommitAsync();
+                }
+                else
+                {
+                     await transaction.RollbackAsync();
+                }
+
+                result.IsSuccessful = res > 0;
+                result.Message = $"{updatedCount} Salary Master record(s) updated successfully.";
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                result.IsSuccessful = false;
+                result.Message = "Failed to update Salary Master records. " + ex.Message;
             }
 
             return result;
