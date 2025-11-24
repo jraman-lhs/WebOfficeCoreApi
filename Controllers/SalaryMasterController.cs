@@ -3,6 +3,7 @@ using LHS_WEB_API.Interface;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
+using static LHS_WEB_API.Models.TableModel.TableModel;
 using static LHS_WEB_API.Models.ViewModel.ViewModel;
 
 namespace LHS_WEB_API.Controllers
@@ -64,6 +65,15 @@ namespace LHS_WEB_API.Controllers
         public async Task<IActionResult> DeleteSalaryMaster([FromBody] List<SalaryMasterDTO> models)
         {
             var result = await _service.DeleteSalaryMasterAsync(models);
+            return Ok(result);
+        }
+
+        //DeleteSalaryMasterTransactionAsync
+
+        [HttpPost("DeleteSalaryMasterTransaction")]
+        public async Task<IActionResult> DeleteSalaryMasterTransaction([FromBody] List<SalaryMasterTransaction> models)
+        {
+            var result = await _service.DeleteSalaryMasterTransactionAsync(models);
             return Ok(result);
         }
     }

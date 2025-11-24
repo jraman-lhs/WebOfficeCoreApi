@@ -8,7 +8,7 @@ using static LHS_WEB_API.Models.ViewModel.ViewModel;
 
 namespace LHS_WEB_API.InterfaceServices
 {
-    public class SalaryMasterService :ISalaryMasterService
+    public class SalaryMasterService : ISalaryMasterService
     {
         private readonly ApplicationDbContext _context;
         private readonly ILogger<EmployeeService> _logger;
@@ -90,8 +90,8 @@ namespace LHS_WEB_API.InterfaceServices
                     TDS_Perc = s.TDS_Perc,
                     Deduction_Advance = s.Deduction_Advance,
                     Deduction_Bonus = s.Deduction_Bonus,
-                    Deduction_Leave = s.Deduction_Leave,   
-                    CreatedBy = _context.Users.Where(w => w.Id == s.CreatedBy).Select(u => u.UserName).FirstOrDefault() ,
+                    Deduction_Leave = s.Deduction_Leave,
+                    CreatedBy = _context.Users.Where(w => w.Id == s.CreatedBy).Select(u => u.UserName).FirstOrDefault(),
                     CreatedDate = s.CreatedDate,
                     UpdatedBy = _context.Users.Where(w => w.Id == s.UpdatedBy).Select(u => u.UserName).FirstOrDefault(),
                     UpdatedDate = s.UpdatedDate,
@@ -153,7 +153,7 @@ namespace LHS_WEB_API.InterfaceServices
                         TDS_Perc = model.TDS_Perc,
                         Deduction_Advance = model.Deduction_Advance,
                         Deduction_Bonus = model.Deduction_Bonus,
-                        Deduction_Leave = model.Deduction_Leave, 
+                        Deduction_Leave = model.Deduction_Leave,
                         IsActive = true,
                         CreatedDate = DateTime.Now,
                         CreatedBy = _appUserService.UserId
@@ -189,7 +189,7 @@ namespace LHS_WEB_API.InterfaceServices
                         Deduction_Bonus = salaryMaster.Deduction_Bonus,
                         Deduction_Leave = salaryMaster.Deduction_Leave,
                         CreatedOn = DateTime.Now,
-                        UpdatedBy =_appUserService.UserId,
+                        UpdatedBy = _appUserService.UserId,
                         IsActive = true
                     };
 
@@ -499,7 +499,7 @@ namespace LHS_WEB_API.InterfaceServices
                 // -------------------------------------------------------
                 // 4) SINGLE SaveChanges call (VERY FAST)
                 // -------------------------------------------------------
-             var res =   await _context.SaveChangesAsync();
+                var res = await _context.SaveChangesAsync();
 
                 // -------------------------------------------------------
                 // 5) COMMIT TRANSACTION
@@ -510,7 +510,7 @@ namespace LHS_WEB_API.InterfaceServices
                 }
                 else
                 {
-                     await transaction.RollbackAsync();
+                    await transaction.RollbackAsync();
                 }
 
                 result.IsSuccessful = res > 0;
@@ -527,6 +527,53 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
+        public async Task<ApiResult> DeleteSalaryMasterTransactionAsync(List<SalaryMasterTransaction> models)
+        {
+            var result = new ApiResult();
 
+            if (models == null || !models.Any())
+            {
+                result.IsSuccessful = false;
+                result.Message = "No data provided.";
+                return result;
+            }
+
+            int deletedCount = 0;
+
+            try
+            {
+                foreach (var model in models)
+                {
+
+                    var transactionToDelete = await _context.SalaryMasterTransactions
+                        .FirstOrDefaultAsync(t => t.Id == model.Id);
+
+                    transactionToDelete.IsActive = false;
+                    transactionToDelete.UpdatedBy = _appUserService.UserId;
+                    transactionToDelete.EffectiveTo = DateTime.Now;
+                    
+                    deletedCount++;
+                }
+
+                if (deletedCount > 0)
+                {
+                    await _context.SaveChangesAsync();
+                    result.IsSuccessful = true;
+                    result.Message = $"{deletedCount} Salary Master transaction record(s) deleted successfully.";
+                }
+                else
+                {
+                    result.IsSuccessful = false;
+                    result.Message = "No matching records found to delete.";
+                }
+            }
+            catch (Exception ex)
+            {
+                result.IsSuccessful = false;
+                result.Message = "Failed to delete Salary Master transaction records. " + ex.Message;
+            }
+
+            return result;
+        }
     }
 }
