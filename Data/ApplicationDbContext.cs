@@ -39,7 +39,7 @@ namespace LHS_WEB_API.Data
         public DbSet<EmployeeWODMaster> EmployeeWODMasters { get; set; }
         public DbSet<SalaryMasterTransaction> SalaryMasterTransactions { get; set; }
         //public DbSet<Order> Orders { get; set; }
-        //public DbSet<OrderItem> OrderItems { get; set; }      
+        //public DbSet<OrderItem> OrderItems { get; set; }
         //public DbSet<CompanyMaster> CompanyMasters { get; set; }
         //public DbSet<ClientMaster> ClientMasters { get; set; }
         //public DbSet<PaymentTermMaster> PaymentTermMasters { get; set; }

@@ -50,10 +50,10 @@ namespace LHS_WEB_API.InterfaceServices
             throw new NotImplementedException();
         }
 
-        public Task<ApiResult<PagedResult<OrderDTO>>> GetOrderMasterListAsync(int? deptId, string month, int year, int pageNumber, int pageSize, string empName, string searchEmpCode, string searchOrderType, string searchRate, string searchOrderNo, string searchOrderItemNo)
-        {
-            throw new NotImplementedException();
-        }
+        //public Task<ApiResult<PagedResult<OrderDTO>>> GetOrderMasterListAsync(int? deptId, string month, int year, int pageNumber, int pageSize, string empName, string searchEmpCode, string searchOrderType, string searchRate, string searchOrderNo, string searchOrderItemNo)
+        //{
+        //    throw new NotImplementedException();
+        //}
 
         public Task<ApiResult<PagedResult<OrderDTO>>> GetOrderMasterListAsync(int? deptId, string month, int year, int pageNumber, int pageSize, int? componyId, int? clientId, string searchOrderType, string searchRate, string searchOrderNo, string searchOrderItemNo, string vendorId)
         {
@@ -68,7 +68,7 @@ namespace LHS_WEB_API.InterfaceServices
 
  //       public async Task<ApiResult<PagedResult<DoWoMasterDTO>>> GetOrderMasterListAsync(
  //   int? deptId, string month, int year, int pageNumber, int pageSize,
- //int? componyId, int? clientId, string? searchOrderType, string? searchRate, string? searchOrderNo, string? searchOrderItemNo ,int? vendorId)
+ //int? componyId, int? clientId, string? searchOrderType, string? searchRate, string? searchOrderNo, string? searchOrderItemNo, int? vendorId)
  //       {
  //           var apiResult = new ApiResult<PagedResult<DoWoMasterDTO>>();
 
@@ -80,7 +80,7 @@ namespace LHS_WEB_API.InterfaceServices
 
  //           // 🔍 Filters
 
- //           if(deptId.HasValue && deptId > 0)
+ //           if (deptId.HasValue && deptId > 0)
  //               query = query.Where(w => w.O_D.O.DeptId == deptId);
 
  //           if (componyId.HasValue && componyId > 0)
@@ -105,7 +105,7 @@ namespace LHS_WEB_API.InterfaceServices
  //               query = query.Where(w => w.O_D.O.OrderNo == searchOrderNo);
 
  //           if (!string.IsNullOrEmpty(searchOrderItemNo))
- //               query = query.Where(w => w.O_D.O.OrderItems.Where(w => w.ite).OrderItemNo.Contains(searchOrderItemNo));
+ //               query = query.Where(w => w.O_D.O.OrderItems.Where(w => w.ItemNo).OrderItemNo.Contains(searchOrderItemNo));
 
  //           var totalRecords = await query.CountAsync();
 
