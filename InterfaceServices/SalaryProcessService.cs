@@ -523,8 +523,8 @@ namespace LHS_WEB_API.InterfaceServices
                             }
                             if (salaryMaster.Earning_Bonus > 0)
                             {
-                                empSalary.Scale_Earning_Bonus = Math.Round(empSalary.Scale_Basic * salaryMaster.Earning_Bonus / 100, 0, MidpointRounding.AwayFromZero);
-                                empSalary.Earning_Bonus = Math.Round(empSalary.Basic * salaryMaster.Earning_Bonus / 100, 0, MidpointRounding.AwayFromZero);
+                                empSalary.Scale_Earning_Bonus = Math.Ceiling(empSalary.Scale_Basic * salaryMaster.Earning_Bonus / 100);
+                                empSalary.Earning_Bonus = Math.Ceiling(empSalary.Basic * salaryMaster.Earning_Bonus / 100);
                             }
                             if (salaryMaster.Earning_Leave > 0)
                             {
@@ -565,8 +565,8 @@ namespace LHS_WEB_API.InterfaceServices
                             }
                             if (salaryMaster.Deduction_Bonus > 0)
                             {
-                                empSalary.Scale_Deduction_Bonus = Math.Round(empSalary.Scale_Basic * salaryMaster.Deduction_Bonus / 100, 0, MidpointRounding.AwayFromZero);
-                                empSalary.Deduction_Bonus = Math.Round(empSalary.Basic * salaryMaster.Deduction_Bonus / 100, 0, MidpointRounding.AwayFromZero);
+                                empSalary.Scale_Deduction_Bonus = Math.Ceiling(empSalary.Scale_Basic * salaryMaster.Deduction_Bonus / 100);
+                                empSalary.Deduction_Bonus = Math.Ceiling(empSalary.Basic * salaryMaster.Deduction_Bonus / 100);
                             }
                             if (salaryMaster.Deduction_Leave > 0)
                             {
