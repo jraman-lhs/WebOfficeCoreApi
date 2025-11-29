@@ -62,9 +62,9 @@ namespace LHS_WEB_API.Controllers
 
 
         [HttpGet("ExportTxtFiles")]
-        public async Task<IActionResult> ExportTxtFilesAsync(string Month = "", int Year = 0)
+        public async Task<IActionResult> ExportTxtFilesAsync(string Month = "", int Year = 0 ,int? deptId = 0)
         {
-            var result = await _service.ExportTxtFilesAsync(Month, Year);
+            var result = await _service.ExportTxtFilesAsync(Month, Year, deptId);
 
             if (result.FileBytes == null || result.FileBytes.Length == 0)
                 return NotFound("No records found for given month and year.");
@@ -74,12 +74,12 @@ namespace LHS_WEB_API.Controllers
 
 
         [HttpGet("ExportSalariesToExcel")]
-        public async Task<IActionResult> ExportSalariesToExcel(string Month = "", int Year = 0)
+        public async Task<IActionResult> ExportSalariesToExcel(string Month = "", int Year = 0 , int? deptId = 0)
         {
             if (string.IsNullOrEmpty(Month) || Year == 0)
                 return BadRequest("Month and Year are required.");
 
-            var fileBytes = await _service.ExportSalariesToExcelAsync(Month, Year);
+            var fileBytes = await _service.ExportSalariesToExcelAsync(Month, Year , deptId);
 
             if (fileBytes == null || fileBytes.Length == 0)
                 return NotFound("No salary records found for the given month and year.");
@@ -88,6 +88,43 @@ namespace LHS_WEB_API.Controllers
             return File(fileBytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", filename);
         }
 
+        //[HttpGet("ExportSalariesToPdf")]
+        //public async Task<IActionResult> ExportSalariesToPdf(string Month = "", int Year = 0, int? deptId = 0)
+        //{
+        //    if (string.IsNullOrEmpty(Month) || Year == 0)
+        //        return BadRequest("Month and Year are required.");
+
+        //    var fileBytes = await _service.ExportSalariesToPdfAsync(Month, Year, deptId);
+
+        //    if (fileBytes == null || fileBytes.Length == 0)
+        //        return NotFound("No salary records found for the given month and year.");
+
+        //    string filename = $"SALARIES_FOR_{Month.ToUpper()}_{Year}.pdf";
+        //    return File(fileBytes, "application/pdf", filename);
+        //}
+
+
+        [HttpGet("ExportSalariesToPdf")]
+        public async Task<IActionResult> ExportSalariesToPdf(string Month = "", int Year = 0, int? deptId = 0)
+        {
+            if (string.IsNullOrEmpty(Month) || Year == 0)
+                return BadRequest("Month and Year are required.");
+
+            var pdfResult = await _service.ExportSalariesToPdfAsync(Month, Year, deptId);
+
+            if ((pdfResult.BankOfBarodaPdf == null || pdfResult.BankOfBarodaPdf.Length == 0) &&
+                (pdfResult.OtherBanksPdf == null || pdfResult.OtherBanksPdf.Length == 0))
+            {
+                return NotFound("No salary records found for the given month and year.");
+            }
+
+            // Return as JSON with base64 strings
+            return Ok(new
+            {
+                bankOfBarodaPdf = pdfResult.BankOfBarodaPdf != null ? Convert.ToBase64String(pdfResult.BankOfBarodaPdf) : null,
+                otherBanksPdf = pdfResult.OtherBanksPdf != null ? Convert.ToBase64String(pdfResult.OtherBanksPdf) : null
+            });
+        }
 
 
         #region processed salary delete

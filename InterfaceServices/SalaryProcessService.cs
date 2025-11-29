@@ -1,5 +1,7 @@
 ﻿using ClosedXML.Excel;
 using DocumentFormat.OpenXml.InkML;
+using DocumentFormat.OpenXml.Spreadsheet;
+using iTextSharp.text;
 using iTextSharp.text.pdf;
 using LHS_WEB_API.Data;
 using LHS_WEB_API.Interface;
@@ -20,6 +22,8 @@ using System.Reflection.Metadata;
 using System.Text;
 using static LHS_WEB_API.Models.TableModel.TableModel;
 using static LHS_WEB_API.Models.ViewModel.ViewModel;
+using Document = iTextSharp.text.Document;
+using Font = iTextSharp.text.Font;
 
 namespace LHS_WEB_API.InterfaceServices
 {
@@ -311,17 +315,17 @@ namespace LHS_WEB_API.InterfaceServices
 
                             //commented and allowed to manpluate off day in attendance by monthly .
                             //decimal totalExpectedWorkDays = daysInMonth - weekOffCount;
-                            if (offdayCount > 5 && wodNumbers.Count() < 2)
-                            {
-                                offdayCount = 5;
-                            }
-                            if (wodNumbers.Count() == 2)
-                            {
-                                if (offdayCount > 8)
-                                {
-                                    offdayCount = 9;
-                                }                               
-                            }
+                            //if (offdayCount > 5 && wodNumbers.Count() < 2)
+                            //{
+                            //    offdayCount = 5;
+                            //}
+                            //if (wodNumbers.Count() == 2)
+                            //{
+                            //    if (offdayCount > 8)
+                            //    {
+                            //        offdayCount = 9;
+                            //    }                               
+                            //}
                             decimal totalExpectedWorkDays = daysInMonth - offdayCount;
 
                             decimal extraDaysAllownaceCount = 0;
@@ -771,7 +775,7 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
         // 👇 Return tuple: bytes + filename
-        public async Task<(byte[] FileBytes, string FileName)> ExportTxtFilesAsync(string Month = "", int Year = 0)
+        public async Task<(byte[] FileBytes, string FileName)> ExportTxtFilesAsync(string Month = "", int Year = 0, int? deptId = 0)
         {
             Month = Month.ToUpper();
             string formatString = "0000.##";
@@ -788,7 +792,9 @@ namespace LHS_WEB_API.InterfaceServices
                          && w.es_e_eb_d.es_e_eb.es_e.es.SalYear == Year
                          && w.es_e_eb_d.es_e_eb.es_e.e.IsActive == true
                          && w.es_e_eb_d.es_e_eb.es_e.es.IsActive == true
-                         && w.es_e_eb_d.es_e_eb.eb.IsActive == true)
+                         && w.es_e_eb_d.es_e_eb.eb.IsActive == true
+                         && (deptId == 0 || w.es_e_eb_d.es_e_eb.es_e.e.DeptId == deptId)
+                         )
                 .Select(s => new SalaryExportForBank
                 {
                     CompAcNo = s.c.BankAccountNo,
@@ -895,7 +901,7 @@ namespace LHS_WEB_API.InterfaceServices
             return (databytes, filenameZip);
         }
 
-        public async Task<byte[]> ExportSalariesToExcelAsync(string Month, int Year)
+        public async Task<byte[]> ExportSalariesToExcelAsync(string Month, int Year, int? deptId = 0)
         {
             Month = Month.ToUpper();
             byte[] databytes = new byte[] { };
@@ -910,7 +916,9 @@ namespace LHS_WEB_API.InterfaceServices
                     w.es_e_eb_d.es_e_eb.es_e.es.SalYear == Year &&
                     w.es_e_eb_d.es_e_eb.es_e.e.IsActive == true &&
                     w.es_e_eb_d.es_e_eb.es_e.es.IsActive == true &&
-                    w.es_e_eb_d.es_e_eb.eb.IsActive == true)
+                    w.es_e_eb_d.es_e_eb.eb.IsActive == true
+                    && (deptId == 0 || w.es_e_eb_d.es_e_eb.es_e.e.DeptId == deptId)
+                    )
                 .Select(s => new SalaryExportForBank
                 {
                     Amount = s.es_e_eb_d.es_e_eb.es_e.es.PaidAmt,
@@ -974,6 +982,239 @@ namespace LHS_WEB_API.InterfaceServices
 
             return databytes;
         }
+
+
+       
+        // Main method to generate PDFs
+        public async Task<SalaryPdfResult> ExportSalariesToPdfAsync(string Month, int Year, int? deptId = 0)
+        {
+            Month = Month.ToUpper();
+            SalaryPdfResult result = new SalaryPdfResult();
+
+            // Fetch salary data
+            var lstSalaryExportForBank = await _context.EmployeeSalaries
+                .Join(_context.Employees, es => es.EmpId, e => e.Id, (es, e) => new { es, e })
+                .Join(_context.EmployeeBankDetails, x => x.e.Id, eb => eb.EmpId, (x, eb) => new { x, eb })
+                .Where(w =>
+                    w.x.es.SalMonth.ToUpper() == Month &&
+                    w.x.es.SalYear == Year &&
+                    w.x.e.IsActive == true&&
+                    w.x.es.IsActive == true&&
+                    w.eb.IsActive == true&&
+                    (deptId == 0 || w.x.e.DeptId == deptId)
+                )
+                .Select(s => new SalaryExportForBank
+                {
+                    Amount = s.x.es.PaidAmt,
+                    EmpAcNo = s.eb.ACNo,
+                    EmpBankBranch = s.eb.Branch,
+                    EmpBankName = s.eb.Bank,
+                    EmpIFSC = s.eb.IFSC,
+                    EmpCode = s.x.e.EmpCode,
+                    EmpName = s.x.e.EmpName.Trim()
+                })
+                .OrderBy(o => o.EmpName)
+                .ToListAsync();
+
+            if (!lstSalaryExportForBank.Any())
+                return result;
+
+            // Split by Bank
+            var bobList = lstSalaryExportForBank
+                            .Where(x => x.EmpBankName.ToUpper().Contains("BARODA"))
+                            .ToList();
+
+            var otherBanksList = lstSalaryExportForBank
+                            .Where(x => !x.EmpBankName.ToUpper().Contains("BARODA"))
+                            .ToList();
+
+            // Generate PDFs
+            result.BankOfBarodaPdf = GeneratePdf("Bank of Baroda", bobList, Month, Year);
+            result.OtherBanksPdf = GeneratePdf("Other Banks", otherBanksList, Month, Year);
+
+            return result;
+        }
+
+        // Helper to generate PDF
+        private byte[] GeneratePdf(string bankName, List<SalaryExportForBank> list, string Month, int Year)
+        {
+            if (!list.Any()) return null;
+
+            using (MemoryStream ms = new MemoryStream())
+            {
+                Document document = new Document(PageSize.A4, 20f, 20f, 20f, 20f);
+                PdfWriter.GetInstance(document, ms);
+                document.Open();
+
+                Font headingFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 16);
+                Font normalFont = FontFactory.GetFont(FontFactory.HELVETICA, 11);
+
+                document.Add(new Paragraph($"To,\nThe Bank Manager,\n{bankName}\n[Branch]\n\n", normalFont));
+                document.Add(new Paragraph($"Subject: Salary Statement for {Month} {Year}\n\n", headingFont));
+                document.Add(new Paragraph(
+                    "Dear Sir/Madam,\n\nPlease find below the list of employees whose salary "
+                    + "should be credited to their respective bank accounts.\n\n", normalFont));
+
+                PdfPTable table = new PdfPTable(7) { WidthPercentage = 100 };
+                table.SetWidths(new float[] { 2f, 5f, 10f, 12f, 10f, 8f, 5f });
+
+                Font headerFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10);
+                string[] headers = { "S.No", "Emp Code", "Emp Name", "Bank Account", "Branch", "IFSC", "Amount" };
+
+                foreach (var h in headers)
+                    table.AddCell(new PdfPCell(new Phrase(h, headerFont)) { BackgroundColor = BaseColor.LIGHT_GRAY, Padding = 5 });
+
+                Font rowFont = FontFactory.GetFont(FontFactory.HELVETICA, 10);
+
+                for (int i = 0; i < list.Count; i++)
+                {
+                    var item = list[i];
+                    table.AddCell(new PdfPCell(new Phrase((i + 1).ToString(), rowFont)) { Padding = 5 });
+                    table.AddCell(new PdfPCell(new Phrase(item.EmpCode, rowFont)) { Padding = 5 });
+                    table.AddCell(new PdfPCell(new Phrase(item.EmpName, rowFont)) { Padding = 5 });
+                    table.AddCell(new PdfPCell(new Phrase(item.EmpAcNo, rowFont)) { Padding = 5 });
+                    table.AddCell(new PdfPCell(new Phrase(item.EmpBankBranch, rowFont)) { Padding = 5 });
+                    table.AddCell(new PdfPCell(new Phrase(item.EmpIFSC, rowFont)) { Padding = 5 });
+                    table.AddCell(new PdfPCell(new Phrase(item.Amount.ToString("F2"), rowFont)) { Padding = 5 });
+                }
+
+                document.Add(table);
+
+                document.Add(new Paragraph(
+                    "\n\nThank you.\n\nYours faithfully,\n\n____________________________\n" +
+                    "Authorized Signatory\n[Company Name]\n\n" +
+                    $"Date: {DateTime.Now:dd-MM-yyyy}\nPlace: [City]\n", normalFont));
+
+                document.Close();
+                return ms.ToArray();
+            }
+        }
+
+
+
+
+        //public async Task<byte[]> ExportSalariesToPdfAsync(string Month, int Year, int? deptId = 0)
+        //{
+        //    Month = Month.ToUpper();
+        //    byte[] databytes = new byte[] { };
+
+        //    // Fetch salary data
+        //    var lstSalaryExportForBank = await _context.EmployeeSalaries
+        //        .Join(_context.Employees, es => es.EmpId, e => e.Id, (es, e) => new { es, e })
+        //        .Join(_context.EmployeeBankDetails, x => x.e.Id, eb => eb.EmpId, (x, eb) => new { x, eb })
+        //        .Where(w =>
+        //            w.x.es.SalMonth.ToUpper() == Month &&
+        //            w.x.es.SalYear == Year &&
+        //            w.x.e.IsActive == true&&
+        //            w.x.es.IsActive == true &&
+        //            w.eb.IsActive == true &&
+        //            (deptId == 0 || w.x.e.DeptId == deptId)
+        //        )
+        //        .Select(s => new SalaryExportForBank
+        //        {
+        //            Amount = s.x.es.PaidAmt,
+        //            EmpAcNo = s.eb.ACNo,
+        //            EmpBankBranch = s.eb.Branch,
+        //            EmpIFSC = s.eb.IFSC,
+        //            EmpCode = s.x.e.EmpCode,
+        //            EmpName = s.x.e.EmpName.Trim()
+        //        })
+        //        .OrderBy(o => o.EmpName)
+        //        .ToListAsync();
+
+        //    if (!lstSalaryExportForBank.Any())
+        //        return databytes;
+
+        //    using (MemoryStream ms = new MemoryStream())
+        //    {
+        //        Document document = new Document(PageSize.A4, 20f, 20f, 20f, 20f);
+        //        PdfWriter writer = PdfWriter.GetInstance(document, ms);
+        //        document.Open();
+
+        //        // -------------------------------
+        //        // BANK LETTER HEADER
+        //        // -------------------------------
+        //        Font headingFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 16);
+        //        Font normalFont = FontFactory.GetFont(FontFactory.HELVETICA, 11);
+
+        //        document.Add(new Paragraph("To,\nThe Bank Manager,\n[Bank Name]\n[Branch]\n\n", normalFont));
+        //        document.Add(new Paragraph($"Subject: Salary Statement for {Month} {Year}\n\n", headingFont));
+        //        document.Add(new Paragraph(
+        //            "Dear Sir/Madam,\n\nPlease find below the list of employees whose salary "
+        //            + "should be credited to their respective bank accounts.\n\n", normalFont));
+
+        //        // -------------------------------
+        //        // SALARY TABLE (7 columns)
+        //        // -------------------------------
+        //        PdfPTable table = new PdfPTable(7)
+        //        {
+        //            WidthPercentage = 100
+        //        };
+
+        //        // Column widths (spread evenly)
+        //        table.SetWidths(new float[] { 2f, 5f, 10f, 12f, 10f, 8f, 5f });
+
+        //        Font headerFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10);
+
+        //        string[] headers =
+        //        {
+        //    "S. No.",
+        //    "Emp Code",
+        //    "Emp Name",
+        //    "Bank Account",
+        //    "Branch",
+        //    "IFSC",
+        //    "Amount"
+        //};
+
+        //        foreach (var h in headers)
+        //        {
+        //            PdfPCell cell = new PdfPCell(new Phrase(h, headerFont))
+        //            {
+        //                HorizontalAlignment = Element.ALIGN_LEFT,
+        //                BackgroundColor = BaseColor.LIGHT_GRAY,
+        //                Padding = 5
+        //            };
+        //            table.AddCell(cell);
+        //        }
+
+        //        Font rowFont = FontFactory.GetFont(FontFactory.HELVETICA, 10);
+
+        //        for (int i = 0; i < lstSalaryExportForBank.Count; i++)
+        //        {
+        //            var item = lstSalaryExportForBank[i];
+
+        //            table.AddCell(new PdfPCell(new Phrase((i + 1).ToString(), rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpCode, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpName, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpAcNo, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpBankBranch, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpIFSC, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.Amount.ToString("F2"), rowFont)) { Padding = 5 });
+        //        }
+
+        //        document.Add(table);
+
+        //        // -------------------------------
+        //        // SIGNATURE BLOCK
+        //        // -------------------------------
+        //        document.Add(new Paragraph(
+        //            "\n\nThank you.\n\n" +
+        //            "Yours faithfully,\n\n" +
+        //            "____________________________\n" +
+        //            "Authorized Signatory\n" +
+        //            "[Company Name]\n\n" +
+        //            $"Date: {DateTime.Now:dd-MM-yyyy}\n" +
+        //            "Place: [City]\n",
+        //            normalFont
+        //        ));
+
+        //        document.Close();
+        //        databytes = ms.ToArray();
+        //    }
+
+        //    return databytes;
+        //}
 
         //public JsonResult SendSalarySlip(int Id)
         //{

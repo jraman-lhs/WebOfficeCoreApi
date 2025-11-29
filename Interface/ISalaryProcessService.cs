@@ -6,9 +6,12 @@ namespace LHS_WEB_API.Interface
     {
         Task<ApiResult> ProcessSalary(List<EmployeeAttendanceDTO> attendanceModels);
 
-        Task<(byte[] FileBytes, string FileName)> ExportTxtFilesAsync(string Month = "", int Year = 0);
+        Task<(byte[] FileBytes, string FileName)> ExportTxtFilesAsync(string Month = "", int Year = 0, int? deptId = 0);
 
-        Task<byte[]> ExportSalariesToExcelAsync(string Month, int Year);
+        Task<byte[]> ExportSalariesToExcelAsync(string Month, int Year, int? deptId = 0);
+
+        Task<SalaryPdfResult> ExportSalariesToPdfAsync(string Month, int Year, int? deptId = 0);
+
 
         // New method for salary viewing
         Task<ApiResult<List<SalaryViewModel>>> ViewSalaryAsync(int? deptId, string month, int year);

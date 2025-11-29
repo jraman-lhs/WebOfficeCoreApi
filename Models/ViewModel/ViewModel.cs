@@ -909,6 +909,26 @@ namespace LHS_WEB_API.Models.ViewModel
             public DateTime? UpdatedDate { get; set; }
             public bool IsActive { get; set; }
         }
+
+        // Model to return two PDFs
+        public class SalaryPdfResult
+        {
+            public byte[] BankOfBarodaPdf { get; set; }
+            public byte[] OtherBanksPdf { get; set; }
+        }
+
+        // Salary export model
+        //public class SalaryExportForBank
+        //{
+        //    public string EmpCode { get; set; }
+        //    public string EmpName { get; set; }
+        //    public string EmpAcNo { get; set; }
+        //    public string EmpBankBranch { get; set; }
+        //    public string EmpBankName { get; set; }
+        //    public string EmpIFSC { get; set; }
+        //    public decimal Amount { get; set; }
+        //}
+
         #endregion
 
         #region Auth
