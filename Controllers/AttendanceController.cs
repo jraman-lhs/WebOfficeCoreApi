@@ -1,6 +1,7 @@
 ﻿using iTextSharp.text;
 using iTextSharp.text.pdf;
 using LHS_WEB_API.Data;
+using LHS_WEB_API.Helper.EmailTemplates;
 using LHS_WEB_API.Interface;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -20,12 +21,14 @@ namespace LHS_WEB_API.Controllers
         private readonly ISalaryProcessService _salaryProcessService;
         private readonly ApplicationDbContext _context;
         private readonly IWebHostEnvironment _env;
-        public AttendanceController(IAttendanceService service, ApplicationDbContext context, IWebHostEnvironment env , ISalaryProcessService salaryProcessService)
+        private readonly IEmailService _emailService;
+        public AttendanceController(IAttendanceService service, ApplicationDbContext context, IWebHostEnvironment env , ISalaryProcessService salaryProcessService, IEmailService emailService  )
         {
             _service = service;
             _context = context;
             _env = env;
             _salaryProcessService = salaryProcessService;
+            _emailService = emailService;
         }
 
 
@@ -569,7 +572,345 @@ namespace LHS_WEB_API.Controllers
 
 
 
+        //[HttpPost("SendMonthlyAttendanceEmails")]
+        //public async Task<IActionResult> SendMonthlyAttendanceEmails(string month, int year)
+        //{
+        //    try
+        //    {
+        //        int monthNumber = DateTime.ParseExact(month, "MMMM", CultureInfo.InvariantCulture).Month;
 
+        //        // Get all active employees with email
+        //        var employees = await _context.Employees
+        //            .Where(e => e.IsActive == true && e.Email != null && e.Email != "" && e.EmpCode=="LHS-543")
+        //            .Select(e => new { e.EmpCode, e.EmpName, e.Email })
+        //            .ToListAsync();
+
+        //        if (!employees.Any())
+        //            return NotFound("No active employees found.");
+
+        //        int total = employees.Count;
+        //        int sent = 0;
+
+        //        foreach (var emp in employees)
+        //        {
+        //            // 1. Generate PDF for each employee
+        //            byte[] pdfBytes = await GenerateAttendancePdfBytes(emp.EmpCode, month, year);
+
+        //            if (pdfBytes == null)
+        //                continue;
+
+        //            string fileName = $"{emp.EmpCode}_{month}_{year}_Attendance.pdf";
+
+        //            // 2. Build email HTML
+        //            string emailBody = ApplicationTemplateBuilder.BuildAttendanceNotificationEmail(
+        //                emp.EmpName,
+        //                "",
+        //                "",
+        //                month
+        //            );
+
+        //            // 3. Send Email
+        //            await _emailService.SendEmailWithAttchments(new Mailrequest
+        //            {
+        //                Email = emp.Email,
+        //                Subject = $"Attendance Report - {month} {year}",
+        //                Emailbody = emailBody,
+        //                Attachments = new List<(string, byte[])>
+        //        {
+        //            (fileName, pdfBytes)
+        //        }
+        //            });
+
+        //            sent++;
+        //        }
+
+        //        return Ok(new
+        //        {
+        //            message = "Emails sent successfully.",
+        //            totalEmployees = total,
+        //            emailsSent = sent
+        //        });
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return BadRequest($"Error: {ex.Message}");
+        //    }
+        //}
+
+
+        [HttpPost("SendAttendanceEmailsToSelected")]
+        public async Task<IActionResult> SendAttendanceEmailsToSelected([FromBody] AttendanceEmailRequest request)
+        {
+            try
+            {
+                if (request.EmpIds == null || !request.EmpIds.Any())
+                    return BadRequest("No employees selected.");
+
+                int monthNumber = DateTime.ParseExact(request.Month, "MMMM", CultureInfo.InvariantCulture).Month;
+
+                // Fetch selected employees only
+                var employees = await _context.Employees
+                    .Where(e => 
+                             e.IsActive == true
+                             && e.Email != null
+                             && e.Email != "")
+                    .Select(e => new { e.EmpCode, e.EmpName, e.Email })
+                    .ToListAsync();
+
+                if (!employees.Any())
+                    return NotFound("No valid employees found.");
+
+                int total = employees.Count;
+                int sent = 0;
+
+                foreach (var emp in employees)
+                {
+                    // Generate PDF
+                    byte[] pdfBytes = await GenerateAttendancePdfBytes(emp.EmpCode, request.Month, request.Year);
+                    if (pdfBytes == null) continue;
+
+                    string fileName = $"{emp.EmpCode}_{request.Month}_{request.Year}_Attendance.pdf";
+
+                    string emailBody = ApplicationTemplateBuilder.BuildAttendanceNotificationEmail(
+                        emp.EmpName, "", "", request.Month);
+
+                    await _emailService.SendEmailWithAttchments(new Mailrequest
+                    {
+                        Email = emp.Email,
+                        Subject = $"Attendance Report - {request.Month} {request.Year}",
+                        Emailbody = emailBody,
+                        Attachments = new List<(string, byte[])>
+                {
+                    (fileName, pdfBytes)
+                }
+                    });
+
+                    sent++;
+                }
+
+                return Ok(new ApiResult<string>
+                {
+                    IsSuccessful = true,
+                    Message = $"Emails sent: {sent}/{total}",
+                    Data = null
+                });
+            }
+            catch (Exception ex)
+            {
+                return Ok(new ApiResult<string>
+                {
+                    IsSuccessful = false,
+                    Message = $"Error: {ex.Message}",
+                    Data = null
+                });
+            }
+        }
+
+
+        private async Task<byte[]> GenerateAttendancePdfBytes(string empCode, string month, int year)
+        {
+            try
+            {
+                var data = await _service.GetEmployeeAttendanceReportAsync(empCode, month, year);
+                if (data == null || data.AttendanceDays == null || !data.AttendanceDays.Any())
+                    return null;
+
+                // Normalize attendance dates
+                var normalizedDays = data.AttendanceDays
+                    .Select(d => { d.AttendanceDate = d.AttendanceDate.ToLocalTime().Date; return d; })
+                    .ToList();
+
+                var dayMap = normalizedDays
+                    .GroupBy(d => d.AttendanceDate)
+                    .Select(g => g.First())
+                    .ToDictionary(d => d.AttendanceDate, d => d);
+
+                int monthNumber = DateTime.ParseExact(month, "MMMM", CultureInfo.InvariantCulture).Month;
+                int daysInMonth = DateTime.DaysInMonth(year, monthNumber);
+
+                decimal totalWorkingDays = data.TotalWorkingDays;
+                decimal totalPresent = data.TotalPresent;
+                decimal totalLeave = data.TotalLeave;
+                decimal totalAbsent = data.TotalAbsent;
+                decimal totalOff = data.TotalOff;
+
+                using (var ms = new MemoryStream())
+                {
+                    var doc = new Document(PageSize.A4, 35f, 35f, 40f, 60f);
+                    PdfWriter.GetInstance(doc, ms);
+                    doc.Open();
+
+                    // === COLORS & FONTS ===
+                    BaseColor primary = new BaseColor(14, 116, 144);
+                    BaseColor lightGray = new BaseColor(240, 240, 240);
+                    BaseColor white = BaseColor.WHITE;
+
+                    var titleFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 12f, BaseColor.BLACK);
+                    var labelFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 9f, BaseColor.BLACK);
+                    var textFont = FontFactory.GetFont(FontFactory.HELVETICA, 9f, BaseColor.BLACK);
+                    var headFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10f, white);
+
+                    // === HEADER (Blue Banner with Logo) ===
+                    var header = new PdfPTable(2) { WidthPercentage = 100 };
+                    header.SetWidths(new float[] { 20, 80 });
+
+                    string logoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "logo.png");
+                    Image logo = System.IO.File.Exists(logoPath) ? Image.GetInstance(logoPath) : null;
+                    if (logo != null) logo.ScaleAbsolute(105f, 30f);
+
+                    header.AddCell(logo != null
+                        ? new PdfPCell(logo) { Border = Rectangle.NO_BORDER, HorizontalAlignment = Element.ALIGN_LEFT }
+                        : new PdfPCell(new Phrase("")) { Border = Rectangle.NO_BORDER });
+
+                    header.AddCell(new PdfPCell(new Phrase($"LIVELIHOOD SYSTEMS\n Attendance Report - {data.Month} {data.Year}", headFont))
+                    {
+                        Border = Rectangle.NO_BORDER,
+                        BackgroundColor = primary,
+                        HorizontalAlignment = Element.ALIGN_RIGHT,
+                        Padding = 6f
+                    });
+
+                    doc.Add(header);
+
+                    // === EMPLOYEE INFO ===
+                    PdfPTable empTable = new PdfPTable(4) { WidthPercentage = 100, SpacingAfter = 8f };
+                    empTable.SetWidths(new float[] { 25, 25, 25, 25 });
+
+                    void AddEmpCell(string text, bool isHeader = false)
+                    {
+                        empTable.AddCell(new PdfPCell(new Phrase(text, isHeader ? labelFont : textFont))
+                        {
+                            BackgroundColor = isHeader ? lightGray : white,
+                            HorizontalAlignment = Element.ALIGN_LEFT,
+                            Padding = 4f,
+                            BorderColor = BaseColor.GRAY
+                        });
+                    }
+
+                    AddEmpCell("Employee Name", true); AddEmpCell("Employee Code", true);
+                    AddEmpCell("Department", true); AddEmpCell("Month & Year", true);
+                    AddEmpCell(data.EmpName); AddEmpCell(data.EmpCode);
+                    AddEmpCell(data.Department); AddEmpCell($"{data.Month} {data.Year}");
+                    doc.Add(empTable);
+
+                    // === ATTENDANCE TABLE ===
+                    var attTable = new PdfPTable(7)
+                    {
+                        WidthPercentage = 100,
+                        HeaderRows = 1,
+                        SpacingAfter = 10f
+                    };
+                    attTable.SetWidths(new float[] { 5, 13, 13, 10, 10, 10, 25 });
+
+                    var fontHead = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 8.5f, BaseColor.WHITE);
+                    string[] headers = { "S.No", "Date", "Status", "Shift", "In Time", "Out Time", "Remarks" };
+                    foreach (var h in headers)
+                    {
+                        attTable.AddCell(new PdfPCell(new Phrase(h, fontHead))
+                        {
+                            BackgroundColor = primary,
+                            HorizontalAlignment = Element.ALIGN_CENTER,
+                            Padding = 3.5f,
+                            BorderColor = BaseColor.GRAY
+                        });
+                    }
+
+                    var fontTable = FontFactory.GetFont(FontFactory.HELVETICA, 8.5f);
+                    for (int day = 1; day <= daysInMonth; day++)
+                    {
+                        var date = new DateTime(year, monthNumber, day).Date;
+                        dayMap.TryGetValue(date, out var d);
+                        float pad = 3f;
+
+                        attTable.AddCell(new PdfPCell(new Phrase(day.ToString(), fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_CENTER });
+                        attTable.AddCell(new PdfPCell(new Phrase(date.ToString("dd-MMM"), fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_CENTER });
+                        attTable.AddCell(new PdfPCell(new Phrase(d?.Status ?? "Absent", fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_CENTER });
+                        attTable.AddCell(new PdfPCell(new Phrase(d?.Shift ?? "-", fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_CENTER });
+                        attTable.AddCell(new PdfPCell(new Phrase(d?.InTime ?? "-", fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_CENTER });
+                        attTable.AddCell(new PdfPCell(new Phrase(d?.OutTime ?? "-", fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_CENTER });
+                        attTable.AddCell(new PdfPCell(new Phrase(d?.Remarks ?? "-", fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_LEFT });
+                    }
+
+                    doc.Add(attTable);
+
+                    // === SUMMARY ===
+                    var summaryItems = new List<(string Label, string Value)>
+            {
+                ("Working Days", totalWorkingDays.ToString()),
+                ("Present", totalPresent.ToString()),
+                ("Absent", totalAbsent.ToString()),
+                ("Leave", totalLeave.ToString()),
+                ("Off", totalOff.ToString())
+            };
+
+                    PdfPTable summaryTable = new PdfPTable(summaryItems.Count)
+                    {
+                        WidthPercentage = 100,
+                        SpacingBefore = 6f,
+                        SpacingAfter = 6f
+                    };
+
+                    foreach (var item in summaryItems)
+                    {
+                        summaryTable.AddCell(new PdfPCell(new Phrase(item.Label, labelFont))
+                        {
+                            BackgroundColor = lightGray,
+                            HorizontalAlignment = Element.ALIGN_CENTER,
+                            BorderColor = BaseColor.GRAY,
+                            Padding = 4f
+                        });
+                    }
+                    foreach (var item in summaryItems)
+                    {
+                        summaryTable.AddCell(new PdfPCell(new Phrase(item.Value, textFont))
+                        {
+                            HorizontalAlignment = Element.ALIGN_CENTER,
+                            BorderColor = BaseColor.GRAY,
+                            Padding = 4f
+                        });
+                    }
+                    doc.Add(summaryTable);
+
+                    // === DECLARATION ===
+                    var fontDecl = FontFactory.GetFont(FontFactory.HELVETICA, 9f);
+                    doc.Add(new Paragraph("I hereby declare that the above attendance record is true to the best of my knowledge.\n\n", fontDecl)
+                    { Alignment = Element.ALIGN_LEFT });
+
+                    var signTable = new PdfPTable(2) { WidthPercentage = 100 };
+                    signTable.SetWidths(new float[] { 50, 50 });
+                    var fontSign = FontFactory.GetFont(FontFactory.HELVETICA_OBLIQUE, 9f);
+
+                    signTable.AddCell(new PdfPCell(new Phrase("_________________________\nEmployee Signature", fontSign))
+                    { Border = Rectangle.NO_BORDER, HorizontalAlignment = Element.ALIGN_LEFT });
+                    signTable.AddCell(new PdfPCell(new Phrase("_________________________\nAuthorized Signatory", fontSign))
+                    { Border = Rectangle.NO_BORDER, HorizontalAlignment = Element.ALIGN_RIGHT });
+                    doc.Add(signTable);
+
+                    // === FOOTER ===
+                    PdfPTable footer = new PdfPTable(1) { WidthPercentage = 100, SpacingBefore = 6f };
+                    footer.AddCell(new PdfPCell(new Phrase(
+                        "LIVELIHOOD SYSTEMS || NO-12, Ranapratap Path, Behind ICICI Bank, Kadma, Jamshedpur, Jharkhand - 831005\n" +
+                        "Email: support@lhsindia.com | www.lhsindia.com | Contact: +91-943130XXXX",
+                        FontFactory.GetFont(FontFactory.HELVETICA, 7, white)))
+                    {
+                        BackgroundColor = primary,
+                        Border = Rectangle.NO_BORDER,
+                        HorizontalAlignment = Element.ALIGN_CENTER,
+                        Padding = 4f
+                    });
+                    doc.Add(footer);
+
+                    // CLOSE
+                    doc.Close();
+
+                    return ms.ToArray();
+                }
+            }
+            catch
+            {
+                return null;
+            }
+        }
 
     }
 }

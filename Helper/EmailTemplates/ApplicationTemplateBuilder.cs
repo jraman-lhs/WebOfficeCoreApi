@@ -15,10 +15,10 @@
             <table width='100%' cellspacing='0' cellpadding='0' style='margin-top: 30px; font-size: 12px; color: #666;'>
                 <tr>
                     <td align='center' style='padding: 20px; max-width: 600px; margin: auto;'>
-                        <strong>LIVELIHOOD SYSTEMS Pvt. Ltd.</strong><br />
+                        <strong>LIVELIHOOD SYSTEMS</strong><br />
                         NO-12, Ranapratap Path, Behind ICICI Bank, Kadma,<br />
                         Jamshedpur, Jharkhand , 831005 <br />
-                        <a href='mailto:support@lhsindia.com'>support@lhsindia.com</a> 
+                        <a href='mailto:hr@lhsindia.com'>hr@lhsindia.com</a> 
                     </td>
                 </tr>
                 <tr>
@@ -173,6 +173,70 @@
                 {Footer}
             </body>
             </html>";
+        }
+
+
+        public static string BuildAttendanceNotificationEmail(
+    string fullName,
+    string logoUrl,
+    string portalUrl,
+    string month
+    )
+        {
+            return $@"
+    <html>
+    <body style='font-family: Arial, sans-serif; background-color: #f0f4f8; margin: 0; padding: 0;'>
+        
+        <table width='100%' style='max-width: 650px; background-color: #ffffff; 
+               padding: 30px; border-radius: 12px; margin: 20px auto; 
+               box-shadow: 0 4px 8px rgba(0,0,0,0.1);'>
+            <tr>
+                <td style='text-align: center;'>                                    
+                    <p style='font-size: 16px;'>Hi <strong>{fullName}</strong>,</p>
+
+                    <p style='text-align: left; line-height: 1.6;'>
+                        As part of our HR digital initiative program, all employees are required 
+                        to mark their attendance daily in our portal.
+                    </p>
+
+                    <p style='text-align: left; line-height: 1.6;'>
+                        Please find attached the attendance report for the month of 
+                        <strong>{month}</strong> for your reference. Kindly review it and make the necessary 
+                        updates in the portal. Your salary will be generated based on the attendance recorded.
+                    </p>
+
+                    <p style='text-align: left; line-height: 1.6;'>
+                        Employees who have not updated their attendance are requested to complete it 
+                        at the earliest.
+                    </p>
+
+                    <p style='text-align: left; line-height: 1.6;'>
+                        Additionally, the <strong>salary slip for the month of September</strong> is now available 
+                        on the portal. Please log in and check your slip. If you face any issues, kindly take a 
+                        screenshot and email it to us. The system is currently in pilot mode, and your feedback 
+                        will help us improve.
+                    </p>
+
+                    <p style='text-align: left; line-height: 1.6;' >
+                       <a class='btn' href='https://www.lhsindia.com/'>Portal Link</a>
+                    </p>
+
+                    <p style='text-align: left; line-height: 1.6;'>
+                        For any issues, please write to: <br/>
+                        <a href='mailto:dinesh@lhsindia.com'>dinesh@lhsindia.com</a> and 
+                        <a href='mailto:hr@lhsindia.com'>hr@lhsindia.com</a>
+                    </p>
+
+                    <p style='margin-top: 30px; font-weight: bold;'>
+                        Best regards,<br />The HR Team
+                    </p>
+                </td>
+            </tr>
+        </table>
+
+        {Footer}
+    </body>
+    </html>";
         }
 
 

@@ -931,6 +931,14 @@ namespace LHS_WEB_API.Models.ViewModel
 
         #endregion
 
+        public class AttendanceEmailRequest
+        {
+            public List<int> EmpIds { get; set; }
+            public string Month { get; set; }
+            public int Year { get; set; }
+        }
+
+
         #region Auth
         // ViewModels/AccountDtos.cs
         public class ForgotUsernameDto { public string Email { get; set; } }

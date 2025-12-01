@@ -1567,7 +1567,7 @@ namespace LHS_WEB_API.InterfaceServices
                             //if leave type is selected then substarct that leave from employee remaining count.
                             var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
                             // Step 2: Check if the provided leave type is valid
-                            if (!leaveTypeList.Contains(model.LeaveType))
+                            if (!leaveTypeList.Contains(model.LeaveType) && !string.IsNullOrEmpty(model.LeaveType))
                             {
                                 return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
                             }
@@ -1645,7 +1645,7 @@ namespace LHS_WEB_API.InterfaceServices
                             //if leave type is selected then substarct that leave from employee remaining count.
                             var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
                             // Step 2: Check if the provided leave type is valid
-                            if (!leaveTypeList.Contains(model.LeaveType))
+                            if (!leaveTypeList.Contains(model.LeaveType) && !string.IsNullOrEmpty(model.LeaveType))
                             {
                                 return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
                             }
@@ -1852,7 +1852,7 @@ namespace LHS_WEB_API.InterfaceServices
                         //if leave type is selected then substarct that leave from employee remaining count.
                         var leaveTypeList = _context.LeaveTypeMasters.Where(w => w.IsActive).Select(s => s.Code).ToList();
                         // Step 2: Check if the provided leave type is valid
-                        if (!leaveTypeList.Contains(model.LeaveType))
+                        if (!leaveTypeList.Contains(model.LeaveType) && !string.IsNullOrEmpty(model.LeaveType))
                         {
                             return new ApiResult { IsSuccessful = false, Message = "Invalid leave type seleted.Please select a valid leave type." };
                         }

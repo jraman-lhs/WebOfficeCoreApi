@@ -60,7 +60,7 @@
         <div class='footer'>
             <p><strong>LIVELIHOOD SYSTEMS</strong><br />
             NO-12, Ranapratap Path, Behind ICICI Bank, Kadma, Jamshedpur, Jharkhand<br />
-            Email: <a href='mailto:support@lhsindia.com'>support@lhsindia.com</a></p>
+            Email: <a href='mailto:hr@lhsindia.com'>hr@lhsindia.com</a></p>
         </div>
     </div>
 </body>

@@ -52,7 +52,7 @@
                         <strong>LIVELIHOOD SYSTEMS Pvt. Ltd.</strong><br />
                         NO-12, Ranapratap Path, Behind ICICI Bank, Kadma<br />
                         Jamshedpur, Jharkhand, 831005<br />
-                        <a href='mailto:support@lhsindia.com'>support@lhsindia.com</a>
+                        <a href='mailto:hr@lhsindia.com'>hr@lhsindia.com</a>
                     </p>
                 </td>
             </tr>

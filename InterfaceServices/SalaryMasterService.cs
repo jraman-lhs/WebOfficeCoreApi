@@ -450,6 +450,8 @@ namespace LHS_WEB_API.InterfaceServices
                     transactionToUpdate.Deduction_Leave = model.Deduction_Leave;
                     transactionToUpdate.UpdatedBy = _appUserService.UserId;
 
+                    transactionToUpdate.IsActive = (bool)model.IsActive;
+
                     updatedCount++;
                 }
 
