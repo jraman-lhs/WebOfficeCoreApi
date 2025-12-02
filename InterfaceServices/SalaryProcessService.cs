@@ -986,7 +986,7 @@ namespace LHS_WEB_API.InterfaceServices
 
        
         // Main method to generate PDFs
-        public async Task<SalaryPdfResult> ExportSalariesToPdfAsync(string Month, int Year, int? deptId = 0)
+        public async Task<SalaryPdfResult> ExportSalariesToPdfAsync(string Month, int Year, int? deptId = 0, string checkNoBob = "", string checkNoOther = "")
         {
             Month = Month.ToUpper();
             SalaryPdfResult result = new SalaryPdfResult();
@@ -1029,14 +1029,14 @@ namespace LHS_WEB_API.InterfaceServices
                             .ToList();
 
             // Generate PDFs
-            result.BankOfBarodaPdf = GeneratePdf("Bank of Baroda", bobList, Month, Year);
-            result.OtherBanksPdf = GeneratePdf("Other Banks", otherBanksList, Month, Year);
+            result.BankOfBarodaPdf = GeneratePdf("Bank of Baroda", bobList, Month, Year , checkNoBob);
+            result.OtherBanksPdf = GeneratePdf("Other Banks", otherBanksList, Month, Year , checkNoOther);
 
             return result;
         }
 
         // Helper to generate PDF
-        private byte[] GeneratePdf(string bankName, List<SalaryExportForBank> list, string Month, int Year)
+        private byte[] GeneratePdf(string bankName, List<SalaryExportForBank> list, string Month, int Year ,string checkNo)
         {
             if (!list.Any()) return null;
 
@@ -1051,6 +1051,8 @@ namespace LHS_WEB_API.InterfaceServices
 
                 document.Add(new Paragraph($"To,\nThe Bank Manager,\n{bankName}\n[Branch]\n\n", normalFont));
                 document.Add(new Paragraph($"Subject: Salary Statement for {Month} {Year}\n\n", headingFont));
+                // ⭐ Add Check No here
+                document.Add(new Paragraph($"Cheque / Check No: {checkNo}\n\n", normalFont));
                 document.Add(new Paragraph(
                     "Dear Sir/Madam,\n\nPlease find below the list of employees whose salary "
                     + "should be credited to their respective bank accounts.\n\n", normalFont));
