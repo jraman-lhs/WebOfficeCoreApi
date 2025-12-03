@@ -74,6 +74,7 @@ namespace LHS_WEB_API.InterfaceServices
                     Name = s.Name,
                     SalType = s.SalType,
                     Rate = s.Rate,
+                    Basic = s.Basic,
                     Dearness_Allowance = s.Dearness_Allowance,
                     HRA_Perc = s.HRA_Perc,
                     Conveyance_Perc = s.Conveyance_Perc,
@@ -137,6 +138,7 @@ namespace LHS_WEB_API.InterfaceServices
                         Name = model.Name,
                         SalType = model.SalType,
                         Rate = model.Rate,
+                        Basic = model.Basic,
                         Dearness_Allowance = model.Dearness_Allowance,
                         HRA_Perc = model.HRA_Perc,
                         Conveyance_Perc = model.Conveyance_Perc,
@@ -171,6 +173,7 @@ namespace LHS_WEB_API.InterfaceServices
                         Name = salaryMaster.Name,
                         SalType = salaryMaster.SalType,
                         Rate = salaryMaster.Rate,
+                        Basic = salaryMaster.Basic,
                         Dearness_Allowance = salaryMaster.Dearness_Allowance,
                         HRA_Perc = salaryMaster.HRA_Perc,
                         Conveyance_Perc = salaryMaster.Conveyance_Perc,
@@ -252,6 +255,7 @@ namespace LHS_WEB_API.InterfaceServices
                     existing.Name = model.Name;
                     existing.SalType = model.SalType;
                     existing.Rate = model.Rate;
+                    existing.Basic = model.Basic;
                     existing.Dearness_Allowance = model.Dearness_Allowance;
                     existing.HRA_Perc = model.HRA_Perc;
                     existing.Conveyance_Perc = model.Conveyance_Perc;
@@ -280,6 +284,7 @@ namespace LHS_WEB_API.InterfaceServices
                         Name = existing.Name,
                         SalType = existing.SalType,
                         Rate = existing.Rate,
+                        Basic = existing.Basic,
                         Dearness_Allowance = existing.Dearness_Allowance,
                         HRA_Perc = existing.HRA_Perc,
                         Conveyance_Perc = existing.Conveyance_Perc,
@@ -431,6 +436,7 @@ namespace LHS_WEB_API.InterfaceServices
                     transactionToUpdate.EffectiveFrom = (DateTime)model.EffectiveFrom;
                     transactionToUpdate.EffectiveTo = model.EffectiveTo;
                     transactionToUpdate.Rate = model.Rate;
+                    transactionToUpdate.Basic = model.Basic;
                     transactionToUpdate.Dearness_Allowance = model.Dearness_Allowance;
                     transactionToUpdate.HRA_Perc = model.HRA_Perc;
                     transactionToUpdate.Conveyance_Perc = model.Conveyance_Perc;
@@ -475,6 +481,7 @@ namespace LHS_WEB_API.InterfaceServices
                     existing.Name = lastTransaction.Name;
                     existing.SalType = lastTransaction.SalType;
                     existing.Rate = lastTransaction.Rate;
+                    existing.Basic = lastTransaction.Basic;
                     existing.Dearness_Allowance = lastTransaction.Dearness_Allowance;
                     existing.HRA_Perc = lastTransaction.HRA_Perc;
                     existing.Conveyance_Perc = lastTransaction.Conveyance_Perc;

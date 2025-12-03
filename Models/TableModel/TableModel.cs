@@ -548,8 +548,8 @@ namespace LHS_WEB_API.Models.TableModel
             public string CreatedBy { get; set; }
             public DateTime? CreatedDate { get; set; }
             public string UpdatedBy { get; set; }
-            public DateTime? UpdatedDate { get; set; }         
-
+            public DateTime? UpdatedDate { get; set; }
+            public decimal? Basic { get; set; }
             public ICollection<SalaryMasterTransaction> SalaryTransactions { get; set; }
         }
 
@@ -574,6 +574,7 @@ namespace LHS_WEB_API.Models.TableModel
             public string Name { get; set; }
             public string SalType { get; set; }
             public decimal Rate { get; set; }
+            public decimal? Basic { get; set; }
             public decimal Dearness_Allowance { get; set; }
             public decimal HRA_Perc { get; set; }
             public decimal Conveyance_Perc { get; set; }

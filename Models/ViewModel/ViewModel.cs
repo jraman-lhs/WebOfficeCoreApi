@@ -851,6 +851,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public int? SalTransactionId { get; set; }
 
             public List<SalaryMasterTransaction> SalaryTransactions { get; set; }
+            public decimal? Basic { get; set; }
         }
 
 

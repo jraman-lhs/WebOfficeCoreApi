@@ -24,6 +24,7 @@ using static LHS_WEB_API.Models.TableModel.TableModel;
 using static LHS_WEB_API.Models.ViewModel.ViewModel;
 using Document = iTextSharp.text.Document;
 using Font = iTextSharp.text.Font;
+using Rectangle = iTextSharp.text.Rectangle;
 
 namespace LHS_WEB_API.InterfaceServices
 {
@@ -471,8 +472,18 @@ namespace LHS_WEB_API.InterfaceServices
                             }
                             empSalary.Scale_Amt = Math.Round(payableSalary, 2);
                             empSalary.Amt = Math.Round(payableSalary * empSalary.Qty, 2);
-                            empSalary.Scale_Basic = Math.Round(salaryMaster.Rate * empSalary.WorkDays, 2, MidpointRounding.AwayFromZero);
-                            empSalary.Basic = Math.Round(salaryMaster.Rate * empSalary.PrsDay, 2, MidpointRounding.AwayFromZero);
+
+                            if (salaryMaster.Rate <= 0 && salaryMaster.Basic > 0)
+                            {
+                                empSalary.Scale_Basic = Math.Round((decimal)salaryMaster.Basic, 2, MidpointRounding.AwayFromZero);
+                                empSalary.Basic = Math.Round((decimal)salaryMaster.Basic * empSalary.Qty, 2, MidpointRounding.AwayFromZero);
+                            }
+                            else
+                            {
+                                empSalary.Scale_Basic = Math.Round(salaryMaster.Rate * empSalary.WorkDays, 2, MidpointRounding.AwayFromZero);
+                                empSalary.Basic = Math.Round(salaryMaster.Rate * empSalary.PrsDay, 2, MidpointRounding.AwayFromZero);
+                            }
+                        
                             empSalary.Scale_DA = Math.Round(salaryMaster.Dearness_Allowance, 2, MidpointRounding.AwayFromZero);
                             empSalary.DA = Math.Round(salaryMaster.Dearness_Allowance, 2, MidpointRounding.AwayFromZero);
 
@@ -1035,38 +1046,138 @@ namespace LHS_WEB_API.InterfaceServices
             return result;
         }
 
-        // Helper to generate PDF
-        private byte[] GeneratePdf(string bankName, List<SalaryExportForBank> list, string Month, int Year ,string checkNo)
+
+        public class PdfHeaderFooter : PdfPageEventHelper
+        {
+            public Image Logo { get; set; }
+            public BaseColor FooterBg { get; set; }
+            public Font FooterFont { get; set; }
+
+            // Bigger + bold page number font
+            private Font PageNumberFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 11, BaseColor.WHITE);
+
+            public override void OnEndPage(PdfWriter writer, Document document)
+            {
+                // ================= HEADER =================
+                PdfPTable header = new PdfPTable(2);
+                header.TotalWidth = document.PageSize.Width - document.LeftMargin - document.RightMargin;
+                header.SetWidths(new float[] { 80, 20 });
+
+                // empty left cell
+                header.AddCell(new PdfPCell(new Phrase(""))
+                {
+                    Border = Rectangle.NO_BORDER
+                });
+
+                // logo right
+                header.AddCell(new PdfPCell(Logo)
+                {
+                    Border = Rectangle.NO_BORDER,
+                    HorizontalAlignment = Element.ALIGN_RIGHT,
+                    PaddingBottom = 10
+                });
+
+                header.WriteSelectedRows(
+                    0, -1,
+                    document.LeftMargin,
+                    document.PageSize.Height - 10,
+                    writer.DirectContent);
+
+                // ================= FOOTER =================
+                PdfPTable footer = new PdfPTable(2);
+                footer.TotalWidth = document.PageSize.Width - document.LeftMargin - document.RightMargin;
+                footer.SetWidths(new float[] { 80, 20 });  // left: address text, right: page number
+
+                // Footer Address (Center)
+                PdfPCell footerText = new PdfPCell(new Phrase(
+                    "LIVELIHOOD SYSTEMS || NO-12, Ranapratap Path, Behind ICICI Bank, Kadma, Jamshedpur\n" +
+                    "Email: support@lhsindia.com | www.lhsindia.com | Contact: +91-943130XXXX",
+                    FooterFont))
+                {
+                    BackgroundColor = FooterBg,
+                    Border = Rectangle.NO_BORDER,
+                    HorizontalAlignment = Element.ALIGN_CENTER,
+                    Padding = 5
+                };
+                footer.AddCell(footerText);
+
+                // Page Number (Right Side, Big & Bold)
+                PdfPCell pageNumberCell = new PdfPCell(new Phrase(
+                     " "+ writer.PageNumber, PageNumberFont))
+                {
+                    BackgroundColor = FooterBg,
+                    Border = Rectangle.NO_BORDER,
+                    HorizontalAlignment = Element.ALIGN_RIGHT,
+                    Padding = 5
+                };
+                footer.AddCell(pageNumberCell);
+
+                // Footer placed safely above the bottom margin
+                footer.WriteSelectedRows(
+                    0, -1,
+                    document.LeftMargin,
+                    document.BottomMargin + 15,   // <-- Extra margin to avoid overlap
+                    writer.DirectContent);
+            }
+        }
+
+
+        private byte[] GeneratePdf(string bankName, List<SalaryExportForBank> list, string Month, int Year, string checkNo)
         {
             if (!list.Any()) return null;
 
             using (MemoryStream ms = new MemoryStream())
             {
-                Document document = new Document(PageSize.A4, 20f, 20f, 20f, 20f);
-                PdfWriter.GetInstance(document, ms);
+                Document document = new Document(PageSize.A4, 40f, 40f, 80f, 50f);
+                // top margin increased for header, bottom for footer
+
+                PdfWriter writer = PdfWriter.GetInstance(document, ms);
+
+                // === LOAD LOGO ===
+                string logoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "logo.png");
+                Image logo = Image.GetInstance(logoPath);
+                logo.ScaleAbsolute(105f, 35f);
+
+                // === FOOTER COLORS ===
+                BaseColor primary = new BaseColor(14, 116, 144);
+                Font footerFont = FontFactory.GetFont(FontFactory.HELVETICA, 7, BaseColor.WHITE);
+
+                // === ATTACH HEADER/FOOTER EVENT ===
+                writer.PageEvent = new PdfHeaderFooter
+                {
+                    Logo = logo,
+                    FooterFont = footerFont,
+                    FooterBg = primary
+                };
+
                 document.Open();
+
+                // === CONTENT STARTS HERE (Header/Footer auto added) ===
 
                 Font headingFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 16);
                 Font normalFont = FontFactory.GetFont(FontFactory.HELVETICA, 11);
+                Font headingFontCheck = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 11);
 
-                document.Add(new Paragraph($"To,\nThe Bank Manager,\n{bankName}\n[Branch]\n\n", normalFont));
+                document.Add(new Paragraph($"To,\nThe Bank Manager,\n{bankName}\nTisco Branch\n\n", normalFont));
                 document.Add(new Paragraph($"Subject: Salary Statement for {Month} {Year}\n\n", headingFont));
-                // ⭐ Add Check No here
-                document.Add(new Paragraph($"Cheque / Check No: {checkNo}\n\n", normalFont));
+                document.Add(new Paragraph($"Cheque No: {checkNo}\n\n", headingFontCheck));
+
                 document.Add(new Paragraph(
                     "Dear Sir/Madam,\n\nPlease find below the list of employees whose salary "
                     + "should be credited to their respective bank accounts.\n\n", normalFont));
 
+                // TABLE
                 PdfPTable table = new PdfPTable(7) { WidthPercentage = 100 };
-                table.SetWidths(new float[] { 2f, 5f, 10f, 12f, 10f, 8f, 5f });
+                table.SetWidths(new float[] { 3f, 5f, 10f, 11f, 8f, 8f, 7f });
 
                 Font headerFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10);
                 string[] headers = { "S.No", "Emp Code", "Emp Name", "Bank Account", "Branch", "IFSC", "Amount" };
 
                 foreach (var h in headers)
-                    table.AddCell(new PdfPCell(new Phrase(h, headerFont)) { BackgroundColor = BaseColor.LIGHT_GRAY, Padding = 5 });
+                    table.AddCell(new PdfPCell(new Phrase(h, headerFont))
+                    { BackgroundColor = BaseColor.LIGHT_GRAY, Padding = 5 });
 
-                Font rowFont = FontFactory.GetFont(FontFactory.HELVETICA, 10);
+                Font rowFont = FontFactory.GetFont(FontFactory.HELVETICA, 9);
 
                 for (int i = 0; i < list.Count; i++)
                 {
@@ -1077,15 +1188,15 @@ namespace LHS_WEB_API.InterfaceServices
                     table.AddCell(new PdfPCell(new Phrase(item.EmpAcNo, rowFont)) { Padding = 5 });
                     table.AddCell(new PdfPCell(new Phrase(item.EmpBankBranch, rowFont)) { Padding = 5 });
                     table.AddCell(new PdfPCell(new Phrase(item.EmpIFSC, rowFont)) { Padding = 5 });
-                    table.AddCell(new PdfPCell(new Phrase(item.Amount.ToString("F2"), rowFont)) { Padding = 5 });
+                    table.AddCell(new PdfPCell(new Phrase(item.Amount.ToString("F2"), rowFont)) { Padding = 5, HorizontalAlignment = Element.ALIGN_RIGHT });
                 }
 
                 document.Add(table);
 
                 document.Add(new Paragraph(
                     "\n\nThank you.\n\nYours faithfully,\n\n____________________________\n" +
-                    "Authorized Signatory\n[Company Name]\n\n" +
-                    $"Date: {DateTime.Now:dd-MM-yyyy}\nPlace: [City]\n", normalFont));
+                    "Authorized Signatory\nLivelihood Systems\n\n" +
+                    $"Date: {DateTime.Now:dd-MM-yyyy}\nPlace: Jamshedpur\n", normalFont));
 
                 document.Close();
                 return ms.ToArray();
@@ -1093,187 +1204,6 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
-
-
-        //public async Task<byte[]> ExportSalariesToPdfAsync(string Month, int Year, int? deptId = 0)
-        //{
-        //    Month = Month.ToUpper();
-        //    byte[] databytes = new byte[] { };
-
-        //    // Fetch salary data
-        //    var lstSalaryExportForBank = await _context.EmployeeSalaries
-        //        .Join(_context.Employees, es => es.EmpId, e => e.Id, (es, e) => new { es, e })
-        //        .Join(_context.EmployeeBankDetails, x => x.e.Id, eb => eb.EmpId, (x, eb) => new { x, eb })
-        //        .Where(w =>
-        //            w.x.es.SalMonth.ToUpper() == Month &&
-        //            w.x.es.SalYear == Year &&
-        //            w.x.e.IsActive == true&&
-        //            w.x.es.IsActive == true &&
-        //            w.eb.IsActive == true &&
-        //            (deptId == 0 || w.x.e.DeptId == deptId)
-        //        )
-        //        .Select(s => new SalaryExportForBank
-        //        {
-        //            Amount = s.x.es.PaidAmt,
-        //            EmpAcNo = s.eb.ACNo,
-        //            EmpBankBranch = s.eb.Branch,
-        //            EmpIFSC = s.eb.IFSC,
-        //            EmpCode = s.x.e.EmpCode,
-        //            EmpName = s.x.e.EmpName.Trim()
-        //        })
-        //        .OrderBy(o => o.EmpName)
-        //        .ToListAsync();
-
-        //    if (!lstSalaryExportForBank.Any())
-        //        return databytes;
-
-        //    using (MemoryStream ms = new MemoryStream())
-        //    {
-        //        Document document = new Document(PageSize.A4, 20f, 20f, 20f, 20f);
-        //        PdfWriter writer = PdfWriter.GetInstance(document, ms);
-        //        document.Open();
-
-        //        // -------------------------------
-        //        // BANK LETTER HEADER
-        //        // -------------------------------
-        //        Font headingFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 16);
-        //        Font normalFont = FontFactory.GetFont(FontFactory.HELVETICA, 11);
-
-        //        document.Add(new Paragraph("To,\nThe Bank Manager,\n[Bank Name]\n[Branch]\n\n", normalFont));
-        //        document.Add(new Paragraph($"Subject: Salary Statement for {Month} {Year}\n\n", headingFont));
-        //        document.Add(new Paragraph(
-        //            "Dear Sir/Madam,\n\nPlease find below the list of employees whose salary "
-        //            + "should be credited to their respective bank accounts.\n\n", normalFont));
-
-        //        // -------------------------------
-        //        // SALARY TABLE (7 columns)
-        //        // -------------------------------
-        //        PdfPTable table = new PdfPTable(7)
-        //        {
-        //            WidthPercentage = 100
-        //        };
-
-        //        // Column widths (spread evenly)
-        //        table.SetWidths(new float[] { 2f, 5f, 10f, 12f, 10f, 8f, 5f });
-
-        //        Font headerFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10);
-
-        //        string[] headers =
-        //        {
-        //    "S. No.",
-        //    "Emp Code",
-        //    "Emp Name",
-        //    "Bank Account",
-        //    "Branch",
-        //    "IFSC",
-        //    "Amount"
-        //};
-
-        //        foreach (var h in headers)
-        //        {
-        //            PdfPCell cell = new PdfPCell(new Phrase(h, headerFont))
-        //            {
-        //                HorizontalAlignment = Element.ALIGN_LEFT,
-        //                BackgroundColor = BaseColor.LIGHT_GRAY,
-        //                Padding = 5
-        //            };
-        //            table.AddCell(cell);
-        //        }
-
-        //        Font rowFont = FontFactory.GetFont(FontFactory.HELVETICA, 10);
-
-        //        for (int i = 0; i < lstSalaryExportForBank.Count; i++)
-        //        {
-        //            var item = lstSalaryExportForBank[i];
-
-        //            table.AddCell(new PdfPCell(new Phrase((i + 1).ToString(), rowFont)) { Padding = 5 });
-        //            table.AddCell(new PdfPCell(new Phrase(item.EmpCode, rowFont)) { Padding = 5 });
-        //            table.AddCell(new PdfPCell(new Phrase(item.EmpName, rowFont)) { Padding = 5 });
-        //            table.AddCell(new PdfPCell(new Phrase(item.EmpAcNo, rowFont)) { Padding = 5 });
-        //            table.AddCell(new PdfPCell(new Phrase(item.EmpBankBranch, rowFont)) { Padding = 5 });
-        //            table.AddCell(new PdfPCell(new Phrase(item.EmpIFSC, rowFont)) { Padding = 5 });
-        //            table.AddCell(new PdfPCell(new Phrase(item.Amount.ToString("F2"), rowFont)) { Padding = 5 });
-        //        }
-
-        //        document.Add(table);
-
-        //        // -------------------------------
-        //        // SIGNATURE BLOCK
-        //        // -------------------------------
-        //        document.Add(new Paragraph(
-        //            "\n\nThank you.\n\n" +
-        //            "Yours faithfully,\n\n" +
-        //            "____________________________\n" +
-        //            "Authorized Signatory\n" +
-        //            "[Company Name]\n\n" +
-        //            $"Date: {DateTime.Now:dd-MM-yyyy}\n" +
-        //            "Place: [City]\n",
-        //            normalFont
-        //        ));
-
-        //        document.Close();
-        //        databytes = ms.ToArray();
-        //    }
-
-        //    return databytes;
-        //}
-
-        //public JsonResult SendSalarySlip(int Id)
-        //{
-        //    SalarySlip salarySlip = ProcessSalarySlip(Id);
-        //    ApiResult apiResult = new ApiResult();
-        //    if (salarySlip != null)
-        //    {
-        //        if (!string.IsNullOrEmpty(salarySlip.Employee.Email))
-        //        {
-        //            string subject = string.Format("Salary Slip for {0}, {1}", salarySlip.EmployeeSalary.SalMonth, salarySlip.EmployeeSalary.SalYear);
-        //            string body = "<i>Please do not reply to this message. Replies to this message are routed to an unmonitored mailbox.</i>";
-
-        //            string viewContent = Helpers.RenderViewToString(ControllerContext, "_SalarySlip", salarySlip);
-        //            string fileName = string.Format("{0}_{1}_{2}.pdf", salarySlip.Employee.EmpName, salarySlip.EmployeeSalary.SalMonth, salarySlip.EmployeeSalary.SalYear).Replace(" ", "_");
-        //            byte[] pdfBytes = null;
-        //            using (MemoryStream stream = new MemoryStream())
-        //            {
-        //                using (var writer = new PdfWriter(stream))
-        //                {
-        //                    using (var pdfDoc = new PdfDocument(writer))
-        //                    {
-        //                        pdfDoc.SetDefaultPageSize(PageSize.A4.Rotate());
-        //                        ConverterProperties converterProperties = new ConverterProperties();
-        //                        Document document = HtmlConverter.ConvertToDocument(viewContent, pdfDoc, converterProperties);
-        //                        document.Close();
-        //                        document.Flush();
-        //                        pdfBytes = stream.ToArray();
-        //                        List<CustomAttachment> attachments = new List<CustomAttachment>();
-        //                        CustomAttachment attachment = new CustomAttachment(pdfBytes, fileName, "application/pdf");
-        //                        attachments.Add(attachment);
-        //                        if (Helpers.SendEmail(salarySlip.Employee.Email, subject, body, attachments))
-        //                        {
-        //                            apiResult.IsSuccessful = true;
-        //                            apiResult.Message = "Salary Slip has been sent successfully to " + salarySlip.Employee.EmpName;
-        //                        }
-        //                        else
-        //                        {
-        //                            apiResult.IsSuccessful = false;
-        //                            apiResult.Message = "Unable to send Salary Slip to " + salarySlip.Employee.EmpName + ". Please try again.";
-        //                        }
-        //                    }
-        //                }
-        //            }
-        //        }
-        //        else
-        //        {
-        //            apiResult.IsSuccessful = false;
-        //            apiResult.Message = "Email Id is unavailable. Unable to send Salary Slip to " + salarySlip.Employee.EmpName + ".";
-        //        }
-        //    }
-        //    else
-        //    {
-        //        apiResult.IsSuccessful = false;
-        //        apiResult.Message = "Salary Slip is not available.";
-        //    }
-        //    return Json(apiResult, JsonRequestBehavior.DenyGet);
-        //}
         public decimal Calc_Weekly_Allowance(decimal Qty = 1.0M)
         {
             decimal value;
@@ -1299,30 +1229,8 @@ namespace LHS_WEB_API.InterfaceServices
             }
             return Math.Round(value, 2, MidpointRounding.AwayFromZero);
         }
-
-        //public static string RenderViewToString(ControllerContext context, string viewName, object model)
-        //{
-        //    if (string.IsNullOrEmpty(viewName))
-        //        viewName = context.RouteData.GetRequiredString("action");
-
-        //    ViewDataDictionary viewData = new ViewDataDictionary(model);
-
-        //    using (StringWriter sw = new StringWriter())
-        //    {
-        //        ViewEngineResult viewResult = ViewEngines.Engines.FindPartialView(context, viewName);
-        //        ViewContext viewContext = new ViewContext(context, viewResult.View, viewData, new TempDataDictionary(), sw);
-        //        viewResult.View.Render(viewContext, sw);
-
-        //        return sw.GetStringBuilder().ToString();
-        //    }
-        //}
-
-
-
+      
         #region Salary processed view and Master
-
-
-
 
         public async Task<ApiResult<List<EmployeeAttendanceDTO>>> GetEmployeeMonthlyAttendanceAsync(int? DeptId, string month, int year)
         {
