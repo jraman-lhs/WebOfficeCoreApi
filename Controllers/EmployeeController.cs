@@ -578,6 +578,9 @@ namespace LHS_WEB_API.Controllers
                 EmployeeType = dto.EmployeeType,
                 PermanentAddress = dto.PermanentAddress,
                 LocalAddress = dto.LocalAddress,
+                CTCAmount = dto.CTCAmount,
+                IsProTaxDeductionApplied = dto.IsProTaxDeductionApplied,
+                StateCode = dto.StateCode,
                 EmployeeBanks = dto.EmployeeBanks?.Select(b => new EmployeeBank
                 {
                     ACNo = b.AccountNumber,

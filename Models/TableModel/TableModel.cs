@@ -125,7 +125,11 @@ namespace LHS_WEB_API.Models.TableModel
             public decimal? TotalRemainingLeave { get; set; }
             public decimal? RemainingPaidLeave { get; set; }
             public decimal? RemainingCasualLeave { get; set; }
-            public decimal? RemainingFestivalLeave { get; set; }            
+            public decimal? RemainingFestivalLeave { get; set; }
+
+            public decimal? CTCAmount { get; set; }
+            public bool? IsProTaxDeductionApplied { get; set; }
+            public string? StateCode { get; set; }            
         }
 
 
@@ -450,6 +454,8 @@ namespace LHS_WEB_API.Models.TableModel
             [DisplayFormat(DataFormatString = "{0:0.00}", ApplyFormatInEditMode = true)]
             public decimal Scale_Total_Deduction { get; set; }
             public decimal Total_Deduction { get; set; }
+
+            public decimal? ProTax_Deduction { get; set; }     
             public decimal Scale_Total_Allowance { get; set; }
             public decimal Total_Allowance { get; set; }
             [DisplayFormat(DataFormatString = "{0:0.00}", ApplyFormatInEditMode = true)]
@@ -831,7 +837,55 @@ namespace LHS_WEB_API.Models.TableModel
         }
 
 
+        #region profession tax
 
+        [Table("ProfessionalTaxMaster")]
+        public class ProfessionalTaxMaster
+        {
+            [Key]
+            public int Id { get; set; }
+            public string PTNumber { get; set; }
+            public string StateName { get; set; }        
+            public string StateCode { get; set; }
+            public DateTime? EffectiveFrom { get; set; }
+            public DateTime? EffectiveTo { get; set; }
+
+            public string CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; } = DateTime.Now;
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+
+            public ICollection<ProfessionalTaxSlabMaster> Slabs { get; set; }
+        }
+
+
+        [Table("ProfessionalTaxSlabMaster")]
+        public class ProfessionalTaxSlabMaster
+        {
+            [Key]
+            public int Id { get; set; }
+            public int ProfessionalTaxMasterId { get; set; }
+            public decimal GrossSalaryFrom { get; set; }
+            public decimal GrossSalaryTo { get; set; }
+            public decimal YearlyTaxAmount { get; set; }
+            public decimal? MonthlyTaxAmount { get; set; }
+            public string CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; } = DateTime.Now;
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+         
+        }
+
+
+
+
+
+
+
+
+        #endregion
 
         #endregion
 

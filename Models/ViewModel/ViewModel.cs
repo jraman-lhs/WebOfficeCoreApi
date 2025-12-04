@@ -349,6 +349,9 @@ namespace LHS_WEB_API.Models.ViewModel
             public decimal? RemainingPaidLeave { get; set; }
             public decimal? RemainingCasualLeave { get; set; }
             public decimal? RemainingFestivalLeave { get; set; }
+
+            public decimal? CTCAmount { get; set; }
+            public bool? IsProTaxDeductionApplied { get; set; }
         }
         public class EmployeeBankDTO
         {
@@ -409,6 +412,11 @@ namespace LHS_WEB_API.Models.ViewModel
             public bool? IsInsuranceApplicable { get; set; }
             public string? InsuranceNo { get; set; }
             public string? InsuranceDocPath { get; set; }
+
+
+            public bool? IsProTaxDeductionApplied { get; set; }
+            public string? StateCode { get; set; }
+            public decimal? CTCAmount { get; set; }
         }
         public class EmployeeAttendanceDailyModel
         {

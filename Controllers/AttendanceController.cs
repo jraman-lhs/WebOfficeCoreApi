@@ -421,7 +421,7 @@ namespace LHS_WEB_API.Controllers
                 AddRow("Conveyance", es.Scale_Conv_Allow, es.Conv_Allow, "Advance", es.Scale_Deduction_Advance, es.Deduction_Advance);
                 AddRow("Education Allow", es.Scale_Edu_Allow, es.Edu_Allow, "Bonus Deduction", es.Scale_Deduction_Bonus, es.Deduction_Bonus);
                 AddRow("Special Allow", es.Scale_Spl_Allow, es.Spl_Allow, "Leave Deduction", es.Scale_Deduction_Leave, es.Deduction_Leave);
-                AddRow("Bonus", es.Scale_Earning_Bonus, es.Earning_Bonus, "", null, null);
+                AddRow("Bonus", es.Scale_Earning_Bonus, es.Earning_Bonus, "Pro Tax Deduction", null, es.ProTax_Deduction);
 
                 // Totals
                 AddRow("Total Earnings", es.Scale_Total_Earning, es.Total_Earning, "Total Deduction", es.Scale_Total_Deduction, es.Total_Deduction);

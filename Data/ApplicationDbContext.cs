@@ -38,6 +38,10 @@ namespace LHS_WEB_API.Data
         public DbSet<ProjectUser> ProjectUsers { get; set; }
         public DbSet<EmployeeWODMaster> EmployeeWODMasters { get; set; }
         public DbSet<SalaryMasterTransaction> SalaryMasterTransactions { get; set; }
+        public DbSet<ProfessionalTaxSlabMaster> ProfessionalTaxSlabMasters { get; set; }
+        public DbSet<ProfessionalTaxMaster> ProfessionalTaxMasters { get; set; }
+
+
         //public DbSet<Order> Orders { get; set; }
         //public DbSet<OrderItem> OrderItems { get; set; }
         //public DbSet<CompanyMaster> CompanyMasters { get; set; }

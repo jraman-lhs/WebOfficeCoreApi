@@ -644,6 +644,48 @@ namespace LHS_WEB_API.InterfaceServices
                             {
                                 empSalary.Scale_Total_Deduction = empSalary.Scale_PF_Employee + empSalary.Scale_PF_Employer + empSalary.Scale_ESIC_Employee + empSalary.Scale_ESIC_Employer + empSalary.Scale_TDS + empSalary.Scale_Deduction_Advance + empSalary.Scale_Deduction_Bonus + empSalary.Scale_Deduction_Leave;
                                 empSalary.Total_Deduction = empSalary.PF_Employee + empSalary.PF_Employer + empSalary.ESIC_Employee + empSalary.ESIC_Employer + empSalary.TDS + empSalary.Deduction_Advance + empSalary.Deduction_Bonus + empSalary.Deduction_Leave;
+
+                                //professional tax deduction calculation.
+
+                                // Step 1: calculate CTC
+                                decimal employeeCTC = Math.Round((decimal)employee.GrossSalary * 12, 2);
+
+                                // If Professional Tax applicable
+                                if (employee.IsProTaxDeductionApplied == true)
+                                {
+                                    var empStatCode = employee.StateCode == null ? "JH" : employee.StateCode;
+                                    // Step 2: get PT master (state based)
+                                    var ptMaster = _context.ProfessionalTaxMasters
+                                                        .Include(x => x.Slabs)
+                                                        .Where(x => x.StateCode == empStatCode && x.IsActive == true)
+                                                        .FirstOrDefault();
+
+                                    if (ptMaster != null)
+                                    {
+                                        // Step 3: Find correct slab
+                                        var matchedSlab = ptMaster.Slabs
+                                             .Where(s => s.IsActive == true &&
+                                                         employeeCTC >= s.GrossSalaryFrom &&
+                                                         employeeCTC <= s.GrossSalaryTo)
+                                             .FirstOrDefault();
+
+                                        if (matchedSlab != null)
+                                        {
+                                            // Step 4: Monthly tax calculation
+                                            decimal monthlyPT = matchedSlab.MonthlyTaxAmount
+                                                                 ?? Math.Round(matchedSlab.YearlyTaxAmount / 12, 2);
+
+                                            // Step 5: Add to salary deduction
+                                            empSalary.Total_Deduction += monthlyPT;
+                                            empSalary.ProTax_Deduction = monthlyPT;
+
+                                        }
+                                    }
+                                }
+
+                            //Deduction_Calculation_End:
+
+
                                 var GrossAmount = empSalary.Total_Earning - empSalary.Total_Deduction;
                                 empSalary.GrossAmt = Math.Round(GrossAmount, 2);
                                 empSalary.PaidAmt = Math.Round(GrossAmount, 0, MidpointRounding.AwayFromZero);
@@ -671,7 +713,7 @@ namespace LHS_WEB_API.InterfaceServices
                                 {
                                     empSalary.Adjustment = 0;
                                     empSalary.AdjustmentType = 1;
-                                }
+                                }                         
                             }
                         }
                         empSalary.Scale_Total_Allowance = empSalary.Scale_HRA + empSalary.Scale_Conv_Allow + empSalary.Scale_Weekly_Allow + empSalary.Scale_Spl_Allow + empSalary.Scale_Edu_Allow + empSalary.Scale_Earning_Advance + empSalary.Scale_Earning_Bonus + empSalary.Scale_Earning_Leave;

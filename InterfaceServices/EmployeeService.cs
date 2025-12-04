@@ -252,7 +252,11 @@ namespace LHS_WEB_API.InterfaceServices
                 IsFLApplicable = employee.IsFLApplicable ?? false,
                 IsInsuranceApplicable = employee.IsInsuranceApplicable ?? false,
 
-                InsuranceNo = employee.InsuranceNo,
+                InsuranceNo = employee.InsuranceNo,            
+                CTCAmount = Math.Round((decimal)employee.GrossSalary * 12, 2),
+
+                IsProTaxDeductionApplied = employee.IsProTaxDeductionApplied ?? false
+
                 // Serialize only DTO to avoid cycles:
                 //EmployeeBanksJson = employeeBanksDto != null
                 //    ? System.Text.Json.JsonSerializer.Serialize(employeeBanksDto)
@@ -352,6 +356,10 @@ namespace LHS_WEB_API.InterfaceServices
                 employee.IsCLApplicable = false;
                 employee.IsFLApplicable = false;
                 employee.IsInsuranceApplicable = false;
+
+                employee.IsProTaxDeductionApplied = true;
+
+                employee.CTCAmount = Math.Round((decimal)employee.GrossSalary * 12, 2);
 
                 _context.Employees.Add(employee);
                 await _context.SaveChangesAsync(); // Save to get Employee Id
@@ -780,7 +788,7 @@ namespace LHS_WEB_API.InterfaceServices
                 EmpDetails.IsFLApplicable = false;
                 EmpDetails.IsInsuranceApplicable = false;
 
-
+                EmpDetails.IsProTaxDeductionApplied = true;
                 // Create ASP.NET Identity user
                 var userToAdd = new ApplicationUser
                 {
@@ -1096,6 +1104,13 @@ namespace LHS_WEB_API.InterfaceServices
 
             if (updated.IsProfileCompleted.HasValue)
                 existing.IsProfileCompleted = updated.IsProfileCompleted;
+
+
+            if (updated.IsProTaxDeductionApplied.HasValue)
+                existing.IsProTaxDeductionApplied = updated.IsProTaxDeductionApplied;
+
+            if (updated.CTCAmount.HasValue)
+                existing.CTCAmount = Math.Round((decimal)updated.GrossSalary * 12, 2); ;
         }
 
         public async Task<Employee> UpdateAsync(Employee updatedEmployee)
