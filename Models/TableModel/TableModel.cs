@@ -235,57 +235,38 @@ namespace LHS_WEB_API.Models.TableModel
         }
 
 
-        [Table("OrderMaster")]
-        public class OrderMaster
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        //[Table("OrderMaster")]
+        //public class OrderMaster
+        //{
+        //    [Key]
+        //    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
 
-            public int Id { get; set; }
-            public string OrderNo { get; set; }
-            public string ClientName { get; set; }
-            public string CompanyName { get; set; }
-            public string CompanyGSTIN { get; set; }
-            public DateTime OrderStartDate { get; set; }
-            public DateTime OrderEndDate { get; set; }
-            public string OrderType { get; set; }
-            public decimal OrderValue { get; set; }
-            public decimal OrderPrice { get; set; } = 0;
-            public decimal OrderTax { get; set; } = 0;
-            public decimal OrderTotal { get; set; } = 0;
-            public decimal OrderDiscount { get; set; }        
-            public string PaymentTerms { get; set; }        
-            public string BillingAddress { get; set; }          
-            public string CreatedBy { get; set; }
-            public DateTime CreatedDate { get; set; }
-            public string Remarks { get; set; }
-            public string UpdatedBy { get; set; }
-            public DateTime? UpdatedDate { get; set; }
-            public bool IsActive { get; set; }
-            public bool IsOrderClosed { get; set; }
-        }
-
-
-
-        [Table("OrderDeptMapping")]
-        public class OrderDeptMapping
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public int Id { get; set; }
-            public int OrderId { get; set; }           
-        }
+        //    public int Id { get; set; }
+        //    public string OrderNo { get; set; }
+        //    public string ClientName { get; set; }
+        //    public string CompanyName { get; set; }
+        //    public string CompanyGSTIN { get; set; }
+        //    public DateTime OrderStartDate { get; set; }
+        //    public DateTime OrderEndDate { get; set; }
+        //    public string OrderType { get; set; }
+        //    public decimal OrderValue { get; set; }
+        //    public decimal OrderPrice { get; set; } = 0;
+        //    public decimal OrderTax { get; set; } = 0;
+        //    public decimal OrderTotal { get; set; } = 0;
+        //    public decimal OrderDiscount { get; set; }        
+        //    public string PaymentTerms { get; set; }        
+        //    public string BillingAddress { get; set; }          
+        //    public string CreatedBy { get; set; }
+        //    public DateTime CreatedDate { get; set; }
+        //    public string Remarks { get; set; }
+        //    public string UpdatedBy { get; set; }
+        //    public DateTime? UpdatedDate { get; set; }
+        //    public bool IsActive { get; set; }
+        //    public bool IsOrderClosed { get; set; }
+        //}
 
 
-        [Table("OrderEmpMapping")]
-        public class OrderEmpMapping
-        {
-            [Key]
-            [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-            public int Id { get; set; }
-            public int EmpId { get; set; }
-            public string EmpCode { get; set; }
-        }
+
 
 
 
@@ -630,42 +611,42 @@ namespace LHS_WEB_API.Models.TableModel
 
 
 
-        [Table("WO_ProjectTypes")]
-        public class ProjectType
-        {
-            [Key]
-            public int Id { get; set; }
-            public string Name { get; set; }
-            public string Description { get; set; }
-        }
+        //[Table("WO_ProjectTypes")]
+        //public class ProjectType
+        //{
+        //    [Key]
+        //    public int Id { get; set; }
+        //    public string Name { get; set; }
+        //    public string Description { get; set; }
+        //}
 
-        [Table("WO_Projects")]
-        public class Project
-        {
-            [Key]
-            public int Id { get; set; }
-            [ForeignKey("ProjectType")]
-            public int ProjectTypeId { get; set; }
-            public string Name { get; set; }
-            public string Description { get; set; }
-            public string ImageUrl { get; set; }
-            public DateTime StartDate { get; set; }
-            public DateTime EndDate { get; set; }
-            public string Permission { get; set; }
-            public ProjectType ProjectType { get; set; }
-        }
+        //[Table("WO_Projects")]
+        //public class Project
+        //{
+        //    [Key]
+        //    public int Id { get; set; }
+        //    [ForeignKey("ProjectType")]
+        //    public int ProjectTypeId { get; set; }
+        //    public string Name { get; set; }
+        //    public string Description { get; set; }
+        //    public string ImageUrl { get; set; }
+        //    public DateTime StartDate { get; set; }
+        //    public DateTime EndDate { get; set; }
+        //    public string Permission { get; set; }
+        //    public ProjectType ProjectType { get; set; }
+        //}
 
-        [Table("WO_ProjectUsers")]
-        public class ProjectUser
-        {
-            [Key]
-            public int Id { get; set; }
-            [ForeignKey("Project")]
-            public int ProjectId { get; set; }
-            public string UserId { get; set; }
-            public string UserType { get; set; }
-            public Project Project { get; set; }
-        }
+        //[Table("WO_ProjectUsers")]
+        //public class ProjectUser
+        //{
+        //    [Key]
+        //    public int Id { get; set; }
+        //    [ForeignKey("Project")]
+        //    public int ProjectId { get; set; }
+        //    public string UserId { get; set; }
+        //    public string UserType { get; set; }
+        //    public Project Project { get; set; }
+        //}
 
 
         [Table("Client")]
@@ -769,6 +750,7 @@ namespace LHS_WEB_API.Models.TableModel
             public DateTime? UpdatedDate { get; set; }
             public bool IsActive { get; set; }
         }
+    
 
         [Table("CompanyMaster")]
         public class CompanyMaster
@@ -781,8 +763,6 @@ namespace LHS_WEB_API.Models.TableModel
             public string ContactNo { get; set; }
             public string GSTINNo { get; set; }
             public int PaymentTermId { get; set; }
-
-
             public string Email { get; set; }
             public string Website { get; set; }           
             public string PAN { get; set; }
@@ -837,6 +817,36 @@ namespace LHS_WEB_API.Models.TableModel
         }
 
 
+
+        [Table("Project")]
+        public class Project
+        {
+            [Key]
+            public int ProjectId { get; set; }         
+            public string ProjectName { get; set; }    
+            public string Description { get; set; }
+            public string ImageUrl { get; set; }
+            public DateTime StartDate { get; set; }
+            public DateTime EndDate { get; set; }
+            public string Duration { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+        }
+
+
+        [Table("ProjectEmpMapping")]
+        public class ProjectEmpMapping
+        {
+            [Key]        
+            public int Id { get; set; }
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+            public int ProjectId { get; set; }
+        }
+
         #region profession tax
 
         [Table("ProfessionalTaxMaster")]
@@ -849,13 +859,11 @@ namespace LHS_WEB_API.Models.TableModel
             public string StateCode { get; set; }
             public DateTime? EffectiveFrom { get; set; }
             public DateTime? EffectiveTo { get; set; }
-
             public string CreatedBy { get; set; }
             public DateTime CreatedDate { get; set; } = DateTime.Now;
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
             public bool? IsActive { get; set; }
-
             public ICollection<ProfessionalTaxSlabMaster> Slabs { get; set; }
         }
 

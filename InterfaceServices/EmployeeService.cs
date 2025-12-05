@@ -252,8 +252,8 @@ namespace LHS_WEB_API.InterfaceServices
                 IsFLApplicable = employee.IsFLApplicable ?? false,
                 IsInsuranceApplicable = employee.IsInsuranceApplicable ?? false,
 
-                InsuranceNo = employee.InsuranceNo,            
-                CTCAmount = Math.Round((decimal)employee.GrossSalary * 12, 2),
+                InsuranceNo = employee.InsuranceNo,
+                CTCAmount = Math.Round((decimal)(employee.GrossSalary == null ? 0 : employee.GrossSalary)  * 12, 2),
 
                 IsProTaxDeductionApplied = employee.IsProTaxDeductionApplied ?? false
 

@@ -861,6 +861,7 @@ namespace LHS_WEB_API.InterfaceServices
                     EmpDeptCode = s.es_e_eb_d.d.DeptCode,
                     EmpDeptName = s.es_e_eb_d.d.DeptName
                 })
+                .OrderBy(o => o.EmpName)
                 .ToListAsync();
 
             if (BankTxtRecords.Any())
@@ -881,14 +882,14 @@ namespace LHS_WEB_API.InterfaceServices
 
                     var lstAllBOB = BankTxtRecords
                         .Where(b => b.EmpBankName.ToUpper() == "BANK OF BARODA")
-                        .OrderBy(o => o.EmpDeptName)
-                        .ThenBy(o => o.EmpName)
+                        .OrderBy(o => o.EmpName)
+                        .ThenBy(o => o.EmpDeptName)
                         .ToList();
 
                     var lstAllNonBOB = BankTxtRecords
                         .Where(b => b.EmpBankName.ToUpper() != "BANK OF BARODA")
-                        .OrderBy(o => o.EmpDeptName)
-                        .ThenBy(o => o.EmpName)
+                        .OrderBy(o => o.EmpName)
+                        .ThenBy(o => o.EmpDeptName)
                         .ToList();
 
                     // All-BOB Records
@@ -1039,7 +1040,7 @@ namespace LHS_WEB_API.InterfaceServices
 
        
         // Main method to generate PDFs
-        public async Task<SalaryPdfResult> ExportSalariesToPdfAsync(string Month, int Year, int? deptId = 0, string checkNoBob = "", string checkNoOther = "")
+        public async Task<SalaryPdfResult> ExportSalariesToPdfAsync(string Month, int Year, int? deptId = 0, string checkNoBob = "", string checkNoOther = "" ,string firstAccNo = "",string secondAccNo="")
         {
             Month = Month.ToUpper();
             SalaryPdfResult result = new SalaryPdfResult();
@@ -1082,8 +1083,8 @@ namespace LHS_WEB_API.InterfaceServices
                             .ToList();
 
             // Generate PDFs
-            result.BankOfBarodaPdf = GeneratePdf("Bank of Baroda", bobList, Month, Year , checkNoBob);
-            result.OtherBanksPdf = GeneratePdf("Other Banks", otherBanksList, Month, Year , checkNoOther);
+            result.BankOfBarodaPdf = GeneratePdf("Bank of Baroda", bobList, Month, Year , checkNoBob , firstAccNo);
+            result.OtherBanksPdf = GeneratePdf("Other Banks", otherBanksList, Month, Year , checkNoOther , secondAccNo);
 
             return result;
         }
@@ -1141,7 +1142,7 @@ namespace LHS_WEB_API.InterfaceServices
                     HorizontalAlignment = Element.ALIGN_CENTER,
                     Padding = 5
                 };
-                footer.AddCell(footerText);
+               // footer.AddCell(footerText);
 
                 // Page Number (Right Side, Big & Bold)
                 PdfPCell pageNumberCell = new PdfPCell(new Phrase(
@@ -1152,7 +1153,7 @@ namespace LHS_WEB_API.InterfaceServices
                     HorizontalAlignment = Element.ALIGN_RIGHT,
                     Padding = 5
                 };
-                footer.AddCell(pageNumberCell);
+               // footer.AddCell(pageNumberCell);
 
                 // Footer placed safely above the bottom margin
                 footer.WriteSelectedRows(
@@ -1163,28 +1164,27 @@ namespace LHS_WEB_API.InterfaceServices
             }
         }
 
-
-        private byte[] GeneratePdf(string bankName, List<SalaryExportForBank> list, string Month, int Year, string checkNo)
+        private byte[] GeneratePdf(string bankName, List<SalaryExportForBank> list, string Month, int Year, string checkNo, string accNo)
         {
             if (!list.Any()) return null;
 
+            decimal totalAmount = list.Sum(x => x.Amount);
+            int totalEmployees = list.Count;
+
             using (MemoryStream ms = new MemoryStream())
             {
-                Document document = new Document(PageSize.A4, 40f, 40f, 80f, 50f);
-                // top margin increased for header, bottom for footer
-
+                Document document = new Document(PageSize.A4, 40f, 40f, 55f, 45f);
                 PdfWriter writer = PdfWriter.GetInstance(document, ms);
 
-                // === LOAD LOGO ===
+                // === LOGO ===
                 string logoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "logo.png");
                 Image logo = Image.GetInstance(logoPath);
                 logo.ScaleAbsolute(105f, 35f);
 
-                // === FOOTER COLORS ===
+                // === FOOTER ===
                 BaseColor primary = new BaseColor(14, 116, 144);
                 Font footerFont = FontFactory.GetFont(FontFactory.HELVETICA, 7, BaseColor.WHITE);
 
-                // === ATTACH HEADER/FOOTER EVENT ===
                 writer.PageEvent = new PdfHeaderFooter
                 {
                     Logo = logo,
@@ -1194,56 +1194,554 @@ namespace LHS_WEB_API.InterfaceServices
 
                 document.Open();
 
-                // === CONTENT STARTS HERE (Header/Footer auto added) ===
+                // === FONTS ===
+                Font bold16 = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 16);
+                Font bold12 = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 12);
+                Font bold11 = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 11);
+                Font normal11 = FontFactory.GetFont(FontFactory.HELVETICA, 11);
+                Font bold10 = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10);
 
-                Font headingFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 16);
-                Font normalFont = FontFactory.GetFont(FontFactory.HELVETICA, 11);
-                Font headingFontCheck = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 11);
+                // DATE & PLACE
+                Paragraph datePlace = new Paragraph($"Date: {DateTime.Now:dd-MM-yyyy}\nPlace: Jamshedpur\n", normal11)
+                {
+                    Alignment = Element.ALIGN_RIGHT
+                };
+                document.Add(datePlace);
 
-                document.Add(new Paragraph($"To,\nThe Bank Manager,\n{bankName}\nTisco Branch\n\n", normalFont));
-                document.Add(new Paragraph($"Subject: Salary Statement for {Month} {Year}\n\n", headingFont));
-                document.Add(new Paragraph($"Cheque No: {checkNo}\n\n", headingFontCheck));
+                // BANK DETAILS
+                document.Add(new Paragraph($"To,\nThe Bank Manager,\n{bankName}\nTisco Branch\n", normal11));
+                document.Add(new Paragraph($"Subject: Salary Statement for {Month} {Year}\n", bold16));
+                //document.Add(new Paragraph($"Cheque No: {checkNo}\n", bold12));
 
-                document.Add(new Paragraph(
-                    "Dear Sir/Madam,\n\nPlease find below the list of employees whose salary "
-                    + "should be credited to their respective bank accounts.\n\n", normalFont));
+                // MAIN BODY
+                Paragraph intro = new Paragraph("", normal11);
+
+                intro.Add("Dear Sir/Madam,\n");
+                intro.Add("Please transfer the below given amount to their respective bank accounts.\n\n");
+
+                intro.Add(new Phrase("Total Amount: ", bold11));
+                intro.Add(new Phrase($"Rs. {totalAmount:F2}\n", normal11));
+
+                // === Cheque No + Account No together ===
+                intro.Add(new Phrase("Cheque No: ", bold11));
+                intro.Add(new Phrase($"{checkNo}   ", normal11));
+
+                intro.Add(new Phrase("Account No: ", bold11));
+                intro.Add(new Phrase($"{accNo}\n\n", normal11));
+
+                intro.Add("Payment details for Tisco / Jusco / Other Bank are listed below.");
+
+                intro.SpacingAfter = 2f;
+
+                document.Add(intro);
 
                 // TABLE
-                PdfPTable table = new PdfPTable(7) { WidthPercentage = 100 };
+                PdfPTable table = new PdfPTable(7)
+                {
+                    WidthPercentage = 100,
+                    SpacingBefore = 2f,
+                    SpacingAfter = 10f,
+                    KeepTogether = false
+                };
+
                 table.SetWidths(new float[] { 3f, 5f, 10f, 11f, 8f, 8f, 7f });
 
-                Font headerFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10);
                 string[] headers = { "S.No", "Emp Code", "Emp Name", "Bank Account", "Branch", "IFSC", "Amount" };
 
                 foreach (var h in headers)
-                    table.AddCell(new PdfPCell(new Phrase(h, headerFont))
-                    { BackgroundColor = BaseColor.LIGHT_GRAY, Padding = 5 });
+                {
+                    PdfPCell header = new PdfPCell(new Phrase(h, bold10))
+                    {
+                        BackgroundColor = BaseColor.LIGHT_GRAY,
+                        Padding = 5,
+                        HorizontalAlignment = Element.ALIGN_CENTER
+                    };
+                    table.AddCell(header);
+                }
 
                 Font rowFont = FontFactory.GetFont(FontFactory.HELVETICA, 9);
 
                 for (int i = 0; i < list.Count; i++)
                 {
                     var item = list[i];
+
                     table.AddCell(new PdfPCell(new Phrase((i + 1).ToString(), rowFont)) { Padding = 5 });
                     table.AddCell(new PdfPCell(new Phrase(item.EmpCode, rowFont)) { Padding = 5 });
                     table.AddCell(new PdfPCell(new Phrase(item.EmpName, rowFont)) { Padding = 5 });
                     table.AddCell(new PdfPCell(new Phrase(item.EmpAcNo, rowFont)) { Padding = 5 });
                     table.AddCell(new PdfPCell(new Phrase(item.EmpBankBranch, rowFont)) { Padding = 5 });
                     table.AddCell(new PdfPCell(new Phrase(item.EmpIFSC, rowFont)) { Padding = 5 });
-                    table.AddCell(new PdfPCell(new Phrase(item.Amount.ToString("F2"), rowFont)) { Padding = 5, HorizontalAlignment = Element.ALIGN_RIGHT });
+
+                    PdfPCell amt = new PdfPCell(new Phrase(item.Amount.ToString("F2"), rowFont))
+                    {
+                        Padding = 5,
+                        HorizontalAlignment = Element.ALIGN_RIGHT
+                    };
+                    table.AddCell(amt);
                 }
+
+                // TOTAL ROW
+                PdfPCell totalText = new PdfPCell(new Phrase("TOTAL", bold10))
+                {
+                    Colspan = 6,
+                    Padding = 6,
+                    HorizontalAlignment = Element.ALIGN_RIGHT,
+                    BackgroundColor = new BaseColor(230, 230, 230)
+                };
+                table.AddCell(totalText);
+
+                PdfPCell totalVal = new PdfPCell(new Phrase(totalAmount.ToString("F2"), bold10))
+                {
+                    Padding = 6,
+                    HorizontalAlignment = Element.ALIGN_RIGHT,
+                    BackgroundColor = new BaseColor(230, 230, 230)
+                };
+                table.AddCell(totalVal);
 
                 document.Add(table);
 
-                document.Add(new Paragraph(
-                    "\n\nThank you.\n\nYours faithfully,\n\n____________________________\n" +
-                    "Authorized Signatory\nLivelihood Systems\n\n" +
-                    $"Date: {DateTime.Now:dd-MM-yyyy}\nPlace: Jamshedpur\n", normalFont));
+                // SIGNATURE + AMOUNT IN WORDS
+                Paragraph footer = new Paragraph("", normal11);
+
+                footer.Add($"Total Employees: {totalEmployees}\n\n");
+
+                // ⭐ AMOUNT IN WORDS (Bold)
+                footer.Add(new Phrase("Amount in Words: ", normal11));
+                footer.Add(new Phrase($"{NumberToWordsIndian(totalAmount)} Only\n\n", bold11));
+
+                footer.Add("Thank you.\n\nYours faithfully,\n\n____________________________\n");
+                footer.Add("Authorized Signatory\nLivelihood Systems\n");
+                document.Add(footer);
+
 
                 document.Close();
                 return ms.ToArray();
             }
         }
+        public static string NumberToWordsIndian(decimal number)
+        {
+            if (number == 0)
+                return "Zero Rupees";
+
+            long rupees = (long)Math.Floor(number);
+            int paise = (int)((number - rupees) * 100);
+
+            return $"{ConvertNumberToWords(rupees)} Rupees" +
+                   (paise > 0 ? $" and {ConvertNumberToWords(paise)} Paise" : "");
+        }
+
+        private static string ConvertNumberToWords(long number)
+        {
+            if (number == 0)
+                return "Zero";
+
+            string[] units = { "", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine" };
+            string[] teens = { "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen" };
+            string[] tens = { "", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety" };
+
+            string words = "";
+
+            if ((number / 10000000) > 0)
+            {
+                words += ConvertNumberToWords(number / 10000000) + " Crore ";
+                number %= 10000000;
+            }
+
+            if ((number / 100000) > 0)
+            {
+                words += ConvertNumberToWords(number / 100000) + " Lakh ";
+                number %= 100000;
+            }
+
+            if ((number / 1000) > 0)
+            {
+                words += ConvertNumberToWords(number / 1000) + " Thousand ";
+                number %= 1000;
+            }
+
+            if ((number / 100) > 0)
+            {
+                words += ConvertNumberToWords(number / 100) + " Hundred ";
+                number %= 100;
+            }
+
+            if (number > 0)
+            {
+                if (number < 10)
+                    words += units[number];
+                else if (number < 20)
+                    words += teens[number - 10];
+                else
+                {
+                    words += tens[number / 10];
+                    if ((number % 10) > 0)
+                        words += " " + units[number % 10];
+                }
+            }
+
+            return words.Trim();
+        }
+
+
+        //private byte[] GeneratePdf(string bankName, List<SalaryExportForBank> list, string Month, int Year, string checkNo, string accNo)
+        //{
+        //    if (!list.Any()) return null;
+
+        //    decimal totalAmount = list.Sum(x => x.Amount);
+        //    int totalEmployees = list.Count;
+
+        //    using (MemoryStream ms = new MemoryStream())
+        //    {
+        //        // Slightly reduced top margin so content starts earlier
+        //        Document document = new Document(PageSize.A4, 40f, 40f, 55f, 45f);
+        //        PdfWriter writer = PdfWriter.GetInstance(document, ms);
+
+        //        // === LOGO ===
+        //        string logoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "logo.png");
+        //        Image logo = Image.GetInstance(logoPath);
+        //        logo.ScaleAbsolute(105f, 35f);
+
+        //        // === FOOTER ===
+        //        BaseColor primary = new BaseColor(14, 116, 144);
+        //        Font footerFont = FontFactory.GetFont(FontFactory.HELVETICA, 7, BaseColor.WHITE);
+
+        //        writer.PageEvent = new PdfHeaderFooter
+        //        {
+        //            Logo = logo,
+        //            FooterFont = footerFont,
+        //            FooterBg = primary
+        //        };
+
+        //        document.Open();
+
+        //        // === FONTS ===
+        //        Font bold16 = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 16);
+        //        Font bold12 = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 12);
+        //        Font bold11 = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 11);
+        //        Font normal11 = FontFactory.GetFont(FontFactory.HELVETICA, 11);
+        //        Font bold10 = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10);
+
+        //        // =====================================================
+        //        // DATE & PLACE (RIGHT ALIGNED)
+        //        // =====================================================
+        //        Paragraph datePlace = new Paragraph($"Date: {DateTime.Now:dd-MM-yyyy}\nPlace: Jamshedpur\n", normal11)
+        //        {
+        //            Alignment = Element.ALIGN_RIGHT
+        //        };
+        //        document.Add(datePlace);
+
+        //        // =====================================================
+        //        // BANK DETAILS
+        //        // =====================================================
+        //        document.Add(new Paragraph($"To,\nThe Bank Manager,\n{bankName}\nTisco Branch\n", normal11));
+        //        document.Add(new Paragraph($"Subject: Salary Statement for {Month} {Year}\n", bold16));
+        //        document.Add(new Paragraph($"Cheque No: {checkNo}\n", bold12));
+
+        //        // =====================================================
+        //        // MAIN TEXT (VERY CLEAN SPACING)
+        //        // =====================================================
+        //        Paragraph intro = new Paragraph("", normal11);
+
+        //        intro.Add("Dear Sir/Madam,\n");
+        //        intro.Add("Please find below the list of employees whose salary is to be credited to their respective bank accounts.\n\n");
+
+        //        intro.Add(new Phrase("Total Amount: ", bold11));
+        //        intro.Add(new Phrase($"Rs. {totalAmount:F2}\n", normal11));
+
+        //        intro.Add(new Phrase("Account No: ", bold11));
+        //        intro.Add(new Phrase($"{accNo}\n\n", normal11));
+
+        //        intro.Add("Payment details for Tisco / Jusco / Other Bank are listed below.");
+        //        intro.SpacingAfter = 2f;   // <<< KEY FIX: very small spacing
+
+        //        document.Add(intro);
+
+        //        // =====================================================
+        //        // TABLE – WILL NOT JUMP PAGE NOW
+        //        // =====================================================
+        //        PdfPTable table = new PdfPTable(7)
+        //        {
+        //            WidthPercentage = 100,
+        //            SpacingBefore = 2f,
+        //            SpacingAfter = 10f,
+
+        //            KeepTogether = false  // <<< MAIN FIX: allows table to start immediately
+        //        };
+
+        //        table.SetWidths(new float[] { 3f, 5f, 10f, 11f, 8f, 8f, 7f });
+
+        //        string[] headers = { "S.No", "Emp Code", "Emp Name", "Bank Account", "Branch", "IFSC", "Amount" };
+
+        //        foreach (var h in headers)
+        //        {
+        //            PdfPCell header = new PdfPCell(new Phrase(h, bold10))
+        //            {
+        //                BackgroundColor = BaseColor.LIGHT_GRAY,
+        //                Padding = 5,
+        //                HorizontalAlignment = Element.ALIGN_CENTER
+        //            };
+        //            table.AddCell(header);
+        //        }
+
+        //        Font rowFont = FontFactory.GetFont(FontFactory.HELVETICA, 9);
+
+        //        for (int i = 0; i < list.Count; i++)
+        //        {
+        //            var item = list[i];
+
+        //            table.AddCell(new PdfPCell(new Phrase((i + 1).ToString(), rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpCode, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpName, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpAcNo, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpBankBranch, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpIFSC, rowFont)) { Padding = 5 });
+
+        //            PdfPCell amt = new PdfPCell(new Phrase(item.Amount.ToString("F2"), rowFont))
+        //            {
+        //                Padding = 5,
+        //                HorizontalAlignment = Element.ALIGN_RIGHT
+        //            };
+        //            table.AddCell(amt);
+        //        }
+
+        //        // TOTAL ROW
+        //        PdfPCell totalText = new PdfPCell(new Phrase("TOTAL", bold10))
+        //        {
+        //            Colspan = 6,
+        //            Padding = 6,
+        //            HorizontalAlignment = Element.ALIGN_RIGHT,
+        //            BackgroundColor = new BaseColor(230, 230, 230)
+        //        };
+        //        table.AddCell(totalText);
+
+        //        PdfPCell totalVal = new PdfPCell(new Phrase(totalAmount.ToString("F2"), bold10))
+        //        {
+        //            Padding = 6,
+        //            HorizontalAlignment = Element.ALIGN_RIGHT,
+        //            BackgroundColor = new BaseColor(230, 230, 230)
+        //        };
+        //        table.AddCell(totalVal);
+
+        //        document.Add(table);
+
+        //        // =====================================================
+        //        // SIGNATURE — CLOSER TO TABLE
+        //        // =====================================================
+        //        Paragraph footer = new Paragraph("", normal11);
+        //        footer.Add($"Total Employees: {totalEmployees}\n\n");
+        //        footer.Add("Thank you.\n\nYours faithfully,\n\n____________________________\n");
+        //        footer.Add("Authorized Signatory\nLivelihood Systems\n");
+        //        document.Add(footer);
+
+        //        document.Close();
+        //        return ms.ToArray();
+        //    }
+        //}
+
+
+
+
+
+        //private byte[] GeneratePdf(string bankName, List<SalaryExportForBank> list, string Month, int Year, string checkNo, string accNo)
+        //{
+        //    if (!list.Any()) return null;
+
+        //    decimal totalAmount = list.Sum(x => x.Amount);
+        //    int totalEmployees = list.Count;
+
+        //    using (MemoryStream ms = new MemoryStream())
+        //    {
+        //        Document document = new Document(PageSize.A4, 40f, 40f, 80f, 50f);
+        //        PdfWriter writer = PdfWriter.GetInstance(document, ms);
+
+        //        // === LOAD LOGO ===
+        //        string logoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "logo.png");
+        //        Image logo = Image.GetInstance(logoPath);
+        //        logo.ScaleAbsolute(105f, 35f);
+
+        //        // === FOOTER ===
+        //        BaseColor primary = new BaseColor(14, 116, 144);
+        //        Font footerFont = FontFactory.GetFont(FontFactory.HELVETICA, 7, BaseColor.WHITE);
+
+        //        writer.PageEvent = new PdfHeaderFooter
+        //        {
+        //            Logo = logo,
+        //            FooterFont = footerFont,
+        //            FooterBg = primary
+        //        };
+
+        //        document.Open();
+
+        //        Font headingFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 16);
+        //        Font normalFont = FontFactory.GetFont(FontFactory.HELVETICA, 11);
+        //        Font headingFontCheck = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 11);
+        //        document.Add(new Paragraph(
+        //              $"Date: {DateTime.Now:dd-MM-yyyy}\nPlace: Jamshedpur\n",
+        //              normalFont
+        //          ));
+
+        //        document.Add(new Paragraph($"To,\nThe Bank Manager,\n{bankName}\nTisco Branch\n\n", normalFont));          
+        //        document.Add(new Paragraph($"Subject: Salary Statement for {Month} {Year}\n\n", headingFont));
+        //        document.Add(new Paragraph($"Cheque No: {checkNo}\n\n", headingFontCheck));
+
+        //        // 🔹 FIXED PARAGRAPH WITH TOTAL + ACCOUNT NO
+        //        document.Add(new Paragraph(
+        //            $"Dear Sir/Madam,\n\n" +
+        //            $"Please find below the list of employees whose salary is to be credited into their respective bank accounts.\n" +
+        //            $"The Cheque No - {checkNo} amounting to Rs. {totalAmount:F2} is enclosed.\n" +
+        //            $"A/c No - {accNo} for Tisco/Jusco/Other Bank Bonus payment as per details below.\n\n",
+        //            normalFont));
+
+        //        // === TABLE START ===
+        //        PdfPTable table = new PdfPTable(7) { WidthPercentage = 100 };
+        //        table.SetWidths(new float[] { 3f, 5f, 10f, 11f, 8f, 8f, 7f });
+
+        //        Font headerFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10);
+        //        string[] headers = { "S.No", "Emp Code", "Emp Name", "Bank Account", "Branch", "IFSC", "Amount" };
+
+        //        foreach (var h in headers)
+        //        {
+        //            table.AddCell(new PdfPCell(new Phrase(h, headerFont))
+        //            {
+        //                BackgroundColor = BaseColor.LIGHT_GRAY,
+        //                Padding = 5
+        //            });
+        //        }
+
+        //        Font rowFont = FontFactory.GetFont(FontFactory.HELVETICA, 9);
+
+        //        for (int i = 0; i < list.Count; i++)
+        //        {
+        //            var item = list[i];
+
+        //            table.AddCell(new PdfPCell(new Phrase((i + 1).ToString(), rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpCode, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpName, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpAcNo, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpBankBranch, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpIFSC, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.Amount.ToString("F2"), rowFont))
+        //            {
+        //                Padding = 5,
+        //                HorizontalAlignment = Element.ALIGN_RIGHT
+        //            });
+        //        }
+
+        //        // ⭐⭐⭐ ADD TOTAL ROW AT BOTTOM ⭐⭐⭐
+        //        Font totalFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10);
+
+        //        PdfPCell totalCell = new PdfPCell(new Phrase("TOTAL", totalFont))
+        //        {
+        //            Colspan = 6,
+        //            HorizontalAlignment = Element.ALIGN_RIGHT,
+        //            Padding = 6,
+        //            BackgroundColor = new BaseColor(230, 230, 230)
+        //        };
+        //        table.AddCell(totalCell);
+
+        //        PdfPCell totalValCell = new PdfPCell(new Phrase(totalAmount.ToString("F2"), totalFont))
+        //        {
+        //            Padding = 6,
+        //            HorizontalAlignment = Element.ALIGN_RIGHT,
+        //            BackgroundColor = new BaseColor(230, 230, 230)
+        //        };
+        //        table.AddCell(totalValCell);
+
+        //        document.Add(table);
+
+        //        // FOOTER PARAGRAPH
+        //        document.Add(new Paragraph(
+        //            $"\nTotal Employees: {totalEmployees}\n\n" +
+        //            "Thank you.\n\nYours faithfully,\n\n____________________________\n" +
+        //            "Authorized Signatory\nLivelihood Systems\n\n" , normalFont));
+
+        //        document.Close();
+        //        return ms.ToArray();
+        //    }
+        //}
+
+
+        //private byte[] GeneratePdf(string bankName, List<SalaryExportForBank> list, string Month, int Year, string checkNo ,string accNo)
+        //{
+        //    if (!list.Any()) return null;
+
+        //    using (MemoryStream ms = new MemoryStream())
+        //    {
+        //        Document document = new Document(PageSize.A4, 40f, 40f, 80f, 50f);
+        //        // top margin increased for header, bottom for footer
+
+        //        PdfWriter writer = PdfWriter.GetInstance(document, ms);
+
+        //        // === LOAD LOGO ===
+        //        string logoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "logo.png");
+        //        Image logo = Image.GetInstance(logoPath);
+        //        logo.ScaleAbsolute(105f, 35f);
+
+        //        // === FOOTER COLORS ===
+        //        BaseColor primary = new BaseColor(14, 116, 144);
+        //        Font footerFont = FontFactory.GetFont(FontFactory.HELVETICA, 7, BaseColor.WHITE);
+
+        //        // === ATTACH HEADER/FOOTER EVENT ===
+        //        writer.PageEvent = new PdfHeaderFooter
+        //        {
+        //            Logo = logo,
+        //            FooterFont = footerFont,
+        //            FooterBg = primary
+        //        };
+
+        //        document.Open();
+
+        //        // === CONTENT STARTS HERE (Header/Footer auto added) ===
+
+        //        Font headingFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 16);
+        //        Font normalFont = FontFactory.GetFont(FontFactory.HELVETICA, 11);
+        //        Font headingFontCheck = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 11);
+
+        //        document.Add(new Paragraph($"To,\nThe Bank Manager,\n{bankName}\nTisco Branch\n\n", normalFont));
+        //        document.Add(new Paragraph($"Subject: Salary Statement for {Month} {Year}\n\n", headingFont));
+        //        document.Add(new Paragraph($"Cheque No: {checkNo}\n\n", headingFontCheck));
+        //        //i want totalmaount and toatl amount clumn below also at final when table ends,
+
+        //        document.Add(new Paragraph(
+        //            $"Dear Sir/Madam,\n\nPlease find below the list of employees whose salary "
+        //            + "should be credited to their respective bank accounts. The Cheque No - {}\n\n ,Amount : {TotalAmount} is  attcahed with it ,A/c No - {accNo} for Tisco ,jusco ,Other Bank Bonus payment as per below.", normalFont));
+
+        //        // TABLE
+        //        PdfPTable table = new PdfPTable(7) { WidthPercentage = 100 };
+        //        table.SetWidths(new float[] { 3f, 5f, 10f, 11f, 8f, 8f, 7f });
+
+        //        Font headerFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10);
+        //        string[] headers = { "S.No", "Emp Code", "Emp Name", "Bank Account", "Branch", "IFSC", "Amount" };
+
+        //        foreach (var h in headers)
+        //            table.AddCell(new PdfPCell(new Phrase(h, headerFont))
+        //            { BackgroundColor = BaseColor.LIGHT_GRAY, Padding = 5 });
+
+        //        Font rowFont = FontFactory.GetFont(FontFactory.HELVETICA, 9);
+
+        //        for (int i = 0; i < list.Count; i++)
+        //        {
+        //            var item = list[i];
+        //            table.AddCell(new PdfPCell(new Phrase((i + 1).ToString(), rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpCode, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpName, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpAcNo, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpBankBranch, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.EmpIFSC, rowFont)) { Padding = 5 });
+        //            table.AddCell(new PdfPCell(new Phrase(item.Amount.ToString("F2"), rowFont)) { Padding = 5, HorizontalAlignment = Element.ALIGN_RIGHT });
+        //        }
+
+        //        document.Add(table);
+
+        //        document.Add(new Paragraph(
+        //            "\n\nThank you.\n\nYours faithfully,\n\n____________________________\n" +
+        //            "Authorized Signatory\nLivelihood Systems\n\n" +
+        //            $"Date: {DateTime.Now:dd-MM-yyyy}\nPlace: Jamshedpur\n", normalFont));
+
+        //        document.Close();
+        //        return ms.ToArray();
+        //    }
+        //}
 
 
         public decimal Calc_Weekly_Allowance(decimal Qty = 1.0M)

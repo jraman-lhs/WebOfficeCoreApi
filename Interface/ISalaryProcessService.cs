@@ -10,7 +10,7 @@ namespace LHS_WEB_API.Interface
 
         Task<byte[]> ExportSalariesToExcelAsync(string Month, int Year, int? deptId = 0);
 
-        Task<SalaryPdfResult> ExportSalariesToPdfAsync(string Month, int Year, int? deptId = 0, string checkNoBob = "", string checkNoOther = "");
+        Task<SalaryPdfResult> ExportSalariesToPdfAsync(string Month, int Year, int? deptId = 0, string checkNoBob = "", string checkNoOther = "" ,string firstAccNo = "", string secondAccNo = "");
 
 
         // New method for salary viewing

@@ -1,8 +1,10 @@
-﻿using LHS_WEB_API.Data;
+﻿using DocumentFormat.OpenXml.Spreadsheet;
+using LHS_WEB_API.Data;
 using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.ViewModel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using static LHS_WEB_API.Models.TableModel.TableModel;
 using static LHS_WEB_API.Models.ViewModel.ViewModel;
 
 namespace LHS_WEB_API.InterfaceServices
@@ -39,116 +41,202 @@ namespace LHS_WEB_API.InterfaceServices
             _emailService = emailService;
             _configuration = configuration;
         }
-
-        public Task<ApiResult> AddOrderMasterAsync(List<OrderDTO> models)
+        public async Task<ApiResult<PagedResult<OrderDTO>>> GetOrderMasterListAsync(
+                                                            int? deptId,
+                                                            string? month,
+                                                            int year,
+                                                            int pageNumber,
+                                                            int pageSize,
+                                                            int? companyId,
+                                                            int? clientId,
+                                                            string? searchOrderType,
+                                                            string? searchRate,
+                                                            string? searchOrderNo,
+                                                            string? searchOrderItemNo)
         {
-            throw new NotImplementedException();
+            var api = new ApiResult<PagedResult<OrderDTO>>();
+
+            var query = _context.Orders
+                .Include(o => o.OrderItems)
+                .Where(o => o.IsActive)
+                .AsQueryable();
+
+            // 🔹 Department filter
+            if (deptId.HasValue && deptId > 0)
+                query = query.Where(o => o.DeptId == deptId);
+
+            // 🔹 Company filter
+            if (companyId.HasValue && companyId > 0)
+                query = query.Where(o => o.CompanyId == companyId);
+
+            // 🔹 Client filter
+            if (clientId.HasValue && clientId > 0)
+                query = query.Where(o => o.ClientId == clientId);
+
+            // 🔹 Order Number search
+            if (!string.IsNullOrWhiteSpace(searchOrderNo))
+                query = query.Where(o => o.OrderNo.Contains(searchOrderNo));
+
+            // 🔹 Order Type search
+            if (!string.IsNullOrWhiteSpace(searchOrderType))
+                query = query.Where(o => o.OrderType.Contains(searchOrderType));
+
+            // 🔹 Rate search
+            if (!string.IsNullOrWhiteSpace(searchRate) && decimal.TryParse(searchRate, out decimal rateVal))
+                query = query.Where(o => o.Rate == rateVal);
+
+            // 🔹 Order Item No search (inside OrderItems)
+            if (!string.IsNullOrWhiteSpace(searchOrderItemNo))
+                query = query.Where(o => o.OrderItems.Any(i => i.ItemNo.Contains(searchOrderItemNo)));
+
+            // ⭐ Total before pagination
+            int total = await query.CountAsync();
+
+            var data = await query
+                .OrderByDescending(o => o.Id)
+                .Skip((pageNumber - 1) * pageSize)
+                .Take(pageSize)
+                .Select(o => new OrderDTO
+                {
+                    Id = o.Id,
+                    OrderNo = o.OrderNo,
+                    OrderCode = o.OrderCode,
+                    OrderType = o.OrderType,
+                    DeptId = o.DeptId,
+                    VendorId = o.VendorId,
+                    CompanyId = o.CompanyId,
+                    ClientId = o.ClientId,
+                    Rate = o.Rate,
+                    StartDate = o.StartDate,
+                    EndDate = o.EndDate,
+                    IsActive = o.IsActive,
+
+                    // 🔹 Map order items
+                    OrderItems = o.OrderItems
+                        .Where(i => i.IsActive)
+                        .Select(i => new OrderItemDTO
+                        {
+                            Id = i.Id,
+                            OrderId = i.OrderId,
+                            ItemNo = i.ItemNo,
+                            ItemCode = i.ItemCode,
+                            Name = i.Name,
+                            Description = i.Description,
+                            Rate = i.Rate,
+                            StartDate = i.StartDate,
+                            EndDate = i.EndDate,
+                            IsActive = i.IsActive
+                        }).ToList()
+
+                })
+                .ToListAsync();
+
+            // Populate PagedResult
+            api.Data = new PagedResult<OrderDTO>
+            {
+                Items = data,
+                PageNumber = pageNumber,
+                PageSize = pageSize,
+                TotalRecords = total
+            };
+
+            api.IsSuccessful = true;
+            api.Message = data.Count > 0 ? "Success" : "No Data Found";
+
+            return api;
         }
 
-        public Task<ApiResult> DeleteOrderMasterAsync(List<OrderDTO> models)
+
+
+
+        public async Task<ApiResult> AddOrderMasterAsync(OrderDTO model)
         {
-            throw new NotImplementedException();
+            var api = new ApiResult();
+
+            Order entity = new Order
+            {
+                OrderNo = model.OrderNo,
+                OrderCode = model.OrderCode,
+                OrderType = model.OrderType,
+                DeptId = model.DeptId,
+                VendorId = model.VendorId,
+                CompanyId = model.CompanyId,
+                ClientId = model.ClientId,
+                Rate = model.Rate,
+                StartDate = model.StartDate,
+                EndDate = model.EndDate,
+                CreatedBy = _appUserService.UserId,
+                CreatedDate = DateTime.Now,
+                IsActive = true
+            };
+
+            _context.Orders.Add(entity);
+            int res = await _context.SaveChangesAsync();
+
+            api.IsSuccessful = res > 0;
+            api.Message = res > 0 ? "Order added successfully." : "Failed to add order.";
+
+            return api;
         }
 
-        //public Task<ApiResult<PagedResult<OrderDTO>>> GetOrderMasterListAsync(int? deptId, string month, int year, int pageNumber, int pageSize, string empName, string searchEmpCode, string searchOrderType, string searchRate, string searchOrderNo, string searchOrderItemNo)
-        //{
-        //    throw new NotImplementedException();
-        //}
-
-        public Task<ApiResult<PagedResult<OrderDTO>>> GetOrderMasterListAsync(int? deptId, string month, int year, int pageNumber, int pageSize, int? componyId, int? clientId, string searchOrderType, string searchRate, string searchOrderNo, string searchOrderItemNo, string vendorId)
+        public async Task<ApiResult> UpdateOrderMasterAsync(OrderDTO model)
         {
-            throw new NotImplementedException();
+            var api = new ApiResult();
+
+            var entity = await _context.Orders.FindAsync(model.Id);
+            if (entity == null)
+            {
+                api.IsSuccessful = false;
+                api.Message = "Order not found.";
+                return api;
+            }
+
+            entity.OrderNo = model.OrderNo;
+            entity.OrderCode = model.OrderCode;
+            entity.OrderType = model.OrderType;
+            entity.DeptId = model.DeptId;
+            entity.VendorId = model.VendorId;
+            entity.CompanyId = model.CompanyId;
+            entity.ClientId = model.ClientId;
+            entity.Rate = model.Rate;
+            entity.StartDate = model.StartDate;
+            entity.EndDate = model.EndDate;
+            entity.UpdatedBy = _appUserService.UserId;
+            entity.UpdatedDate = DateTime.Now;
+
+            int res = await _context.SaveChangesAsync();
+
+            api.IsSuccessful = res > 0;
+            api.Message = res > 0 ? "Order updated successfully." : "Failed to update order.";
+
+            return api;
         }
 
-        public Task<ApiResult> UpdateOrderMasterAsync(List<OrderDTO> models)
+        public async Task<ApiResult> DeleteOrderMasterAsync(OrderDTO model)
         {
-            throw new NotImplementedException();
+            var api = new ApiResult();
+
+            var entity = await _context.Orders.FindAsync(model.Id);
+            if (entity == null)
+            {
+                api.IsSuccessful = false;
+                api.Message = "Order not found.";
+                return api;
+            }
+
+            entity.IsActive = false;
+            entity.UpdatedBy = _appUserService.UserId;
+            entity.UpdatedDate = DateTime.Now;
+
+            int res = await _context.SaveChangesAsync();
+
+            api.IsSuccessful = res > 0;
+            api.Message = res > 0 ? "Order deleted successfully." : "Failed to delete order.";
+
+            return api;
         }
 
-
- //       public async Task<ApiResult<PagedResult<DoWoMasterDTO>>> GetOrderMasterListAsync(
- //   int? deptId, string month, int year, int pageNumber, int pageSize,
- //int? componyId, int? clientId, string? searchOrderType, string? searchRate, string? searchOrderNo, string? searchOrderItemNo, int? vendorId)
- //       {
- //           var apiResult = new ApiResult<PagedResult<DoWoMasterDTO>>();
-
- //           var query = _context.Orders
- //                .Include(w => w.OrderItems)
- //                .Join(_context.Departments, O => O.Id, D => D.Id, (O, D) => new { O, D })
- //                .Join(_context.CompanyMasters, O_D => O_D.O.CompanyId, CM => CM.Id, (O_D, C) => new { O_D, C })
- //               .AsQueryable();
-
- //           // 🔍 Filters
-
- //           if (deptId.HasValue && deptId > 0)
- //               query = query.Where(w => w.O_D.O.DeptId == deptId);
-
- //           if (componyId.HasValue && componyId > 0)
- //               query = query.Where(w => w.O_D.O.CompanyId == componyId);
-
-
- //           if (clientId.HasValue && clientId > 0)
- //               query = query.Where(w => w.O_D.O.ClientId == clientId);
-
- //           if (vendorId.HasValue && vendorId > 0)
- //               query = query.Where(w => w.O_D.O.VendorId == vendorId);
-
-
- //           if (!string.IsNullOrEmpty(searchOrderType))
- //               query = query.Where(w => w.O_D.O.OrderType.Contains(searchOrderType));
-
- //           if (!string.IsNullOrEmpty(searchRate) && decimal.TryParse(searchRate, out var rateValue))
- //               query = query.Where(w => w.O_D.O.Rate == rateValue);
-
-
- //           if (!string.IsNullOrEmpty(searchOrderNo))
- //               query = query.Where(w => w.O_D.O.OrderNo == searchOrderNo);
-
- //           if (!string.IsNullOrEmpty(searchOrderItemNo))
- //               query = query.Where(w => w.O_D.O.OrderItems.Where(w => w.ItemNo).OrderItemNo.Contains(searchOrderItemNo));
-
- //           var totalRecords = await query.CountAsync();
-
- //           var data = await query
- //               .OrderBy(w => w.WO.Id)
- //               .Skip((pageNumber - 1) * pageSize)
- //               .Take(pageSize)
- //               .Select(s => new DoWoMasterDTO
- //               {
- //                   Id = s.WO.Id,
- //                   EmpCode = s.E.EmpCode,
- //                   EmpName = s.E.EmpName,
- //                   EmpId = s.E.Id,
- //                   OrderType = s.WO.OrderType,
- //                   OrderNo = s.WO.OrderNo,
- //                   OrderItemNo = s.WO.OrderItemNo,
- //                   Rate = s.WO.Rate,
- //                   ValidFrom = s.WO.ValidFrom,
- //                   ValidTo = s.WO.ValidTo,
- //                   CreatedBy = _context.Users.Where(w => w.Id == s.WO.CreatedBy).Select(u => u.UserName).FirstOrDefault(),
- //                   CreatedDate = s.WO.CreatedDate,
- //                   UpdatedBy = _context.Users.Where(w => w.Id == s.WO.UpdatedBy).Select(u => u.UserName).FirstOrDefault(),
- //                   UpdatedDate = s.WO.UpdatedDate,
- //                   IsActive = s.WO.IsActive
- //               })
- //               .ToListAsync();
-
- //           apiResult.Data = new PagedResult<DoWoMasterDTO>
- //           {
- //               Items = data,
- //               PageNumber = pageNumber,
- //               PageSize = pageSize,
- //               TotalRecords = totalRecords
- //           };
-
- //           apiResult.IsSuccessful = data.Count > 0;
- //           apiResult.Message = apiResult.IsSuccessful ? "Success" : "No Data found.";
-
- //           return apiResult;
- //       }
-
-
-
+      
 
 
 

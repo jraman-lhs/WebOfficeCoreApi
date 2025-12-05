@@ -887,18 +887,22 @@ namespace LHS_WEB_API.Models.ViewModel
         public class OrderDTO
         {
             public int Id { get; set; }
-            public string OrderCode { get; set; }    
-            public string OrderType { get; set; }    
+            public string OrderNo { get; set; }
+            public string OrderCode { get; set; }
+            public string OrderType { get; set; }
+            public int DeptId { get; set; }
+            public int VendorId { get; set; }
+            public int CompanyId { get; set; }
+            public int ClientId { get; set; }
             public decimal? Rate { get; set; }
             public DateTime? StartDate { get; set; }
-            public DateTime? EndDate { get; set; }         
+            public DateTime? EndDate { get; set; }
             public string? CreatedBy { get; set; }
             public DateTime? CreatedDate { get; set; }
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
             public bool IsActive { get; set; }
-
-            List<OrderItemDTO> OrderItems { get; set; }
+            public ICollection<OrderItemDTO> OrderItems { get; set; }
         }
 
 
@@ -906,7 +910,8 @@ namespace LHS_WEB_API.Models.ViewModel
         {
             public int Id { get; set; }
             public int OrderId { get; set; }
-            public string OrderCode { get; set; }
+            public string ItemNo { get; set; }
+            public string ItemCode { get; set; }
             public string Name { get; set; }
             public string Description { get; set; }
             public decimal? Rate { get; set; }
@@ -937,6 +942,36 @@ namespace LHS_WEB_API.Models.ViewModel
         //    public string EmpIFSC { get; set; }
         //    public decimal Amount { get; set; }
         //}
+
+
+
+
+
+       
+
+        public class OrderSearchVM
+        {
+            public int? DeptId { get; set; }      
+            public int? CompanyId { get; set; }
+            public int? ClientId { get; set; }
+            public string? OrderNo { get; set; }
+            public string? OrderType { get; set; }
+
+            public int PageNumber { get; set; } = 1;
+            public int PageSize { get; set; } = 10;
+        }
+
+
+
+
+
+
+
+
+
+
+
+
 
         #endregion
 

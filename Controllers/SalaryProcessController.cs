@@ -105,12 +105,12 @@ namespace LHS_WEB_API.Controllers
 
 
         [HttpGet("ExportSalariesToPdf")]
-        public async Task<IActionResult> ExportSalariesToPdf(string Month = "", int Year = 0, int? deptId = 0 ,string checkNoBob = "" ,string checkNoOther = "")
+        public async Task<IActionResult> ExportSalariesToPdf(string Month = "", int Year = 0, int? deptId = 0 ,string checkNoBob = "" ,string checkNoOther = "" , string firstAccNo = "", string secondAccNo = "")
         {
             if (string.IsNullOrEmpty(Month) || Year == 0)
                 return BadRequest("Month and Year are required.");
 
-            var pdfResult = await _service.ExportSalariesToPdfAsync(Month, Year, deptId , checkNoBob, checkNoOther);
+            var pdfResult = await _service.ExportSalariesToPdfAsync(Month, Year, deptId , checkNoBob, checkNoOther , firstAccNo , secondAccNo);
 
             if ((pdfResult.BankOfBarodaPdf == null || pdfResult.BankOfBarodaPdf.Length == 0) &&
                 (pdfResult.OtherBanksPdf == null || pdfResult.OtherBanksPdf.Length == 0))
