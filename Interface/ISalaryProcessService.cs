@@ -24,5 +24,24 @@ namespace LHS_WEB_API.Interface
         Task<ApiResult> DeleteProcessedSalary(List<EmployeeProcessedSalaryDTO> salaryProcessedModels);
 
         Task<SalarySlip> ProcessSalarySlip(int Id, string month, int year, string empCode);
+
+
+
+        Task<object> GetHRMasterMappingAsync(
+     int? tenantId,
+     int? clientId,
+     int? companyId,
+     int? empId,
+     int pageNumber = 1,
+     int pageSize = 20,
+     string? sortColumn = null,
+     string? sortDirection = "asc"
+ );
+
+
+
+
+
+
     }
 }

@@ -139,6 +139,26 @@ namespace LHS_WEB_API.Controllers
         #endregion
 
 
+        [HttpGet("HRMasterMapping")]
+        public async Task<IActionResult> GetHRMasterMapping(
+        int pageNumber = 1,
+        int pageSize = 20,
+        string? sortColumn = null,
+        string? sortDirection = "asc",
+        int? tenantId = null,
+        int? clientId = null,
+        int? companyId = null,
+        int? empId = null)
+        {
+            var result = await _service.GetHRMasterMappingAsync(
+                tenantId, clientId, companyId, empId,
+                pageNumber, pageSize,
+                sortColumn, sortDirection
+            );
+
+            return Ok(result);
+        }
+
 
 
     }

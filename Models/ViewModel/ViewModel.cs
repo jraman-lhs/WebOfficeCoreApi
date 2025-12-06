@@ -1054,6 +1054,41 @@ namespace LHS_WEB_API.Models.ViewModel
             public string Subject { get; set; }
             public string Message { get; set; }
         }
+
+
+        public class HRMasterMappingDto
+        {
+            public int? TenantId { get; set; }
+            public string? TenantName { get; set; }
+
+            public int? ClientId { get; set; }
+            public string? ClientName { get; set; }
+
+            public int? CompanyId { get; set; }
+            public string? CompanyName { get; set; }
+
+            public int? DeptId { get; set; }
+            public string? DepartmentName { get; set; }
+
+            public int? ProjectId { get; set; }
+            public string? ProjectName { get; set; }
+
+            public int? EmployeeId { get; set; }
+            public string? EmployeeName { get; set; }
+
+            public int? OrderId { get; set; }
+            public string? OrderNo { get; set; }
+            public string? OrderCode { get; set; }
+            public string? OrderType { get; set; }
+
+            public int? OrderItemId { get; set; }
+            public string? ItemNo { get; set; }
+            public string? ItemCode { get; set; }
+            public string? OrderItemName { get; set; }
+            public string? OrderItemDescription { get; set; }
+            public decimal? OrderItemRate { get; set; }
+        }
+
         #endregion
     }
 }

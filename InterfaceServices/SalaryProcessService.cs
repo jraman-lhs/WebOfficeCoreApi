@@ -14,6 +14,7 @@ using Microsoft.AspNetCore.Mvc.ViewEngines;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 using System.Drawing;
 using System.Globalization;
 using System.IO.Compression;
@@ -22,6 +23,7 @@ using System.Reflection.Metadata;
 using System.Text;
 using static LHS_WEB_API.Models.TableModel.TableModel;
 using static LHS_WEB_API.Models.ViewModel.ViewModel;
+using static Org.BouncyCastle.Math.EC.ECCurve;
 using Document = iTextSharp.text.Document;
 using Font = iTextSharp.text.Font;
 using Rectangle = iTextSharp.text.Rectangle;
@@ -2035,7 +2037,60 @@ namespace LHS_WEB_API.InterfaceServices
 
             return result;
         }
-    
+
+
+        public async Task<object> GetHRMasterMappingAsync(
+              int? tenantId, int? clientId, int? companyId, int? empId,
+              int pageNumber, int pageSize,
+              string? sortColumn, string? sortDirection)
+        {
+            var data = new List<Dictionary<string, object>>();
+
+            using var conn = new SqlConnection(_configuration.GetConnectionString("DefaultConnection"));
+            using var cmd = new SqlCommand("Get_HRMasterFullMapping", conn);
+
+            cmd.CommandType = CommandType.StoredProcedure;
+            cmd.Parameters.AddWithValue("@TenantId", tenantId ?? (object)DBNull.Value);
+            cmd.Parameters.AddWithValue("@ClientId", clientId ?? (object)DBNull.Value);
+            cmd.Parameters.AddWithValue("@CompanyId", companyId ?? (object)DBNull.Value);
+            cmd.Parameters.AddWithValue("@EmpId", empId ?? (object)DBNull.Value);
+
+            await conn.OpenAsync();
+            var reader = await cmd.ExecuteReaderAsync();
+
+            while (await reader.ReadAsync())
+            {
+                var row = new Dictionary<string, object>();
+                for (int i = 0; i < reader.FieldCount; i++)
+                {
+                    row[reader.GetName(i)] = reader.IsDBNull(i) ? null : reader.GetValue(i);
+                }
+                data.Add(row);
+            }
+
+            // Sorting
+            if (!string.IsNullOrEmpty(sortColumn) && data.Count > 0 && data[0].ContainsKey(sortColumn))
+            {
+                data = sortDirection?.ToLower() == "desc"
+                    ? data.OrderByDescending(x => x[sortColumn]).ToList()
+                    : data.OrderBy(x => x[sortColumn]).ToList();
+            }
+
+            // Pagination
+            pageNumber = Math.Max(pageNumber, 1);
+            pageSize = Math.Max(pageSize, 1);
+
+            return new
+            {
+                totalRecords = data.Count,
+                data = data.Skip((pageNumber - 1) * pageSize).Take(pageSize).ToList()
+            };
+        }
+
+
+
+
+
         #endregion
 
     }
