@@ -47,8 +47,8 @@ namespace LHS_WEB_API.InterfaceServices
             if (!string.IsNullOrWhiteSpace(searchItemCode))
                 query = query.Where(o => o.ItemCode.Contains(searchItemCode));
 
-            if (!string.IsNullOrWhiteSpace(searchName))
-                query = query.Where(o => o.Name.Contains(searchName));
+            //if (!string.IsNullOrWhiteSpace(searchName))
+            //    query = query.Where(o => o.Name.Contains(searchName));
 
             if (!string.IsNullOrWhiteSpace(searchRate) && decimal.TryParse(searchRate, out decimal rateVal))
                 query = query.Where(o => o.Rate == rateVal);
@@ -64,8 +64,7 @@ namespace LHS_WEB_API.InterfaceServices
                     Id = o.Id,
                     OrderId = o.OrderId,
                     ItemNo = o.ItemNo,
-                    ItemCode = o.ItemCode,
-                    Name = o.Name,
+                    ItemCode = o.ItemCode,                    
                     Description = o.Description,
                     Rate = o.Rate,
                     StartDate = o.StartDate,
@@ -117,8 +116,7 @@ namespace LHS_WEB_API.InterfaceServices
                     {
                         OrderId = model.OrderId,
                         ItemNo = model.ItemNo,
-                        ItemCode = model.ItemCode,
-                        Name = model.Name,
+                        ItemCode = model.ItemCode,                       
                         Description = model.Description,
                         Rate = model.Rate,
                         StartDate = model.StartDate,
@@ -175,7 +173,7 @@ namespace LHS_WEB_API.InterfaceServices
 
                     existing.ItemNo = model.ItemNo;
                     existing.ItemCode = model.ItemCode;
-                    existing.Name = model.Name;
+                   // existing.Name = model.Name;
                     existing.Description = model.Description;
                     existing.Rate = model.Rate;
                     existing.StartDate = model.StartDate;

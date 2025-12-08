@@ -436,11 +436,11 @@ namespace LHS_WEB_API.InterfaceServices
         {
             var apiResult = new ApiResult<List<CustomSelectListItem>>();
 
-            var companies = await _context.Companies
+            var companies = await _context.CompanyMasters
                 .Select(c => new CustomSelectListItem
                 {
-                    Value = c.CompanyId.ToString(),
-                    Text = c.CompanyName
+                    Value = c.Id.ToString(),
+                    Text = c.Name
                 })
                 .ToListAsync();
 
@@ -455,11 +455,11 @@ namespace LHS_WEB_API.InterfaceServices
         {
             var apiResult = new ApiResult<List<CustomSelectListItem>>();
 
-            var clients = await _context.Clients
+            var clients = await _context.ClientMasters
                 .Select(c => new CustomSelectListItem
                 {
-                    Value = c.ClientId.ToString(),
-                    Text = c.ClientName
+                    Value = c.Id.ToString(),
+                    Text = c.Name
                 })
                 .ToListAsync();
 
@@ -469,10 +469,6 @@ namespace LHS_WEB_API.InterfaceServices
 
             return apiResult;
         }
-
-
-
-
 
         public async Task<ApiResult<List<CustomSelectListItem>>> GetSalaryMasterAsync()
         {
@@ -513,7 +509,24 @@ namespace LHS_WEB_API.InterfaceServices
 
         }
 
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetOrderListAsync(int companyId ,int clientId ,int deptId)
+        {
+            var apiResult = new ApiResult<List<CustomSelectListItem>>();
 
+            var companies = await _context.Orders.Where(w => w.CompanyId == companyId && w.ClientId == clientId && w.DeptId == deptId)
+                .Select(c => new CustomSelectListItem
+                {
+                    Value = c.Id.ToString(),
+                    Text = c.OrderNo
+                })
+                .ToListAsync();
+
+            apiResult.IsSuccessful = companies.Any();
+            apiResult.Message = companies.Any() ? "Success" : "No data found";
+            apiResult.Data = companies;
+
+            return apiResult;
+        }
 
     }
 }

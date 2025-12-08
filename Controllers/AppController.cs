@@ -84,6 +84,13 @@ namespace LHS_WEB_API.Controllers
         }
 
 
+        [HttpGet("GetOrderList")]
+        public async Task<ActionResult<List<CustomSelectListItem>>> GetOrderList(int companyId, int clientId, int deptId)
+        {
+            var data = await _service.GetOrderListAsync(companyId,clientId,deptId);
+            return Ok(data);
+        }
+
 
     }
 }

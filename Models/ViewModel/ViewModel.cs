@@ -922,6 +922,9 @@ namespace LHS_WEB_API.Models.ViewModel
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
             public bool IsActive { get; set; }
+            public decimal? Quantity { get; set; }
+            public decimal? Amount { get; set; }
+            public string UOM { get; set; }
         }
 
         // Model to return two PDFs
@@ -1060,27 +1063,20 @@ namespace LHS_WEB_API.Models.ViewModel
         {
             public int? TenantId { get; set; }
             public string? TenantName { get; set; }
-
             public int? ClientId { get; set; }
             public string? ClientName { get; set; }
-
             public int? CompanyId { get; set; }
             public string? CompanyName { get; set; }
-
             public int? DeptId { get; set; }
             public string? DepartmentName { get; set; }
-
             public int? ProjectId { get; set; }
             public string? ProjectName { get; set; }
-
             public int? EmployeeId { get; set; }
             public string? EmployeeName { get; set; }
-
             public int? OrderId { get; set; }
             public string? OrderNo { get; set; }
             public string? OrderCode { get; set; }
             public string? OrderType { get; set; }
-
             public int? OrderItemId { get; set; }
             public string? ItemNo { get; set; }
             public string? ItemCode { get; set; }
@@ -1088,6 +1084,131 @@ namespace LHS_WEB_API.Models.ViewModel
             public string? OrderItemDescription { get; set; }
             public decimal? OrderItemRate { get; set; }
         }
+
+
+        public class OrderBillingDTO
+        {
+            public int Id { get; set; }
+            public string BillNo { get; set; }
+            public int CompanyId { get; set; }
+            public string Company { get; set; }
+            public int ClientId { get; set; }
+            public string Client { get; set; }
+            public int DeptId { get; set; }
+            public int Department { get; set; }
+            public string OrderNo { get; set; }
+            public int OrderId { get; set; }
+            public decimal OrderValue { get; set; }
+            public DateTime BillDate { get; set; }
+            public decimal BillAmount { get; set; }
+            public decimal GstAmount { get; set; }
+            public string StatusCode { get; set; }
+            public decimal TotalBillingAmount { get; set; }
+            public string Remarks { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+            public List<OrderBillingItemDTO> OrderBillingItems { get; set; }
+            public List<OrderBillingTransactionDTO> OrderBillingTransactions { get; set; }
+        }
+
+
+        public class OrderBillingAddDTO
+        {
+            public int? Id { get; set; }
+            public string BillNo { get; set; }
+            public int? CompanyId { get; set; }     
+            public int? ClientId { get; set; }  
+            public int? DeptId { get; set; }       
+            public int? OrderId { get; set; }
+            public decimal? OrderValue { get; set; }
+            public DateTime? BillDate { get; set; }
+            public decimal? BillAmount { get; set; }
+            public decimal? GstAmount { get; set; } 
+            public decimal? TotalBillingAmount { get; set; }
+            public string Remarks { get; set; } 
+            public bool? IsActive { get; set; }
+            public List<OrderBillingItemAddDTO> OrderBillingItems { get; set; }         
+        }
+
+
+        public class OrderBillingItemDTO
+        {
+            public int Id { get; set; }
+            public int OrderBillingId { get; set; }
+            public string ItemNo { get; set; }
+            public string Description { get; set; }
+            public decimal Rate { get; set; }
+            public decimal Amount { get; set; }
+            public string UOM { get; set; }
+            public decimal TotalBillingAmount { get; set; }
+            public string Remarks { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+        }
+
+
+        public class OrderBillingItemAddDTO
+        {
+            public int? Id { get; set; }
+            public int OrderBillingId { get; set; }
+            public string ItemNo { get; set; }
+            public string Description { get; set; }
+            public decimal Rate { get; set; }
+            public decimal Amount { get; set; }
+            public string UOM { get; set; }
+            public decimal TotalBillingAmount { get; set; }
+            public string Remarks { get; set; }          
+            public bool? IsActive { get; set; }
+        }
+
+
+        public class OrderBillingStatusDTO
+        {       
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Description { get; set; }
+            public decimal Rate { get; set; }
+            public decimal Amount { get; set; }
+            public string UOM { get; set; }
+            public int CurrentStatusCode { get; set; }
+            public int NextStatusCode { get; set; }
+            public int PreviousStatusCode { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+        }
+
+
+        public class OrderBillingTransactionDTO
+        {       
+            public int Id { get; set; }
+            public int OrderBillingId { get; set; }
+            public int StatusCode { get; set; }
+            public string Remarks { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+        }
+
+
+
+
+
+
+
+
+
+
 
         #endregion
     }

@@ -719,6 +719,7 @@ namespace LHS_WEB_API.Models.TableModel
             public int ClientId { get; set; }
             public int? TenantId { get; set; }
             public decimal? Rate { get; set; }
+            public decimal? OrderValue { get; set; }            
             public DateTime? StartDate { get; set; }
             public DateTime? EndDate { get; set; }
             public string? CreatedBy { get; set; }
@@ -727,6 +728,12 @@ namespace LHS_WEB_API.Models.TableModel
             public DateTime? UpdatedDate { get; set; }
             public bool IsActive { get; set; }
             public ICollection<OrderItem> OrderItems { get; set; }
+            public string ContactPerson { get; set; }
+            public string SACCode { get; set; }
+            public string Location { get; set; }
+            public string Description { get; set; }
+
+
         }
 
         [Table("OrderItem")]
@@ -735,8 +742,7 @@ namespace LHS_WEB_API.Models.TableModel
             public int Id { get; set; }
             public int OrderId { get; set; }      
             public string ItemNo { get; set; }
-            public string ItemCode { get; set; }
-            public string Name { get; set; }
+            public string ItemCode { get; set; }       
             public string Description { get; set; }
             public decimal? Rate { get; set; }
             public DateTime? StartDate { get; set; }
@@ -745,9 +751,12 @@ namespace LHS_WEB_API.Models.TableModel
             public DateTime? CreatedDate { get; set; }
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
-            public bool IsActive { get; set; }
+            public bool IsActive { get; set; }       
+            public decimal? Quantity { get; set; }
+            public decimal? Amount { get; set; }
+            public string UOM { get; set; }
         }
-    
+
 
         [Table("CompanyMaster")]
         public class CompanyMaster
@@ -973,6 +982,97 @@ namespace LHS_WEB_API.Models.TableModel
             public bool? IsActive { get; set; }      
         }
 
+
+        #region Order Billing 
+
+
+        [Table("OrderBilling")]
+        public class OrderBilling
+        {
+            [Key]
+            public int Id { get; set; }       
+            public string BillNo { get; set; }
+            public int CompanyId { get; set; }
+            public int ClientId { get; set; }
+            public int DeptId { get; set; }
+            public int OrderId { get; set; }
+            public DateTime BillDate { get; set; }
+            public decimal BillAmount { get; set; }
+            public decimal GstAmount { get; set; }
+            public int? StatusCode { get; set; }
+            public decimal TotalBillingAmount { get; set; }
+            public string Remarks { get; set; }      
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+            public ICollection<OrderBillingItem> OrderBillingItems { get; set; }
+            public ICollection<OrderBillingTransaction> OrderBillingTransactions { get; set; }
+
+        }
+
+
+
+        [Table("OrderBillingItem")]
+        public class OrderBillingItem
+        {
+            [Key]
+            public int Id { get; set; }          
+            public int OrderBillingId { get; set; }
+            public string ItemNo { get; set; }
+            public string Description { get; set; }         
+            public decimal Rate { get; set; }
+            public decimal Amount { get; set; }
+            public string UOM { get; set; }         
+            public string Remarks { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+        }
+
+
+        [Table("OrderBillingStatus")]
+        public class OrderBillingStatus
+        {
+            [Key]
+            public int Id { get; set; }        
+            public string Name { get; set; }
+            public string Description { get; set; }
+            public decimal Rate { get; set; }
+            public decimal Amount { get; set; }
+            public string UOM { get; set; }
+            public int CurrentStatusCode { get; set; }
+            public int NextStatusCode { get; set; }
+            public int PreviousStatusCode { get; set; }                
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+        }
+
+
+        [Table("OrderBillingTransaction")]
+        public class OrderBillingTransaction
+        {
+            [Key]
+            public int Id { get; set; }
+            public int OrderBillingId { get; set; }
+            public int StatusCode { get; set; }  
+            public string Remarks { get; set; }  
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+        }
+
+
+
+        #endregion
 
         #region Auth 
         [Table("EmailOtp")]

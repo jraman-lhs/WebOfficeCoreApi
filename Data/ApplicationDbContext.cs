@@ -40,13 +40,17 @@ namespace LHS_WEB_API.Data
         public DbSet<SalaryMasterTransaction> SalaryMasterTransactions { get; set; }
         public DbSet<ProfessionalTaxSlabMaster> ProfessionalTaxSlabMasters { get; set; }
         public DbSet<ProfessionalTaxMaster> ProfessionalTaxMasters { get; set; }
-
-
         public DbSet<Order> Orders { get; set; }
         public DbSet<OrderItem> OrderItems { get; set; }
         public DbSet<CompanyMaster> CompanyMasters { get; set; }
         public DbSet<ClientMaster> ClientMasters { get; set; }
         public DbSet<PaymentTermMaster> PaymentTermMasters { get; set; }
+
+        public DbSet<OrderBilling> OrderBillings { get; set; }
+        public DbSet<OrderBillingItem> OrderBillingItems { get; set; }
+        public DbSet<OrderBillingStatus> OrderBillingStatuss { get; set; }
+        public DbSet<OrderBillingTransaction> OrderBillingTransactions { get; set; }
+
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {

@@ -46,6 +46,8 @@ builder.Services.AddTransient<ISalaryMasterService, SalaryMasterService>();
 
 builder.Services.AddTransient<IDoWoMaster, DoWoMasterService>();
 
+builder.Services.AddTransient<IOrderBillingService, OrderBillingService>();
+
 builder.Services.AddMemoryCache();
 
 builder.Services.AddCors(options =>
