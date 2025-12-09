@@ -28,7 +28,13 @@ namespace LHS_WEB_API.Interface
         /// </summary>
         Task<ApiResult<OrderBillingDTO>> GetOrderBillingByIdAsync(int id);
         Task<ApiResult<List<OrderItemDTO>>> GetOrderItemsAsync(int orderId);
-
+        /// <summary>
+        /// Get Order Item attendance / quantity by orderItemId and date range.
+        /// </summary>
+        Task<ApiResult<List<OrderItemAttendanceDTO>>> GetOrderItemsIdAsync(
+            int orderItemId,
+            string fromDate,
+            string toDate);
 
         /// <summary>
         /// Update an existing Order Billing.

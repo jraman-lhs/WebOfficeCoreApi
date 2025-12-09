@@ -65,6 +65,17 @@ namespace LHS_WEB_API.Controllers
         }
 
 
+        [HttpGet("GetOrderItemsId")]
+        public async Task<ActionResult<List<OrderItemAttendanceDTO>>> GetOrderItemsId(
+                                                                       int orderItemId,
+                                                                       string fromDate,
+                                                                       string toDate)
+        {
+            var data = await _service.GetOrderItemsIdAsync(orderItemId, fromDate, toDate);
+            return Ok(data);
+        }
+
+
         [HttpGet("GetOrderItems/{orderId}")]
         public async Task<IActionResult> GetOrderItems(int orderId)
         {

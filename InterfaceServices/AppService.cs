@@ -517,7 +517,8 @@ namespace LHS_WEB_API.InterfaceServices
                 .Select(c => new CustomSelectListItem
                 {
                     Value = c.Id.ToString(),
-                    Text = c.OrderNo
+                    Text = c.OrderNo,
+                    CustomText = c.OrderType
                 })
                 .ToListAsync();
 

@@ -1,8 +1,10 @@
-﻿using LHS_WEB_API.Data;
+﻿using DocumentFormat.OpenXml.Office2010.Excel;
+using LHS_WEB_API.Data;
 using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.ViewModel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Cryptography;
 using static LHS_WEB_API.Models.TableModel.TableModel;
 using static LHS_WEB_API.Models.ViewModel.ViewModel;
 
@@ -255,8 +257,9 @@ namespace LHS_WEB_API.InterfaceServices
                     var newItem = new OrderBillingItem
                     {
                         OrderBillingId = billing.Id,
-                        ItemNo = item.ItemNo,
-                        Description = item.Description,
+                        ItemNo =_context.OrderItems.Where(w => w.Id == item.OrderItemId).Select(s => s.ItemNo).FirstOrDefault(),
+                        OrderItemId = item.OrderItemId,
+                        Description = _context.OrderItems.Where(w => w.Id == item.OrderItemId).Select(s => s.Description).FirstOrDefault(),
                         Rate = item.Rate,
                         Amount = item.Amount,
                         UOM = item.UOM,                       
@@ -350,5 +353,231 @@ namespace LHS_WEB_API.InterfaceServices
         {
             throw new NotImplementedException();
         }
+
+
+
+
+
+        //   public async Task<ApiResult<List<OrderItemAttendanceDTO>>> GetOrderItemsIdAsync(
+        //int orderItemId,
+        //string fromDate,
+        //string toDate)
+        //   {
+        //       var result = new ApiResult<List<OrderItemAttendanceDTO>>();
+
+        //       try
+        //       {
+        //           DateTime start = DateTime.Parse(fromDate);
+        //           DateTime end = DateTime.Parse(toDate);
+
+        //           var items = await _context.OrderItemEmpMappings
+        //               .Join(_context.Employees, OIM => OIM.EmpId, E => E.Id, (OIM, E) => new { OIM, E })
+        //               .Join(_context.EmployeeSalaries, OIM_E => OIM_E.OIM.EmpId, ES => ES.EmpId, (OIM_E, ES) => new { OIM_E, ES })
+        //               .Where(x =>
+        //                   x.OIM_E.OIM.IsActive == true &&
+        //                   x.OIM_E.E.IsActive == true &&
+        //                   x.ES.IsActive &&
+        //                   x.ES.SalMonth >= start &&   // Assuming EmployeeSalary has SalDate
+        //                   x.ES.SalYear <= end
+        //               )
+        //               .GroupBy(x => x.OIM_E.OIM.OrderItemId)
+        //               .Select(g => new OrderItemAttendanceDTO
+        //               {
+        //                   Id = g.First().OIM_E.OIM.Id,
+        //                   OrderItemId = g.Key,
+        //                   OrderId = g.First().OIM_E.OIM.OrderId,
+        //                   TotalQty = g.Sum(x => x.ES.Qty),                    // sum of quantity
+        //                   TotalAttendacePrsDays = g.Sum(x => x.ES.PresentDays) // sum of present days
+        //               })
+        //               .ToListAsync();
+
+        //           result.Data = items;
+        //           result.IsSuccessful = true;
+        //           result.Message = items.Any() ? "Success" : "No Items Found";
+        //       }
+        //       catch (Exception ex)
+        //       {
+        //           result.IsSuccessful = false;
+        //           result.Message = "Failed to load the attendance items: " + ex.Message;
+        //       }
+
+        //       return result;
+        //   }
+
+
+
+        //   public async Task<ApiResult<List<OrderItemAttendanceDTO>>> GetOrderItemsIdAsync(
+        //int orderItemId,
+        //string fromDate,
+        //string toDate)
+        //   {
+        //       var result = new ApiResult<List<OrderItemAttendanceDTO>>();
+
+        //       try
+        //       {
+        //           DateTime start = DateTime.Parse(fromDate);
+        //           DateTime end = DateTime.Parse(toDate);
+
+        //           // Fetch required records from DB
+        //           var rawItems = await _context.OrderItemEmpMappings
+        //               .Join(_context.Employees, OIM => OIM.EmpId, E => E.Id, (OIM, E) => new { OIM, E })
+        //               .Join(_context.EmployeeSalaries, OIM_E => OIM_E.OIM.EmpId, ES => ES.EmpId,
+        //                   (OIM_E, ES) => new { OIM_E, ES })
+        //               .Where(x =>
+        //                   x.OIM_E.OIM.IsActive == true &&
+        //                   x.OIM_E.E.IsActive == true &&
+        //                   x.ES.IsActive &&
+        //                   x.OIM_E.OIM.OrderItemId == orderItemId
+        //               )
+        //               .ToListAsync();
+
+        //           // Filter by month-year inside .NET
+        //           var filtered = rawItems.Where(x =>
+        //           {
+        //               int monthNum = MonthStringToNumber(x.ES.SalMonth);
+        //               DateTime salaryDate = new DateTime(x.ES.SalYear, monthNum, 1);
+
+        //               return salaryDate >= new DateTime(start.Year, start.Month, 1) &&
+        //                      salaryDate <= new DateTime(end.Year, end.Month, 1);
+        //           }).ToList();
+
+        //           // If no data
+        //           if (!filtered.Any())
+        //           {
+        //               result.Data = new List<OrderItemAttendanceDTO>();
+        //               result.IsSuccessful = false;
+        //               result.Message = "No salary data found for selected range";
+        //               return result;
+        //           }
+
+        //           // Build final DTO (ONE RESULT)
+        //           var final = new OrderItemAttendanceDTO
+        //           {
+        //               Id = filtered.First().OIM_E.OIM.Id,
+        //               OrderItemId = filtered.First().OIM_E.OIM.OrderItemId,
+        //               OrderId = filtered.First().OIM_E.OIM.OrderId,
+        //               TotalQty = filtered.Sum(x => x.ES.Qty),
+        //               TotalAttendacePrsDays = filtered.Sum(x => x.ES.PrsDay)
+        //           };
+
+        //           result.Data = new List<OrderItemAttendanceDTO> { final };
+        //           result.IsSuccessful = true;
+        //           result.Message = "Success";
+        //       }
+        //       catch (Exception ex)
+        //       {
+        //           result.IsSuccessful = false;
+        //           result.Message = "Failed: " + ex.Message;
+        //       }
+
+        //       return result;
+        //   }
+
+        public async Task<ApiResult<List<OrderItemAttendanceDTO>>> GetOrderItemsIdAsync(
+    int orderItemId,
+    string fromDate,
+    string toDate)
+        {
+            var result = new ApiResult<List<OrderItemAttendanceDTO>>();
+
+            try
+            {
+                DateTime start = DateTime.Parse(fromDate);
+                DateTime end = DateTime.Parse(toDate);
+
+                // Load raw data
+                var rawItems = await _context.OrderItemEmpMappings
+                    .Join(_context.Employees, OIM => OIM.EmpId, E => E.Id, (OIM, E) => new { OIM, E })
+                    .Join(_context.EmployeeSalaries, OIM_E => OIM_E.OIM.EmpId, ES => ES.EmpId,
+                        (OIM_E, ES) => new { OIM_E, ES })
+                    .Where(x =>
+                        x.OIM_E.OIM.IsActive == true &&
+                        x.OIM_E.E.IsActive == true &&
+                        x.ES.IsActive &&
+                        x.OIM_E.OIM.OrderItemId == orderItemId
+                    )
+                    .ToListAsync();
+
+                // Filter date range
+                var filtered = rawItems.Where(x =>
+                {
+                    int monthNum = MonthStringToNumber(x.ES.SalMonth);
+                    DateTime salaryDate = new DateTime(x.ES.SalYear, monthNum, 1);
+
+                    return salaryDate >= new DateTime(start.Year, start.Month, 1) &&
+                           salaryDate <= new DateTime(end.Year, end.Month, 1);
+                }).ToList();
+
+                if (!filtered.Any())
+                {
+                    result.Data = new List<OrderItemAttendanceDTO>();
+                    result.IsSuccessful = false;
+                    result.Message = "No salary data found";
+                    return result;
+                }
+
+                // ⭐ CALCULATE QTY INSTEAD OF USING DB QTY ⭐
+                decimal totalQty = filtered.Sum(x =>
+                {
+                    if (x.ES.WorkDays == 0) return 0; // prevent divide by zero
+
+                    decimal qty = x.ES.PrsDay / x.ES.WorkDays;
+
+                    // Round to 3 decimal places
+                    return Math.Round(qty, 3);
+                });
+
+                decimal totalPrsDay = filtered.Sum(x => x.ES.PrsDay);
+
+                var final = new OrderItemAttendanceDTO
+                {
+                    Id = filtered.First().OIM_E.OIM.Id,
+                    OrderItemId = filtered.First().OIM_E.OIM.OrderItemId,
+                    OrderId = filtered.First().OIM_E.OIM.OrderId,
+                    TotalQty = totalQty,
+                    TotalAttendacePrsDays = totalPrsDay
+                };
+
+                result.Data = new List<OrderItemAttendanceDTO> { final };
+                result.IsSuccessful = true;
+                result.Message = "Success";
+            }
+            catch (Exception ex)
+            {
+                result.IsSuccessful = false;
+                result.Message = "Failed: " + ex.Message;
+            }
+
+            return result;
+        }
+
+
+
+
+
+        private int MonthStringToNumber(string month)
+        {
+            return month.ToUpper() switch
+            {
+                "JANUARY" => 1,
+                "FEBRUARY" => 2,
+                "MARCH" => 3,
+                "APRIL" => 4,
+                "MAY" => 5,
+                "JUNE" => 6,
+                "JULY" => 7,
+                "AUGUST" => 8,
+                "SEPTEMBER" => 9,
+                "OCTOBER" => 10,
+                "NOVEMBER" => 11,
+                "DECEMBER" => 12,
+                _ => 0
+            };
+        }
+
+
+
+
+
     }
 }

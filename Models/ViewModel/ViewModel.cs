@@ -1157,6 +1157,7 @@ namespace LHS_WEB_API.Models.ViewModel
         {
             public int? Id { get; set; }
             public int OrderBillingId { get; set; }
+            public int OrderItemId { get; set; }
             public string ItemNo { get; set; }
             public string Description { get; set; }
             public decimal Rate { get; set; }
@@ -1202,10 +1203,18 @@ namespace LHS_WEB_API.Models.ViewModel
 
 
 
-
-
-
-
+        public class OrderItemAttendanceDTO
+        {
+            public int Id { get; set; }
+            public int OrderItemId { get; set; }
+            public int OrderId { get; set; }
+            public string ItemNo { get; set; }
+            public string ItemCode { get; set; }         
+            public decimal? Rate { get; set; }
+            public decimal? TotalQty { get; set; }
+            public decimal? TotalAttendacePrsDays { get; set; }
+         
+        }
 
 
 

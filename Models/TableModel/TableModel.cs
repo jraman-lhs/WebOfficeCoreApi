@@ -911,7 +911,7 @@ namespace LHS_WEB_API.Models.TableModel
             [Key]
             public int Id { get; set; }
             public int OrderId { get; set; }
-            public string EmpId { get; set; }
+            public int EmpId { get; set; }
 
             public string? CreatedBy { get; set; }
             public DateTime? CreatedDate { get; set; }
@@ -920,6 +920,23 @@ namespace LHS_WEB_API.Models.TableModel
             public bool? IsActive { get; set; }
         }
 
+
+
+        [Table("OrderItemEmpMapping")]
+        public class OrderItemEmpMapping
+        {
+            [Key]
+            public int Id { get; set; }
+            public int OrderId { get; set; }
+            public int OrderItemId { get; set; }
+            public int EmpId { get; set; }
+
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+        }
         #endregion
 
         #region profession tax
@@ -1020,6 +1037,7 @@ namespace LHS_WEB_API.Models.TableModel
             [Key]
             public int Id { get; set; }          
             public int OrderBillingId { get; set; }
+            public int OrderItemId { get; set; }
             public string ItemNo { get; set; }
             public string Description { get; set; }         
             public decimal Rate { get; set; }
