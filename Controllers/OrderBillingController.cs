@@ -83,6 +83,18 @@ namespace LHS_WEB_API.Controllers
             return Ok(result);
         }
 
+
+        [HttpGet("ExportOrderFilesAsync")]
+        public async Task<IActionResult> ExportOrderFilesAsync(string Month = "", int Year = 0, int? deptId = 0)
+        {
+            var result = await _service.ExportOrderBillingTxtFilesAsync(Month, Year, deptId);
+
+            if (result.FileBytes == null || result.FileBytes.Length == 0)
+                return NotFound("No records found for given month and year.");
+
+            return File(result.FileBytes, "application/zip", result.FileName);
+        }
+
         // --------------------------------------------------------------------
         // 4️⃣ UPDATE BILLING
         // --------------------------------------------------------------------

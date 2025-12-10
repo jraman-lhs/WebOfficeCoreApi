@@ -4,7 +4,9 @@ using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.ViewModel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.IO.Compression;
 using System.Security.Cryptography;
+using System.Text;
 using static LHS_WEB_API.Models.TableModel.TableModel;
 using static LHS_WEB_API.Models.ViewModel.ViewModel;
 
@@ -100,6 +102,12 @@ namespace LHS_WEB_API.InterfaceServices
                     BillDate = s.Q.BillDate,
                     BillAmount = s.Q.BillAmount,
                     GstAmount = s.Q.GstAmount,
+                    CGSTAmount = s.Q.CGSTAmount,
+                    SGSTAmount = s.Q.SGSTAmount,
+                    IGSTAmount = s.Q.IGSTAmount,
+                    CGSTPerc = s.Q.CGSTPerc,
+                    SGSTPerc = s.Q.SGSTPerc,
+                    IGSTPerc = s.Q.IGSTPerc,
 
                     StatusCode = s.ST.Name,
                     TotalBillingAmount = s.Q.TotalBillingAmount,
@@ -227,7 +235,7 @@ namespace LHS_WEB_API.InterfaceServices
 
                 var billing = new OrderBilling
                 {
-                    BillNo = billNo,
+                    BillNo = (model.BillNo == null || model.BillNo == "")? billNo : model.BillNo,
                     CompanyId = (int)model.CompanyId,
                     ClientId = (int)model.ClientId,
                     DeptId = (int)model.DeptId,
@@ -236,6 +244,15 @@ namespace LHS_WEB_API.InterfaceServices
                     BillDate = DateTime.Now,
                     BillAmount = totalItemsAmount,
                     GstAmount = gstAmount,
+
+                    IGSTAmount = model.IGSTAmount,
+                    CGSTAmount = model.CGSTAmount,
+                    SGSTAmount = model.SGSTAmount,
+
+                    IGSTPerc = model.IGSTPerc,
+                    CGSTPerc = model.CGSTPerc,
+                    SGSTPerc = model.SGSTPerc,
+
                     TotalBillingAmount = totalBilling,
                     StatusCode = 100,
 
@@ -320,6 +337,20 @@ namespace LHS_WEB_API.InterfaceServices
 
                 try
                 {
+                var itemTypeCode = "";
+                var itemTypeId = _context.OrderItems.Where(w => w.Id == orderId && w.IsActive).Select(s => s.ItemTypeId).FirstOrDefault();
+                if (itemTypeId > 0)
+                {
+                    itemTypeCode = _context.ItemTypeMasters.Where(w => w.IsActive == true && w.Id == itemTypeId).Select(s => s.Code).FirstOrDefault();
+                    if (itemTypeCode != null && itemTypeCode != "")
+                    {
+                        if (itemTypeCode == "BSC")
+                        {
+
+                        }
+                    }
+                }
+
                     var items = await _context.OrderItems
                         .Where(x => x.OrderId == orderId && x.IsActive == true)
                         .Select(x => new OrderItemDTO
@@ -355,6 +386,70 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
+        public async Task<(byte[] FileBytes, string FileName)> ExportOrderBillingTxtFilesAsync(
+    string Month, int Year, int? deptId = 0)
+        {
+            Month = Month.ToUpper();
+            string fileName = $"ORDER BILLING ({Month} {Year}).zip";
+
+            // Load Records
+            var billings = await _context.OrderBillings
+                .Include(x => x.OrderBillingItems)
+                .Include(x => x.OrderBillingTransactions)
+                .Join(_context.ClientMasters, o => o.ClientId, c => c.Id, (o, c) => new { o, c })
+                .Where(x =>
+                    x.o.IsActive == true &&
+                    x.o.BillDate.Month == DateTime.Parse($"{Month}-01-{Year}").Month &&
+                    x.o.BillDate.Year == Year &&
+                    (deptId == 0 || x.o.DeptId == deptId)
+                )
+                .Select(s => new
+                {
+                    s.o.BillDate,
+                    Client = s.c.Name,
+                    s.o.BillAmount,
+                    s.o.TotalBillingAmount,
+                    s.o.CGSTAmount,
+                    s.o.SGSTAmount,
+                    s.o.CGSTPerc,
+                    s.o.SGSTPerc
+                })
+                .OrderBy(s => s.BillDate)
+                .ToListAsync();
+
+            if (!billings.Any())
+                return (Array.Empty<byte>(), fileName);
+
+            using var ms = new MemoryStream();
+            using (var archive = new ZipArchive(ms, ZipArchiveMode.Create, true))
+            {
+                var sb = new StringBuilder();
+                string txtName = $"ORDER BILLING {Month} {Year}.txt";
+
+                foreach (var b in billings)
+                {
+                    string billDateStr = b.BillDate.ToString("d-MMM-yy");
+
+                    // 🔥 EXACT TXT FORMAT YOU PROVIDED
+                    string line =
+                        $"{billDateStr}," +
+                        $"\"{b.Client}\",\"\",\"Sale\"," +
+                        $"{-b.BillAmount:0.00},,\"\",\"Manpower Supply\",\"\",\"\",," +
+                        $"{b.TotalBillingAmount:0.00},\"\",\"C Gst {b.CGSTPerc}%\",\"\",\"\",," +
+                        $"{b.CGSTAmount:0.00},\"\",\"S Gst {b.SGSTPerc}%\",\"\",\"\",," +
+                        $"{b.SGSTAmount:0.00},";
+
+                    sb.AppendLine(line);
+                }
+
+                // Add file to ZIP
+                var entry = archive.CreateEntry(txtName);
+                await using var writer = new StreamWriter(entry.Open());
+                await writer.WriteAsync(sb.ToString());
+            }
+
+            return (ms.ToArray(), fileName);
+        }
 
 
 

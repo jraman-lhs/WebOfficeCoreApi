@@ -1112,6 +1112,13 @@ namespace LHS_WEB_API.Models.ViewModel
             public bool? IsActive { get; set; }
             public List<OrderBillingItemDTO> OrderBillingItems { get; set; }
             public List<OrderBillingTransactionDTO> OrderBillingTransactions { get; set; }
+
+            public decimal? CGSTAmount { get; set; }
+            public decimal? SGSTAmount { get; set; }
+            public decimal? CGSTPerc { get; set; }
+            public decimal? SGSTPerc { get; set; }
+            public decimal? IGSTAmount { get; set; }
+            public decimal? IGSTPerc { get; set; }
         }
 
 
@@ -1130,7 +1137,17 @@ namespace LHS_WEB_API.Models.ViewModel
             public decimal? TotalBillingAmount { get; set; }
             public string Remarks { get; set; } 
             public bool? IsActive { get; set; }
-            public List<OrderBillingItemAddDTO> OrderBillingItems { get; set; }         
+            public List<OrderBillingItemAddDTO> OrderBillingItems { get; set; }
+
+
+
+            public decimal? CGSTPerc { get; set; }
+            public decimal? SGSTPerc { get; set; }
+            public decimal? IGSTPerc { get; set; }
+
+            public decimal? CGSTAmount { get; set; }
+            public decimal? SGSTAmount { get; set; }
+            public decimal? IGSTAmount { get; set; }
         }
 
 

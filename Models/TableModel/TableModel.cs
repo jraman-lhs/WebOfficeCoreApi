@@ -60,8 +60,8 @@ namespace LHS_WEB_API.Models.TableModel
             [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
             public int Id { get; set; }
             public int? SalMasterId { get; set; }
-            public string? EmpCode { get; set; }
             public string? EmpName { get; set; }
+            public string? EmpCode { get; set; }         
             public string? Gender { get; set; }
             [DisplayFormat(DataFormatString = "{0:dd/MM/yyyy}", ApplyFormatInEditMode = true)]
             public DateTime? DOB { get; set; }
@@ -111,7 +111,6 @@ namespace LHS_WEB_API.Models.TableModel
             public bool? IsProfileCompleted { get; set; }
             public bool? IsProfileApproved { get; set; }
             public ICollection<EmployeeDocument>? EmployeeDocuments { get; set; }
-
             public bool? IsLeaveApplicable { get; set; }
             public bool? IsPLApplicable { get; set; }
             public bool? IsCLApplicable { get; set; }
@@ -119,14 +118,10 @@ namespace LHS_WEB_API.Models.TableModel
             public bool? IsInsuranceApplicable { get; set; }
             public string? InsuranceNo { get; set; }
             public string? InsuranceDocPath { get; set; }
-
-
-
             public decimal? TotalRemainingLeave { get; set; }
             public decimal? RemainingPaidLeave { get; set; }
             public decimal? RemainingCasualLeave { get; set; }
             public decimal? RemainingFestivalLeave { get; set; }
-
             public decimal? CTCAmount { get; set; }
             public bool? IsProTaxDeductionApplied { get; set; }
             public string? StateCode { get; set; }            
@@ -754,7 +749,8 @@ namespace LHS_WEB_API.Models.TableModel
             public bool IsActive { get; set; }       
             public decimal? Quantity { get; set; }
             public decimal? Amount { get; set; }
-            public string UOM { get; set; }
+            public string UOM { get; set; }            
+            public int? ItemTypeId { get; set; }
         }
 
 
@@ -1026,7 +1022,12 @@ namespace LHS_WEB_API.Models.TableModel
             public bool? IsActive { get; set; }
             public ICollection<OrderBillingItem> OrderBillingItems { get; set; }
             public ICollection<OrderBillingTransaction> OrderBillingTransactions { get; set; }
-
+            public decimal? CGSTAmount { get; set; }
+            public decimal? SGSTAmount { get; set; }
+            public decimal? CGSTPerc { get; set; }
+            public decimal? SGSTPerc { get; set; }
+            public decimal? IGSTAmount { get; set; }
+            public decimal? IGSTPerc { get; set; }
         }
 
 
@@ -1088,7 +1089,33 @@ namespace LHS_WEB_API.Models.TableModel
             public bool? IsActive { get; set; }
         }
 
+        [Table("ItemTypeMaster")]
+        public class ItemTypeMaster
+        {
+            [Key]
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Description { get; set; }
+            public string Code { get; set; }  
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+        }
 
+        [Table("OrderTypeMaster")]
+        public class OrderTypeMaster
+        {
+            [Key]
+            public int Id { get; set; }
+            public string Name { get; set; }
+            public string Description { get; set; }
+            public string Code { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+        }
 
         #endregion
 

@@ -36,6 +36,8 @@ namespace LHS_WEB_API.Interface
             string fromDate,
             string toDate);
 
+
+        Task<(byte[] FileBytes, string FileName)> ExportOrderBillingTxtFilesAsync(string Month = "", int Year = 0, int? deptId = 0);
         /// <summary>
         /// Update an existing Order Billing.
         /// </summary>
