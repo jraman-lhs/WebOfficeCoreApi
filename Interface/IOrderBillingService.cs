@@ -33,6 +33,7 @@ namespace LHS_WEB_API.Interface
         /// </summary>
         Task<ApiResult<List<OrderItemAttendanceDTO>>> GetOrderItemsIdAsync(
             int orderItemId,
+               int orderId,
             string fromDate,
             string toDate);
 

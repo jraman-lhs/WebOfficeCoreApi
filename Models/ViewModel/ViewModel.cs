@@ -1095,7 +1095,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public int ClientId { get; set; }
             public string Client { get; set; }
             public int DeptId { get; set; }
-            public int Department { get; set; }
+            public string Department { get; set; }
             public string OrderNo { get; set; }
             public int OrderId { get; set; }
             public decimal OrderValue { get; set; }
@@ -1119,6 +1119,9 @@ namespace LHS_WEB_API.Models.ViewModel
             public decimal? SGSTPerc { get; set; }
             public decimal? IGSTAmount { get; set; }
             public decimal? IGSTPerc { get; set; }
+
+            public DateTime BillDateFrom { get; set; }
+            public DateTime? BillDateTo { get; set; }
         }
 
 
@@ -1131,7 +1134,9 @@ namespace LHS_WEB_API.Models.ViewModel
             public int? DeptId { get; set; }       
             public int? OrderId { get; set; }
             public decimal? OrderValue { get; set; }
-            public DateTime? BillDate { get; set; }
+            //public DateTime? BillDate { get; set; }
+            public DateTime BillDateFrom { get; set; }
+            public DateTime? BillDateTo { get; set; }
             public decimal? BillAmount { get; set; }
             public decimal? GstAmount { get; set; } 
             public decimal? TotalBillingAmount { get; set; }
@@ -1234,6 +1239,15 @@ namespace LHS_WEB_API.Models.ViewModel
         }
 
 
+        public class SalaryDashboardViewModel
+        {
+            public decimal TotalNetPaid { get; set; }
+            public decimal TotalPF { get; set; }
+            public decimal TotalESIC { get; set; }
+            public decimal TotalDeduction { get; set; }
+
+            public List<SalaryInfo> ListSalaryInfo { get; set; }
+        }
 
 
         #endregion

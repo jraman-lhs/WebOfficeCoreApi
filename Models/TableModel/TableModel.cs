@@ -727,7 +727,7 @@ namespace LHS_WEB_API.Models.TableModel
             public string SACCode { get; set; }
             public string Location { get; set; }
             public string Description { get; set; }
-
+            public int? OrderTypeId { get; set; }
 
         }
 
@@ -1009,7 +1009,8 @@ namespace LHS_WEB_API.Models.TableModel
             public int ClientId { get; set; }
             public int DeptId { get; set; }
             public int OrderId { get; set; }
-            public DateTime BillDate { get; set; }
+            public DateTime BillDateFrom { get; set; }
+            public DateTime? BillDateTo { get; set; }
             public decimal BillAmount { get; set; }
             public decimal GstAmount { get; set; }
             public int? StatusCode { get; set; }

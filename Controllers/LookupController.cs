@@ -19,70 +19,69 @@ namespace LHS_WEB_API.Controllers
         }
 
 
+
         [HttpGet("{table}")]
         public async Task<IActionResult> GetLookup(string table)
         {
             using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
 
+            // Fetch column names in lowercase to avoid case sensitivity issues
             var columns = (await conn.QueryAsync<string>(@"
                 SELECT COLUMN_NAME
                 FROM INFORMATION_SCHEMA.COLUMNS
                 WHERE TABLE_NAME = @Table AND TABLE_SCHEMA = 'dbo'
-            ", new { Table = table })).ToList();
+            ", new { Table = table }))
+                    .Select(c => c.ToLower())     // Convert everything to lowercase
+                    .ToList();
 
             if (!columns.Any())
                 return BadRequest($"Table '{table}' does not exist.");
 
-            // -------------------------------
-            // 1️⃣ Custom rules for common tables
-            // -------------------------------
             string displayColumn = "";
 
-            // RULE: If Item table → combine ItemNo + ItemCode + Description
-            if (columns.Contains("ItemNo") && columns.Contains("ItemCode") && columns.Contains("Description"))
+            // -------------------------------
+            // 1️⃣ Custom rules (case-insensitive)
+            // -------------------------------
+
+            if (columns.Contains("itemno") && columns.Contains("itemcode") && columns.Contains("description"))
             {
-                displayColumn = "ItemNo + ' | ' + ItemCode + ' | ' + Description AS Text";
+                displayColumn = "ISNULL(ItemNo,'') + ' | ' + ISNULL(ItemCode,'') + ' | ' + ISNULL(Description,'') AS Text";
             }
-            // RULE: If master table with Name + Code + Description
-            else if (columns.Contains("Name") && columns.Contains("Code") && columns.Contains("Description"))
+            else if (columns.Contains("name") && columns.Contains("code") && columns.Contains("description"))
             {
-                displayColumn = "Name + ' | ' + Code + ' | ' + Description AS Text";
+                displayColumn = "ISNULL(Name,'') + ' | ' + ISNULL(Code,'') + ' | ' + ISNULL(Description,'') AS Text";
             }
-            // RULE: Name + Code
-            else if (columns.Contains("Name") && columns.Contains("Code"))
+            else if (columns.Contains("name") && columns.Contains("code"))
             {
-                displayColumn = "Name + ' (' + Code + ')' AS Text";
+                displayColumn = "ISNULL(Name,'') + ' (' + ISNULL(Code,'') + ')' AS Text";
             }
-            // RULE: EMPName + EMPCode
-            else if (columns.Contains("EmpName") && columns.Contains("EmpCode"))
+            else if (columns.Contains("empname") && columns.Contains("empcode"))
             {
-                displayColumn = "EmpName + ' (' + EmpCode + ')' AS Text";
+                displayColumn = "ISNULL(EmpName,'') + ' (' + ISNULL(EmpCode,'') + ')' AS Text";
             }
-            // RULE: Only Name
-            else if (columns.Contains("Name"))
+            else if (columns.Contains("name"))
             {
-                displayColumn = "Name AS Text";
+                displayColumn = "ISNULL(Name,'') AS Text";
             }
-            // RULE: Only Code
-            else if (columns.Contains("Code"))
+            else if (columns.Contains("code"))
             {
-                displayColumn = "Code AS Text";
+                displayColumn = "ISNULL(Code,'') AS Text";
             }
             else
             {
-                // Pick first nvarchar/varchar column
+                // fallback → first NVARCHAR/VARCHAR column
                 string col = await conn.QueryFirstOrDefaultAsync<string>(@"
-                            SELECT COLUMN_NAME
-                            FROM INFORMATION_SCHEMA.COLUMNS
-                            WHERE TABLE_NAME = @Table 
-                              AND DATA_TYPE IN ('nvarchar','varchar')
-                            ORDER BY ORDINAL_POSITION
-                        ", new { Table = table });
+                        SELECT COLUMN_NAME
+                        FROM INFORMATION_SCHEMA.COLUMNS
+                        WHERE TABLE_NAME = @Table 
+                          AND DATA_TYPE IN ('nvarchar','varchar')
+                        ORDER BY ORDINAL_POSITION
+                    ", new { Table = table });
 
-                                displayColumn = string.IsNullOrEmpty(col)
-                                    ? "CAST(Id AS NVARCHAR) AS Text"
-                                    : $"{col} AS Text";
-                            }
+                            displayColumn = string.IsNullOrEmpty(col)
+                                ? "CAST(Id AS NVARCHAR) AS Text"
+                                : $"ISNULL([{col}], '') AS Text";
+                        }   
 
             // -------------------------------
             // 2️⃣ Final SQL
@@ -106,6 +105,96 @@ namespace LHS_WEB_API.Controllers
 
             return Ok(data);
         }
+
+
+
+        //[HttpGet("{table}")]
+        //public async Task<IActionResult> GetLookup(string table)
+        //{
+        //    using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
+
+        //    var columns = (await conn.QueryAsync<string>(@"
+        //        SELECT COLUMN_NAME
+        //        FROM INFORMATION_SCHEMA.COLUMNS
+        //        WHERE TABLE_NAME = @Table AND TABLE_SCHEMA = 'dbo'
+        //    ", new { Table = table })).ToList();
+
+        //    if (!columns.Any())
+        //        return BadRequest($"Table '{table}' does not exist.");
+
+        //    // -------------------------------
+        //    // 1️⃣ Custom rules for common tables
+        //    // -------------------------------
+        //    string displayColumn = "";
+
+        //    // RULE: If Item table → combine ItemNo + ItemCode + Description
+        //    if (columns.Contains("ItemNo") && columns.Contains("ItemCode") && columns.Contains("Description"))
+        //    {
+        //        displayColumn = "ItemNo + ' | ' + ItemCode + ' | ' + Description AS Text";
+        //    }
+        //    // RULE: If master table with Name + Code + Description
+        //    else if (columns.Contains("Name") && columns.Contains("Code") && columns.Contains("Description"))
+        //    {
+        //        displayColumn = "Name + ' | ' + Code + ' | ' + Description AS Text";
+        //    }
+        //    // RULE: Name + Code
+        //    else if (columns.Contains("Name") && columns.Contains("Code"))
+        //    {
+        //        displayColumn = "Name + ' (' + Code + ')' AS Text";
+        //    }
+        //    // RULE: EMPName + EMPCode
+        //    else if (columns.Contains("EmpName") && columns.Contains("EmpCode"))
+        //    {
+        //        displayColumn = "EmpName + ' (' + EmpCode + ')' AS Text";
+        //    }
+        //    // RULE: Only Name
+        //    else if (columns.Contains("Name"))
+        //    {
+        //        displayColumn = "Name AS Text";
+        //    }
+        //    // RULE: Only Code
+        //    else if (columns.Contains("Code"))
+        //    {
+        //        displayColumn = "Code AS Text";
+        //    }
+        //    else
+        //    {
+        //        // Pick first nvarchar/varchar column
+        //        string col = await conn.QueryFirstOrDefaultAsync<string>(@"
+        //                    SELECT COLUMN_NAME
+        //                    FROM INFORMATION_SCHEMA.COLUMNS
+        //                    WHERE TABLE_NAME = @Table 
+        //                      AND DATA_TYPE IN ('nvarchar','varchar')
+        //                    ORDER BY ORDINAL_POSITION
+        //                ", new { Table = table });
+
+        //                        displayColumn = string.IsNullOrEmpty(col)
+        //                            ? "CAST(Id AS NVARCHAR) AS Text"
+        //                            : $"{col} AS Text";
+        //                    }
+
+        //    // -------------------------------
+        //    // 2️⃣ Final SQL
+        //    // -------------------------------
+        //    string sql = $@"
+        //        SELECT Id, {displayColumn}
+        //        FROM [{table}]
+        //        WHERE 
+        //            CASE 
+        //                WHEN EXISTS (
+        //                    SELECT 1 FROM INFORMATION_SCHEMA.COLUMNS 
+        //                    WHERE TABLE_NAME = @Table AND COLUMN_NAME = 'IsActive'
+        //                ) 
+        //                THEN IsActive 
+        //                ELSE 1 
+        //            END = 1
+        //        ORDER BY Text
+        //    ";
+
+        //    var data = await conn.QueryAsync(sql, new { Table = table });
+
+        //    return Ok(data);
+        //}
 
 
         //[HttpGet("{table}")]

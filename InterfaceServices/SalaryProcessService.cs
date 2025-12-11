@@ -1896,6 +1896,153 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
+        //public async Task<ApiResult<SalaryDashboardViewModel>> ViewSalaryDashboardAsync(
+        //    int? deptId,
+        //    string fromDate,
+        //    string toDate)
+        //{
+        //    var apiResult = new ApiResult<SalaryDashboardViewModel>();
+
+        //    // Parse fromDate and toDate
+        //    if (!DateTime.TryParse(fromDate, out var startDate))
+        //        startDate = DateTime.Now.AddMonths(-1); // fallback
+        //    if (!DateTime.TryParse(toDate, out var endDate))
+        //        endDate = DateTime.Now;
+
+        //    // Ensure inclusive of full end day
+        //    endDate = endDate.Date.AddDays(1).AddTicks(-1);
+
+        //    var query = _context.EmployeeSalaries
+        //        .Join(_context.Employees,
+        //            es => es.EmpId,
+        //            e => e.Id,
+        //            (es, e) => new { es, e })
+        //        .Where(x => x.es.IsActive == true && x.e.IsActive == true);
+
+        //    if (deptId.HasValue && deptId.Value > 0)
+        //        query = query.Where(x => x.e.DeptId == deptId.Value);
+
+        //    // --- Filter by fromDate → toDate using SalMonth + SalYear ---
+        //    query = query.Where(x =>
+        //    {
+        //        // Convert SalMonth string to month number
+        //        int salMonthNum = DateTime.ParseExact(x.es.SalMonth, "MMMM", CultureInfo.InvariantCulture).Month;
+
+        //        // Build salary month/year date
+        //        DateTime salaryDate = new DateTime(x.es.SalYear, salMonthNum, 1);
+
+        //        return salaryDate >= startDate && salaryDate <= endDate;
+        //    });
+
+        //    var salaries = await query
+        //        .Select(x => new
+        //        {
+        //            Employee = x.e,
+        //            Salary = x.es
+        //        })
+        //        .ToListAsync();
+
+        //    if (!salaries.Any())
+        //    {
+        //        apiResult.IsSuccessful = false;
+        //        apiResult.Message = "No data found";
+        //        apiResult.Data = null;
+        //        return apiResult;
+        //    }
+
+        //    // --- Aggregate calculations for dashboard cards ---
+        //    var totalNetPaid = salaries.Sum(x => x.Salary.NetPay);
+        //    var totalPF = salaries.Sum(x => x.Salary.PF);
+        //    var totalESIC = salaries.Sum(x => x.Salary.ESIC);
+        //    var totalDeduction = salaries.Sum(x => x.Salary.Deduction);
+
+        //    var salaryList = salaries.Select(x => new SalaryInfo
+        //    {
+        //        Employee = x.Employee,
+        //        EmpSalary = x.Salary
+        //    }).ToList();
+
+        //    var dashboard = new SalaryDashboardViewModel
+        //    {
+        //        TotalNetPaid = totalNetPaid,
+        //        TotalPF = totalPF,
+        //        TotalESIC = totalESIC,
+        //        TotalDeduction = totalDeduction,
+        //        ListSalaryInfo = salaryList
+        //    };
+
+        //    apiResult.IsSuccessful = true;
+        //    apiResult.Message = "Success";
+        //    apiResult.Data = dashboard;
+
+        //    return apiResult;
+        //}
+
+
+
+
+        //public async Task<ApiResult<List<SalaryViewModel>>> ViewSalaryDashboardAsync(int? deptId, string month, int year , string fromDate,
+        //    string toDate)
+        //{
+        //    var apiResult = new ApiResult<List<SalaryViewModel>>();
+        //    var resultList = new List<SalaryViewModel>();
+
+        //    // Prepare ViewModel
+        //    var vModel = new SalaryViewModel
+        //    {
+        //        DepartmentId = deptId ?? 0,
+        //        ListSalaryInfo = new List<SalaryInfo>(),
+        //        //SelectListDepartments = App.SelectListDepartments(deptId),
+        //        SelectListMonths = App.SelectListMonths(month ?? DateTime.Now.ToString("MMMM")),
+        //        SelectListYears = App.SelectListFinYrs(year.ToString())
+        //    };
+
+        //    vModel.iMonth = !string.IsNullOrEmpty(month)
+        //        ? DateTime.ParseExact(month, "MMMM", CultureInfo.CurrentCulture).Month
+        //        : DateTime.Now.Month;
+
+        //    vModel.iYear = year;
+
+        //    if (!string.IsNullOrEmpty(month) && year > 0)
+        //    {
+        //        var query = _context.EmployeeSalaries
+        //            .Join(_context.Employees,
+        //                es => es.EmpId,
+        //                e => e.Id,
+        //                (es, e) => new { es, e })
+        //            .Where(a => a.es.IsActive == true && a.e.IsActive == true &&
+        //                        a.es.SalMonth.ToLower() == month.ToLower() &&
+        //                        a.es.SalYear == year);
+
+        //        if (vModel.DepartmentId > 0)
+        //            query = query.Where(w => w.e.DeptId == vModel.DepartmentId);
+
+        //        var empSalaries = await query.Select(s => s.es).ToListAsync();
+
+        //        foreach (var empSalary in empSalaries)
+        //        {
+        //            var employee = await _context.Employees.FindAsync(empSalary.EmpId);
+        //            if (employee != null)
+        //            {
+        //                vModel.ListSalaryInfo.Add(new SalaryInfo
+        //                {
+        //                    Employee = employee,
+        //                    EmpSalary = empSalary
+        //                });
+        //            }
+        //        }
+        //    }
+
+        //    resultList.Add(vModel);
+
+        //    apiResult.IsSuccessful = vModel.ListSalaryInfo.Any();
+        //    apiResult.Message = vModel.ListSalaryInfo.Any() ? "Success" : "No data found";
+        //    apiResult.Data = resultList;
+
+        //    return apiResult;
+        //}
+
+
         public async Task<ApiResult<PagedResult<SalaryInfo>>> ViewSalaryPagedAsync(
     int? deptId, string month, int year, int pageNumber, int pageSize,
     string? searchEmpName, string? searchEmpCode, string? searchDesignation)
