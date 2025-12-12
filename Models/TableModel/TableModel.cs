@@ -1120,6 +1120,64 @@ namespace LHS_WEB_API.Models.TableModel
 
         #endregion
 
+        #region payment Advice
+
+
+        [Table("OrderBillingPaymentAdvice")]
+        public class OrderBillingPaymentAdvice
+        {
+            [Key]
+            public int Id { get; set; }
+            public string PaymentDocNo { get; set; }
+            public string BankRefNo { get; set; }
+            public string PaymentReceivedACNo { get; set; }
+            public string PaymentUTRNo { get; set; }
+            public decimal? PaymentAmount { get; set; }
+            public string PaymentCurrency { get; set; }
+            public string PaymentAdviceDocPath { get; set; }
+            public decimal? TDSAmount { get; set; }
+            public decimal? OtherDeductionAmount { get; set; }
+            public decimal? NetBillPaymentAmount { get; set; }   
+            public DateTime? PaymentReceivedDate { get; set; }
+            public DateTime? PaymentDate { get; set; }
+            public string CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; } = DateTime.Now;
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }
+            public ICollection<OrderBillingPayAdviceItem> AdviceItems { get; set; }
+        }
+
+
+        [Table("OrderBillingPayAdviceItem")]
+        public class OrderBillingPayAdviceItem
+        {
+            [Key]
+            public int Id { get; set; }
+            public int OrderBillingPayAdviceId { get; set; }
+            public int OrderBillingId { get; set; }
+            public decimal? PaymentAmount { get; set; }
+            public decimal? TDSAmount { get; set; }
+            public decimal? OtherDeductionAmount { get; set; }
+            public decimal? NetBillPaymentAmount { get; set; }
+            public DateTime? PaymentReceivedDate { get; set; }
+            public DateTime? PaymentDate { get; set; }
+            public string CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; } = DateTime.Now;
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool? IsActive { get; set; }      
+        }
+
+
+
+
+
+
+
+        #endregion
+
+
         #region Auth 
         [Table("EmailOtp")]
         public class EmailOtp

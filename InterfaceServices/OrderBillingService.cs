@@ -447,272 +447,6 @@ namespace LHS_WEB_API.InterfaceServices
             return (fileBytes, fileName);
         }
 
-
-        //public async Task<(byte[] FileBytes, string FileName)> ExportOrderBillingTxtFilesAsync(
-        //    string Month, int Year, int? deptId = 0)
-        //{
-        //    Month = Month.ToUpper();
-
-        //    int monthNumber = DateTime.ParseExact(Month, "MMMM", null).Month;
-
-        //    // Selected month date range
-        //    var monthStart = new DateTime(Year, monthNumber, 1);
-        //    var monthEnd = monthStart.AddMonths(1).AddDays(-1);
-
-        //    //string fileName = $"ORDER BILLING ({Month} {Year}).zip";
-        //    string fileName = $"ORDER_BILLING_{Month}_{Year}.txt";
-
-        //    // ----------------------------------------
-        //    // 1️⃣ Fetch billing records by overlap
-        //    // ----------------------------------------
-        //    var billings = await _context.OrderBillings
-        //        .Include(x => x.OrderBillingItems)
-        //        .Include(x => x.OrderBillingTransactions)
-        //        .Join(_context.ClientMasters, o => o.ClientId, c => c.Id, (o, c) => new { o, c })
-        //        .Where(x =>
-        //            x.o.IsActive == true &&
-        //            // Overlap condition
-        //            x.o.BillDateFrom <= monthEnd &&
-        //            x.o.BillDateTo >= monthStart &&
-        //            (deptId == 0 || x.o.DeptId == deptId)
-        //        )
-        //        .Select(s => new
-        //        {
-        //            s.o.BillDateFrom,
-        //            s.o.BillDateTo,
-        //            Client = s.c.Name,
-        //            s.o.BillAmount,
-        //            s.o.TotalBillingAmount,
-        //            s.o.CGSTAmount,
-        //            s.o.SGSTAmount,
-        //            s.o.CGSTPerc,
-        //            s.o.SGSTPerc
-        //        })
-        //        .OrderBy(s => s.BillDateFrom)
-        //        .ToListAsync();
-
-        //    if (!billings.Any())
-        //        return (Array.Empty<byte>(), fileName);
-
-        //    // ----------------------------------------
-        //    // 2️⃣ Build TXT inside ZIP
-        //    // ----------------------------------------
-        //    using var ms = new MemoryStream();
-        //    using (var archive = new ZipArchive(ms, ZipArchiveMode.Create, true))
-        //    {
-        //        var sb = new StringBuilder();
-        //        string txtName = $"ORDER BILLING {Month} {Year}.txt";
-
-        //        foreach (var b in billings)
-        //        {
-        //            string billDateStr = b.BillDateFrom.ToString("d-MMM-yy");
-
-        //            string line =
-        //                $"{billDateStr}," +
-        //                $"\"{b.Client}\",\"\",\"Sale\"," +
-        //                $"{-b.BillAmount:0.00},,\"\",\"Manpower Supply\",\"\",\"\",," +
-        //                $"{b.TotalBillingAmount:0.00},\"\",\"C Gst {b.CGSTPerc}%\",\"\",\"\",," +
-        //                $"{b.CGSTAmount:0.00},\"\",\"S Gst {b.SGSTPerc}%\",\"\",\"\",," +
-        //                $"{b.SGSTAmount:0.00},";
-
-        //            sb.AppendLine(line);
-        //        }
-
-        //        var entry = archive.CreateEntry(txtName);
-        //        await using var writer = new StreamWriter(entry.Open());
-        //        await writer.WriteAsync(sb.ToString());
-        //    }
-
-        //    return (ms.ToArray(), fileName);
-        //}
-
-
-        //    public async Task<(byte[] FileBytes, string FileName)> ExportOrderBillingTxtFilesAsync(
-        //string Month, int Year, int? deptId = 0)
-        //    {
-        //        Month = Month.ToUpper();
-        //        string fileName = $"ORDER BILLING ({Month} {Year}).zip";
-
-        //        // Load Records
-        //        var billings = await _context.OrderBillings
-        //            .Include(x => x.OrderBillingItems)
-        //            .Include(x => x.OrderBillingTransactions)
-        //            .Join(_context.ClientMasters, o => o.ClientId, c => c.Id, (o, c) => new { o, c })
-        //            .Where(x =>
-        //                x.o.IsActive == true &&
-        //                x.o.BillDateFrom.Month == DateTime.Parse($"{Month}-01-{Year}").Month &&
-        //                                    x.o.BiilDateTo.Month == DateTime.Parse($"{Month}-01-{Year}").Month &&
-        //                x.o.BillDate.Year == Year &&
-        //                (deptId == 0 || x.o.DeptId == deptId)
-        //            )
-        //            .Select(s => new
-        //            {
-        //                s.o.BillDate,
-        //                Client = s.c.Name,
-        //                s.o.BillAmount,
-        //                s.o.TotalBillingAmount,
-        //                s.o.CGSTAmount,
-        //                s.o.SGSTAmount,
-        //                s.o.CGSTPerc,
-        //                s.o.SGSTPerc
-        //            })
-        //            .OrderBy(s => s.BillDate)
-        //            .ToListAsync();
-
-        //        if (!billings.Any())
-        //            return (Array.Empty<byte>(), fileName);
-
-        //        using var ms = new MemoryStream();
-        //        using (var archive = new ZipArchive(ms, ZipArchiveMode.Create, true))
-        //        {
-        //            var sb = new StringBuilder();
-        //            string txtName = $"ORDER BILLING {Month} {Year}.txt";
-
-        //            foreach (var b in billings)
-        //            {
-        //                string billDateStr = b.BillDate.ToString("d-MMM-yy");
-
-        //                // 🔥 EXACT TXT FORMAT YOU PROVIDED
-        //                string line =
-        //                    $"{billDateStr}," +
-        //                    $"\"{b.Client}\",\"\",\"Sale\"," +
-        //                    $"{-b.BillAmount:0.00},,\"\",\"Manpower Supply\",\"\",\"\",," +
-        //                    $"{b.TotalBillingAmount:0.00},\"\",\"C Gst {b.CGSTPerc}%\",\"\",\"\",," +
-        //                    $"{b.CGSTAmount:0.00},\"\",\"S Gst {b.SGSTPerc}%\",\"\",\"\",," +
-        //                    $"{b.SGSTAmount:0.00},";
-
-        //                sb.AppendLine(line);
-        //            }
-
-        //            // Add file to ZIP
-        //            var entry = archive.CreateEntry(txtName);
-        //            await using var writer = new StreamWriter(entry.Open());
-        //            await writer.WriteAsync(sb.ToString());
-        //        }
-
-        //        return (ms.ToArray(), fileName);
-        //    }
-
-
-
-        //   public async Task<ApiResult<List<OrderItemAttendanceDTO>>> GetOrderItemsIdAsync(
-        //int orderItemId,
-        //string fromDate,
-        //string toDate)
-        //   {
-        //       var result = new ApiResult<List<OrderItemAttendanceDTO>>();
-
-        //       try
-        //       {
-        //           DateTime start = DateTime.Parse(fromDate);
-        //           DateTime end = DateTime.Parse(toDate);
-
-        //           var items = await _context.OrderItemEmpMappings
-        //               .Join(_context.Employees, OIM => OIM.EmpId, E => E.Id, (OIM, E) => new { OIM, E })
-        //               .Join(_context.EmployeeSalaries, OIM_E => OIM_E.OIM.EmpId, ES => ES.EmpId, (OIM_E, ES) => new { OIM_E, ES })
-        //               .Where(x =>
-        //                   x.OIM_E.OIM.IsActive == true &&
-        //                   x.OIM_E.E.IsActive == true &&
-        //                   x.ES.IsActive &&
-        //                   x.ES.SalMonth >= start &&   // Assuming EmployeeSalary has SalDate
-        //                   x.ES.SalYear <= end
-        //               )
-        //               .GroupBy(x => x.OIM_E.OIM.OrderItemId)
-        //               .Select(g => new OrderItemAttendanceDTO
-        //               {
-        //                   Id = g.First().OIM_E.OIM.Id,
-        //                   OrderItemId = g.Key,
-        //                   OrderId = g.First().OIM_E.OIM.OrderId,
-        //                   TotalQty = g.Sum(x => x.ES.Qty),                    // sum of quantity
-        //                   TotalAttendacePrsDays = g.Sum(x => x.ES.PresentDays) // sum of present days
-        //               })
-        //               .ToListAsync();
-
-        //           result.Data = items;
-        //           result.IsSuccessful = true;
-        //           result.Message = items.Any() ? "Success" : "No Items Found";
-        //       }
-        //       catch (Exception ex)
-        //       {
-        //           result.IsSuccessful = false;
-        //           result.Message = "Failed to load the attendance items: " + ex.Message;
-        //       }
-
-        //       return result;
-        //   }
-
-
-
-        //   public async Task<ApiResult<List<OrderItemAttendanceDTO>>> GetOrderItemsIdAsync(
-        //int orderItemId,
-        //string fromDate,
-        //string toDate)
-        //   {
-        //       var result = new ApiResult<List<OrderItemAttendanceDTO>>();
-
-        //       try
-        //       {
-        //           DateTime start = DateTime.Parse(fromDate);
-        //           DateTime end = DateTime.Parse(toDate);
-
-        //           // Fetch required records from DB
-        //           var rawItems = await _context.OrderItemEmpMappings
-        //               .Join(_context.Employees, OIM => OIM.EmpId, E => E.Id, (OIM, E) => new { OIM, E })
-        //               .Join(_context.EmployeeSalaries, OIM_E => OIM_E.OIM.EmpId, ES => ES.EmpId,
-        //                   (OIM_E, ES) => new { OIM_E, ES })
-        //               .Where(x =>
-        //                   x.OIM_E.OIM.IsActive == true &&
-        //                   x.OIM_E.E.IsActive == true &&
-        //                   x.ES.IsActive &&
-        //                   x.OIM_E.OIM.OrderItemId == orderItemId
-        //               )
-        //               .ToListAsync();
-
-        //           // Filter by month-year inside .NET
-        //           var filtered = rawItems.Where(x =>
-        //           {
-        //               int monthNum = MonthStringToNumber(x.ES.SalMonth);
-        //               DateTime salaryDate = new DateTime(x.ES.SalYear, monthNum, 1);
-
-        //               return salaryDate >= new DateTime(start.Year, start.Month, 1) &&
-        //                      salaryDate <= new DateTime(end.Year, end.Month, 1);
-        //           }).ToList();
-
-        //           // If no data
-        //           if (!filtered.Any())
-        //           {
-        //               result.Data = new List<OrderItemAttendanceDTO>();
-        //               result.IsSuccessful = false;
-        //               result.Message = "No salary data found for selected range";
-        //               return result;
-        //           }
-
-        //           // Build final DTO (ONE RESULT)
-        //           var final = new OrderItemAttendanceDTO
-        //           {
-        //               Id = filtered.First().OIM_E.OIM.Id,
-        //               OrderItemId = filtered.First().OIM_E.OIM.OrderItemId,
-        //               OrderId = filtered.First().OIM_E.OIM.OrderId,
-        //               TotalQty = filtered.Sum(x => x.ES.Qty),
-        //               TotalAttendacePrsDays = filtered.Sum(x => x.ES.PrsDay)
-        //           };
-
-        //           result.Data = new List<OrderItemAttendanceDTO> { final };
-        //           result.IsSuccessful = true;
-        //           result.Message = "Success";
-        //       }
-        //       catch (Exception ex)
-        //       {
-        //           result.IsSuccessful = false;
-        //           result.Message = "Failed: " + ex.Message;
-        //       }
-
-        //       return result;
-        //   }
-
-
-
-
         public async Task<ApiResult<List<OrderItemAttendanceDTO>>> GetOrderItemsIdAsync(
             int orderItemId,
             int orderId,
@@ -793,7 +527,8 @@ namespace LHS_WEB_API.InterfaceServices
                      { "WKALLWNC", s => s.Weekly_Allow },
 
                     // PF + ESIC → both combined
-                    { "PF+ESIC", s => s.PF_Employer + s.ESIC_Employer }
+                    { "PF+ESIC", s => s.PF_Employer + s.ESIC_Employer },
+                     
                     };
 
                 // ----------------------------------------------
@@ -820,7 +555,7 @@ namespace LHS_WEB_API.InterfaceServices
                 // Calculate QTY from correct Salary Field
                 // ----------------------------------------------
                 if (!string.IsNullOrEmpty(itemTypeCode) &&
-                    salaryMap.TryGetValue(itemTypeCode.ToUpper(), out var selector))
+                    salaryMap.TryGetValue(itemTypeCode.ToUpper(), out var selector) && itemTypeCode != "ATTQTY")
                 {
                     // 👍 Matched salary field
                     totalQty = filtered.Sum(x =>
@@ -831,6 +566,7 @@ namespace LHS_WEB_API.InterfaceServices
                 }
                 else
                 {
+                    //if attaendance qty code then get this executed
                     // ❗ Fallback: use PrsDay / WorkDays
                     totalQty = filtered.Sum(x =>
                     {

@@ -53,6 +53,8 @@ namespace LHS_WEB_API.Data
         public DbSet<OrderItemEmpMapping> OrderItemEmpMappings { get; set; }
         public DbSet<ItemTypeMaster> ItemTypeMasters { get; set; }
         public DbSet<OrderTypeMaster> OrderTypeMasters { get; set; }
+        public DbSet<OrderBillingPayAdviceItem> OrderBillingPayAdviceItems { get; set; }
+        public DbSet<OrderBillingPaymentAdvice> OrderBillingPaymentAdvices { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
