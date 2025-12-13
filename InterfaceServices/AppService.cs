@@ -529,5 +529,39 @@ namespace LHS_WEB_API.InterfaceServices
             return apiResult;
         }
 
+
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetOrderBillingNoListAsync(int? companyId, int? clientId, int? deptId)
+        {
+            var apiResult = new ApiResult<List<CustomSelectListItem>>();
+
+            // Start with all active order billings
+            var query = _context.OrderBillings.AsQueryable();
+
+            // Apply filters conditionally
+            if (companyId.HasValue)
+                query = query.Where(w => w.CompanyId == companyId.Value);
+
+            if (clientId.HasValue)
+                query = query.Where(w => w.ClientId == clientId.Value);
+
+            if (deptId.HasValue)
+                query = query.Where(w => w.DeptId == deptId.Value);
+
+            // Project to SelectList
+            var companies = await query
+                .Select(c => new CustomSelectListItem
+                {
+                    Value = c.Id.ToString(),
+                    Text = c.BillNo
+                })
+                .ToListAsync();
+
+            apiResult.IsSuccessful = companies.Any();
+            apiResult.Message = companies.Any() ? "Success" : "No data found";
+            apiResult.Data = companies;
+
+            return apiResult;
+        }
+
     }
 }

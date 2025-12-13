@@ -92,5 +92,13 @@ namespace LHS_WEB_API.Controllers
         }
 
 
+
+        [HttpGet("GetOrderBillingNoList")]
+        public async Task<ActionResult<List<CustomSelectListItem>>> GetOrderBillingNoList(int? companyId, int? clientId, int? deptId)
+        {
+            var data = await _service.GetOrderBillingNoListAsync(companyId, clientId, deptId);
+            return Ok(data);
+        }
+
     }
 }

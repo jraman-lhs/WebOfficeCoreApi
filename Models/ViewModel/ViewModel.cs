@@ -1099,7 +1099,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public string OrderNo { get; set; }
             public int OrderId { get; set; }
             public decimal OrderValue { get; set; }
-            public DateTime BillDate { get; set; }
+            public DateTime? BillDate { get; set; }
             public decimal BillAmount { get; set; }
             public decimal GstAmount { get; set; }
             public string StatusCode { get; set; }
@@ -1134,7 +1134,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public int? DeptId { get; set; }       
             public int? OrderId { get; set; }
             public decimal? OrderValue { get; set; }
-            //public DateTime? BillDate { get; set; }
+            public DateTime? BillDate { get; set; }
             public DateTime BillDateFrom { get; set; }
             public DateTime? BillDateTo { get; set; }
             public decimal? BillAmount { get; set; }
@@ -1271,7 +1271,8 @@ namespace LHS_WEB_API.Models.ViewModel
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
             public bool? IsActive { get; set; }
-            public ICollection<OrderBillingPayAdviceItem> AdviceItems { get; set; }
+            public string Remarks { get; set; }            
+            public ICollection<OrderBillingPayAdviceItemDTO> AdviceItems { get; set; }
         }
 
 
@@ -1281,6 +1282,8 @@ namespace LHS_WEB_API.Models.ViewModel
             public int Id { get; set; }
             public int OrderBillingPayAdviceId { get; set; }
             public int OrderBillingId { get; set; }
+            public string OrderBillingNo { get; set; }
+            public decimal? OrderBillAmount { get; set; }
             public decimal? PaymentAmount { get; set; }
             public decimal? TDSAmount { get; set; }
             public decimal? OtherDeductionAmount { get; set; }
@@ -1294,14 +1297,41 @@ namespace LHS_WEB_API.Models.ViewModel
             public bool? IsActive { get; set; }
         }
 
+        public class PaymentAdviceAddDTO
+        {
+            public int? Id { get; set; }
+            public string PaymentDocNo { get; set; }
+            public string BankRefNo { get; set; }
+            public string PaymentReceivedACNo { get; set; }
+            public string PaymentUTRNo { get; set; }
+            public decimal? PaymentAmount { get; set; }
+            public string PaymentCurrency { get; set; }
+            public string PaymentAdviceDocPath { get; set; }
+            public decimal? TDSAmount { get; set; }
+            public decimal? OtherDeductionAmount { get; set; }
+            public decimal? NetBillPaymentAmount { get; set; }
+            public DateTime? PaymentReceivedDate { get; set; }  
+            public bool? IsActive { get; set; }
+            public string Remarks { get; set; }
+            public ICollection<OrderBillingPayAdviceItemDTO> AdviceItems { get; set; }
+        }
 
-
-
-
-
-
-
-
+        public class PayAdviceAddItemDTO
+        {
+            public int? Id { get; set; }
+            public int? OrderBillingPayAdviceId { get; set; }
+            public int? OrderBillingId { get; set; }
+            public string? OrderBillingNo { get; set; }
+            public decimal? OrderBillAmount { get; set; }
+            public decimal? PaymentAmount { get; set; }
+            public decimal? TDSAmount { get; set; }
+            public decimal? OtherDeductionAmount { get; set; }
+            public decimal? NetBillPaymentAmount { get; set; }
+            public DateTime? PaymentReceivedDate { get; set; }
+            public DateTime? PaymentDate { get; set; }
+            public bool? IsActive { get; set; }
+            public string Remarks { get; set; }
+        }
 
         #endregion
     }

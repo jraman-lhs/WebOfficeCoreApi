@@ -1009,6 +1009,7 @@ namespace LHS_WEB_API.Models.TableModel
             public int ClientId { get; set; }
             public int DeptId { get; set; }
             public int OrderId { get; set; }
+            public DateTime? BillDate { get; set; }
             public DateTime BillDateFrom { get; set; }
             public DateTime? BillDateTo { get; set; }
             public decimal BillAmount { get; set; }
@@ -1144,7 +1145,9 @@ namespace LHS_WEB_API.Models.TableModel
             public DateTime CreatedDate { get; set; } = DateTime.Now;
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
-            public bool? IsActive { get; set; }
+            public bool IsActive { get; set; }
+
+            public string Remarks { get; set; }
             public ICollection<OrderBillingPayAdviceItem> AdviceItems { get; set; }
         }
 
@@ -1166,7 +1169,8 @@ namespace LHS_WEB_API.Models.TableModel
             public DateTime CreatedDate { get; set; } = DateTime.Now;
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
-            public bool? IsActive { get; set; }      
+            public bool? IsActive { get; set; }
+            public string Remarks { get; set; }
         }
 
 

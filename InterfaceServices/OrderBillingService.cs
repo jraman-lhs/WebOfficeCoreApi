@@ -59,6 +59,20 @@ namespace LHS_WEB_API.InterfaceServices
                 .AsQueryable();
 
             // 🔍 Filters
+
+            if (deptId > 0)
+                query = query.Where(w => w.DeptId == deptId);
+
+            if (year > 0)
+            {
+                query = query.Where(w =>
+                    !w.BillDate.HasValue || w.BillDate.Value.Year == year);
+            }
+
+            if (!string.IsNullOrEmpty(month) &&
+               decimal.TryParse(month, out var mon))
+                query = query.Where(w => w.BillDate.Value.Month == mon);
+
             if (!string.IsNullOrEmpty(searchBillNo))
                 query = query.Where(w => w.BillNo.Contains(searchBillNo));
 
@@ -100,6 +114,7 @@ namespace LHS_WEB_API.InterfaceServices
                     OrderValue = (decimal)s.O.OrderValue,
                     BillDateFrom = s.Q.BillDateFrom,
                     BillDateTo = s.Q.BillDateTo,
+                    BillDate = s.Q.BillDate,
                     BillAmount = s.Q.BillAmount,
                     GstAmount = s.Q.GstAmount,
                     CGSTAmount = s.Q.CGSTAmount,
@@ -241,7 +256,7 @@ namespace LHS_WEB_API.InterfaceServices
                     DeptId = (int)model.DeptId,
                     OrderId = (int)model.OrderId,
 
-                    //BillDate = DateTime.Now,
+                    BillDate = model.BillDate,
 
 
                     BillDateFrom = model.BillDateFrom,
