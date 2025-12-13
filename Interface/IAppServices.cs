@@ -14,7 +14,7 @@ namespace LHS_WEB_API.Interface
         Task<ApiResult<List<CustomSelectListItem>>> GetClientListAsync();
         Task<ApiResult<List<CustomSelectListItem>>> GetCompanyListAsync();
         Task<ApiResult<List<CustomSelectListItem>>> GetOrderListAsync(int companyId, int clientId, int deptId);
-        Task<ApiResult<List<CustomSelectListItem>>> GetOrderBillingNoListAsync(int? companyId, int? clientId, int? deptId);
+        Task<ApiResult<List<OrderBillingDTO>>> GetOrderBillingNoListAsync(int? companyId, int? clientId, int? deptId);
 
     }
 }

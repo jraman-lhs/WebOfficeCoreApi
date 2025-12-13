@@ -530,9 +530,9 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
-        public async Task<ApiResult<List<CustomSelectListItem>>> GetOrderBillingNoListAsync(int? companyId, int? clientId, int? deptId)
+        public async Task<ApiResult<List<OrderBillingDTO>>> GetOrderBillingNoListAsync(int? companyId, int? clientId, int? deptId)
         {
-            var apiResult = new ApiResult<List<CustomSelectListItem>>();
+            var apiResult = new ApiResult<List<OrderBillingDTO>>();
 
             // Start with all active order billings
             var query = _context.OrderBillings.AsQueryable();
@@ -548,17 +548,35 @@ namespace LHS_WEB_API.InterfaceServices
                 query = query.Where(w => w.DeptId == deptId.Value);
 
             // Project to SelectList
-            var companies = await query
-                .Select(c => new CustomSelectListItem
+            var data = await query
+                .Select(s => new OrderBillingDTO
                 {
-                    Value = c.Id.ToString(),
-                    Text = c.BillNo
+                    Id = s.Id,
+                    BillNo = s.BillNo,
+                    CompanyId = s.CompanyId,                
+                    ClientId = s.ClientId,                
+                    DeptId = s.DeptId,               
+                    OrderId = s.OrderId,                             
+                    BillDateFrom = s.BillDateFrom,
+                    BillDateTo = s.BillDateTo,
+                    BillDate = s.BillDate,
+                    BillAmount = s.BillAmount,
+                    GstAmount = s.GstAmount,
+                    CGSTAmount = s.CGSTAmount,
+                    SGSTAmount = s.SGSTAmount,
+                    IGSTAmount = s.IGSTAmount,
+                    CGSTPerc = s.CGSTPerc,
+                    SGSTPerc = s.SGSTPerc,
+                    IGSTPerc = s.IGSTPerc,
+                    StatusCode = s.StatusCode.ToString(),
+                    TotalBillingAmount = s.TotalBillingAmount,
+                    Remarks = s.Remarks,
                 })
                 .ToListAsync();
 
-            apiResult.IsSuccessful = companies.Any();
-            apiResult.Message = companies.Any() ? "Success" : "No data found";
-            apiResult.Data = companies;
+            apiResult.IsSuccessful = data.Any();
+            apiResult.Message = data.Any() ? "Success" : "No data found";
+            apiResult.Data = data;
 
             return apiResult;
         }

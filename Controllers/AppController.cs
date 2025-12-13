@@ -83,15 +83,12 @@ namespace LHS_WEB_API.Controllers
             return Ok(data);
         }
 
-
         [HttpGet("GetOrderList")]
         public async Task<ActionResult<List<CustomSelectListItem>>> GetOrderList(int companyId, int clientId, int deptId)
         {
             var data = await _service.GetOrderListAsync(companyId,clientId,deptId);
             return Ok(data);
         }
-
-
 
         [HttpGet("GetOrderBillingNoList")]
         public async Task<ActionResult<List<CustomSelectListItem>>> GetOrderBillingNoList(int? companyId, int? clientId, int? deptId)

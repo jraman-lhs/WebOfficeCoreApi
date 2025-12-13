@@ -48,6 +48,8 @@ builder.Services.AddTransient<IDoWoMaster, DoWoMasterService>();
 
 builder.Services.AddTransient<IOrderBillingService, OrderBillingService>();
 
+builder.Services.AddTransient<IBillingAdviceService, BillingAdviceService>();
+
 builder.Services.AddMemoryCache();
 
 builder.Services.AddCors(options =>
