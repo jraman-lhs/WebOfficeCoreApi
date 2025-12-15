@@ -55,6 +55,31 @@ namespace LHS_WEB_API.Controllers
         }
 
         // --------------------------------------------------------------------
+        // 2️⃣ UPDATE ORDER BILLING
+        // --------------------------------------------------------------------
+        [HttpPut("UpdateOrderBilling/{id}")]
+        public async Task<IActionResult> UpdateOrderBilling(int id, [FromBody] OrderBillingAddDTO model)
+        {
+            if (id <= 0)
+                return BadRequest(new ApiResult { IsSuccessful = false, Message = "Invalid Order Billing Id." });
+
+            var result = await _service.UpdateOrderBillingAsync(id, model);
+            return Ok(result);
+        }
+
+
+        [HttpPut("DeleteOrderBilling/{id}")]
+        public async Task<IActionResult> DeleteOrderBilling(int id, [FromBody] OrderBillingAddDTO model)
+        {
+            if (id <= 0)
+                return BadRequest(new ApiResult { IsSuccessful = false, Message = "Invalid Order Billing Id." });
+
+            var result = await _service.DeleteOrderBilling(id, model);
+            return Ok(result);
+        }
+
+
+        // --------------------------------------------------------------------
         // 3️⃣ GET BILLING BY ID
         // --------------------------------------------------------------------
         [HttpGet("GetOrderBillingById/{id}")]

@@ -22,7 +22,9 @@ namespace LHS_WEB_API.Interface
         /// Create a new Order Billing with Items & Transaction.
         /// </summary>
         Task<ApiResult> AddOrderBillingAsync(OrderBillingAddDTO model);
+        Task<ApiResult> UpdateOrderBillingAsync(int id, OrderBillingAddDTO model);
 
+        Task<ApiResult> DeleteOrderBilling(int id, OrderBillingAddDTO model);
         /// <summary>
         /// Get one Order Billing by Id (full detail view).
         /// </summary>

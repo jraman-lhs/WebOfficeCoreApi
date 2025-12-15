@@ -86,10 +86,11 @@ namespace LHS_WEB_API.InterfaceServices
                     OtherDeductionAmount = s.OtherDeductionAmount,
                     NetBillPaymentAmount = s.NetBillPaymentAmount,
                     PaymentReceivedDate = s.PaymentReceivedDate,
+                    PaymentReceivedAmount = s.PaymentReceivedAmount,
                     PaymentDate = s.PaymentDate,                       
-                    CreatedBy = s.CreatedBy,
+                    CreatedBy = _context.Users.Where(w => w.Id == s.CreatedBy).Select(u => u.FirstName).FirstOrDefault(),
                     CreatedDate = s.CreatedDate,
-                    UpdatedBy = s.UpdatedBy,
+                    UpdatedBy = _context.Users.Where(w => w.Id == s.UpdatedBy).Select(u => u.FirstName).FirstOrDefault(),
                     UpdatedDate = s.UpdatedDate,
                     IsActive = s.IsActive,
                     Remarks = s.Remarks,
@@ -103,6 +104,11 @@ namespace LHS_WEB_API.InterfaceServices
                                                 .Where(ob => ob.Id == i.OrderBillingId)
                                                 .Select(ob => ob.BillNo)
                                                 .FirstOrDefault(),
+                            OrderBillDate = _context.OrderBillings
+                                                .Where(ob => ob.Id == i.OrderBillingId)
+                                                .Select(ob => ob.BillDate)
+                                                .FirstOrDefault(),
+
                             OrderBillAmount = _context.OrderBillings
                                                 .Where(ob => ob.Id == i.OrderBillingId)
                                                 .Select(ob => ob.TotalBillingAmount)
@@ -112,11 +118,11 @@ namespace LHS_WEB_API.InterfaceServices
                             TDSAmount = i.TDSAmount,
                             OtherDeductionAmount = i.OtherDeductionAmount,
                             NetBillPaymentAmount = i.NetBillPaymentAmount,
-                            PaymentReceivedDate = i.PaymentReceivedDate,
-                            PaymentDate = i.PaymentDate,
-                            CreatedBy = i.CreatedBy,
+                            //PaymentReceivedDate = i.PaymentReceivedDate,
+                            //PaymentDate = i.PaymentDate,
+                            CreatedBy = _context.Users.Where(w => w.Id == i.CreatedBy).Select(u => u.FirstName).FirstOrDefault(),
                             CreatedDate = i.CreatedDate,
-                            UpdatedBy = i.UpdatedBy,
+                            UpdatedBy = _context.Users.Where(w => w.Id == i.UpdatedBy).Select(u => u.FirstName).FirstOrDefault(),
                             UpdatedDate = i.UpdatedDate,
                             IsActive = i.IsActive
                         }).ToList(),                                
@@ -150,6 +156,15 @@ namespace LHS_WEB_API.InterfaceServices
 
             using var transaction = await _context.Database.BeginTransactionAsync();
 
+            var existingAdvice = await _context.OrderBillingPaymentAdvices
+                .FirstOrDefaultAsync(pa => pa.PaymentDocNo == model.PaymentDocNo && pa.IsActive);
+            if (existingAdvice != null && existingAdvice.Id > 0)
+            {
+                await transaction.RollbackAsync();
+
+                result.IsSuccessful = false;
+                result.Message = $"Payment Advice saved successfully.";
+            }
             try
             {
                 // 1️⃣ SAVE HEADER
@@ -186,8 +201,8 @@ namespace LHS_WEB_API.InterfaceServices
                         TDSAmount = item.TDSAmount,
                         OtherDeductionAmount = item.OtherDeductionAmount,
                         NetBillPaymentAmount = item.NetBillPaymentAmount,
-                        PaymentReceivedDate = item.PaymentReceivedDate,
-                        PaymentDate = item.PaymentDate,
+                        //PaymentReceivedDate = item.PaymentReceivedDate,
+                        //PaymentDate = item.PaymentDate,
                         IsActive = true,
                         CreatedBy = _appUserService.UserId,
                         CreatedDate = DateTime.Now

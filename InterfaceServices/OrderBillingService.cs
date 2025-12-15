@@ -248,6 +248,15 @@ namespace LHS_WEB_API.InterfaceServices
                 decimal gstAmount = totalItemsAmount * 0.18m;
                 decimal totalBilling = totalItemsAmount + gstAmount;
 
+                //check if bill no aready exist return.
+                var lastBillNoExist = _context.OrderBillings.Where(w => w.IsActive == true && w.BillNo == model.BillNo).Any();
+                if (lastBillNoExist == true)
+                {
+                    await transaction.RollbackAsync();
+                    result.IsSuccessful = false;
+                    result.Message = $"Order Bill no already exist!!";
+                }
+
                 var billing = new OrderBilling
                 {
                     BillNo = (model.BillNo == null || model.BillNo == "") ? billNo : model.BillNo,
@@ -346,6 +355,224 @@ namespace LHS_WEB_API.InterfaceServices
                 await transaction.RollbackAsync();
                 result.IsSuccessful = false;
                 result.Message = "Failed to generate Order Billing. " + ex.Message;
+            }
+
+            return result;
+        }
+
+
+        public async Task<ApiResult> UpdateOrderBillingAsync(int id, OrderBillingAddDTO model)
+        {
+            var result = new ApiResult();
+
+            if (model == null)
+            {
+                result.IsSuccessful = false;
+                result.Message = "No data provided.";
+                return result;
+            }
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                // 1️⃣ GET EXISTING ORDER BILLING
+                var billing = await _context.OrderBillings
+                    .Include(b => b.OrderBillingItems)
+                    .FirstOrDefaultAsync(b => b.Id == id && b.IsActive == true);
+
+                if (billing == null)
+                {
+                    result.IsSuccessful = false;
+                    result.Message = "Order Billing not found.";
+                    return result;
+                }
+
+                // 2️⃣ GET MASTER DATA
+                var company = await _context.CompanyMasters.FirstOrDefaultAsync(x => x.Id == model.CompanyId);
+                var client = await _context.ClientMasters.FirstOrDefaultAsync(x => x.Id == model.ClientId);
+                var dept = await _context.Departments.FirstOrDefaultAsync(x => x.Id == model.DeptId);
+
+                if (company == null || client == null || dept == null)
+                {
+                    result.IsSuccessful = false;
+                    result.Message = "Invalid company, client or department.";
+                    return result;
+                }
+
+                // 3️⃣ UPDATE HEADER DATA
+                billing.CompanyId = (int)model.CompanyId;
+                billing.ClientId = (int)model.ClientId;
+                billing.DeptId = (int)model.DeptId;
+                billing.OrderId = (int)model.OrderId;
+
+                billing.BillDate = model.BillDate;
+                billing.BillDateFrom = model.BillDateFrom;
+                billing.BillDateTo = model.BillDateTo;
+
+                decimal totalItemsAmount = model.OrderBillingItems.Sum(i => i.Amount);
+                decimal gstAmount = totalItemsAmount * 0.18m; // or model-based if dynamic
+
+                billing.BillAmount = totalItemsAmount;
+                billing.GstAmount = gstAmount;
+
+                billing.IGSTAmount = model.IGSTAmount;
+                billing.CGSTAmount = model.CGSTAmount;
+                billing.SGSTAmount = model.SGSTAmount;
+
+                billing.IGSTPerc = model.IGSTPerc;
+                billing.CGSTPerc = model.CGSTPerc;
+                billing.SGSTPerc = model.SGSTPerc;
+
+                billing.TotalBillingAmount = totalItemsAmount + gstAmount;
+                billing.Remarks = model.Remarks;
+
+                billing.UpdatedBy = _appUserService.UserId;
+                billing.UpdatedDate = DateTime.Now;
+
+                // 4️⃣ UPDATE CHILD ITEMS
+                // Remove existing items that are not in new list
+                var existingItemIds = model.OrderBillingItems.Select(i => i.Id).Where(id => id > 0).ToList();
+                var itemsToRemove = billing.OrderBillingItems.Where(i => !existingItemIds.Contains(i.Id)).ToList();
+                _context.OrderBillingItems.RemoveRange(itemsToRemove);
+
+                foreach (var item in model.OrderBillingItems)
+                {
+                    if (item.Id > 0)
+                    {
+                        // Update existing item
+                        var existingItem = billing.OrderBillingItems.FirstOrDefault(i => i.Id == item.Id);
+                        if (existingItem != null)
+                        {
+                            existingItem.OrderItemId = item.OrderItemId;
+                            existingItem.ItemNo = _context.OrderItems.Where(w => w.Id == item.OrderItemId).Select(s => s.ItemNo).FirstOrDefault();
+                            existingItem.Description = _context.OrderItems.Where(w => w.Id == item.OrderItemId).Select(s => s.Description).FirstOrDefault();
+                            existingItem.Rate = item.Rate;
+                            existingItem.Amount = item.Amount;
+                            existingItem.UOM = item.UOM;
+                            existingItem.Remarks = item.Remarks;
+
+                            existingItem.UpdatedBy = _appUserService.UserId;
+                            existingItem.UpdatedDate = DateTime.Now;
+                        }
+                    }
+                    else
+                    {
+                        // Add new item
+                        var newItem = new OrderBillingItem
+                        {
+                            OrderBillingId = billing.Id,
+                            OrderItemId = item.OrderItemId,
+                            ItemNo = _context.OrderItems.Where(w => w.Id == item.OrderItemId).Select(s => s.ItemNo).FirstOrDefault(),
+                            Description = _context.OrderItems.Where(w => w.Id == item.OrderItemId).Select(s => s.Description).FirstOrDefault(),
+                            Rate = item.Rate,
+                            Amount = item.Amount,
+                            UOM = item.UOM,
+                            Remarks = item.Remarks,
+                            CreatedBy = _appUserService.UserId,
+                            CreatedDate = DateTime.Now,
+                            IsActive = true
+                        };
+
+                        _context.OrderBillingItems.Add(newItem);
+                    }
+                }
+
+                // 5️⃣ ADD TRANSACTION ENTRY
+                var billingTransaction = new OrderBillingTransaction
+                {
+                    OrderBillingId = billing.Id,
+                    StatusCode = billing.StatusCode ?? 100,
+                    Remarks = "Billing updated",
+                    CreatedBy = _appUserService.UserId,
+                    CreatedDate = DateTime.Now,
+                    IsActive = true
+                };
+
+                _context.OrderBillingTransactions.Add(billingTransaction);
+
+                var res = await _context.SaveChangesAsync();
+                if (res > 0)
+                {
+                    await transaction.CommitAsync();
+                    result.IsSuccessful = true;
+                    result.Message = $"Order Billing '{billing.BillNo}' updated successfully.";
+                }
+                else
+                {
+                    await transaction.RollbackAsync();
+                    result.IsSuccessful = false;
+                    result.Message = "Failed to update Order Billing.";
+                }
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                result.IsSuccessful = false;
+                result.Message = "Failed to update Order Billing. " + ex.Message;
+            }
+
+            return result;
+        }
+
+        public async Task<ApiResult> DeleteOrderBilling(int id, OrderBillingAddDTO model)
+        {
+            var result = new ApiResult();
+
+            if (model == null)
+            {
+                result.IsSuccessful = false;
+                result.Message = "No data provided.";
+                return result;
+            }
+
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {
+                // 1️⃣ GET EXISTING ORDER BILLING
+                var billing = await _context.OrderBillings
+                    .Include(b => b.OrderBillingItems)
+                    .FirstOrDefaultAsync(b => b.Id == id && b.IsActive == true);
+
+                if (billing == null)
+                {
+                    result.IsSuccessful = false;
+                    result.Message = "Order Billing not found.";
+                    return result;
+                }                                             
+                var billingTransaction = new OrderBillingTransaction
+                {
+                    OrderBillingId = billing.Id,
+                    StatusCode = 000,
+                    Remarks = "Billing Deleted",
+                    CreatedBy = _appUserService.UserId,
+                    CreatedDate = DateTime.Now,
+                    IsActive = true
+                };
+
+                _context.OrderBillingTransactions.Add(billingTransaction);
+                _context.OrderBillings.Remove(billing);
+                var res = await _context.SaveChangesAsync();
+
+                if (res > 0)
+                {
+                    await transaction.CommitAsync();
+                    result.IsSuccessful = true;
+                    result.Message = $"Order Billing '{billing.BillNo}' deleted successfully.";
+                }
+                else
+                {
+                    await transaction.RollbackAsync();
+                    result.IsSuccessful = false;
+                    result.Message = "Failed to delete Order Billing.";
+                }
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                result.IsSuccessful = false;
+                result.Message = "Failed to delete Order Billing. " + ex.Message;
             }
 
             return result;

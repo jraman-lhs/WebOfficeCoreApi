@@ -1146,6 +1146,7 @@ namespace LHS_WEB_API.Models.TableModel
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
             public bool IsActive { get; set; }
+            public decimal? PaymentReceivedAmount { get; set; }
 
             public string Remarks { get; set; }
             public ICollection<OrderBillingPayAdviceItem> AdviceItems { get; set; }
@@ -1162,15 +1163,15 @@ namespace LHS_WEB_API.Models.TableModel
             public decimal? PaymentAmount { get; set; }
             public decimal? TDSAmount { get; set; }
             public decimal? OtherDeductionAmount { get; set; }
-            public decimal? NetBillPaymentAmount { get; set; }
-            public DateTime? PaymentReceivedDate { get; set; }
-            public DateTime? PaymentDate { get; set; }
+            public decimal? NetBillPaymentAmount { get; set; }      
             public string CreatedBy { get; set; }
             public DateTime CreatedDate { get; set; } = DateTime.Now;
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
             public bool? IsActive { get; set; }
             public string Remarks { get; set; }
+            [ForeignKey(nameof(OrderBillingPayAdviceId))]
+            public OrderBillingPaymentAdvice PaymentAdvice { get; set; }
         }
 
 

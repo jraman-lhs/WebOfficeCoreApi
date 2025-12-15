@@ -1265,6 +1265,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public decimal? OtherDeductionAmount { get; set; }
             public decimal? NetBillPaymentAmount { get; set; }
             public DateTime? PaymentReceivedDate { get; set; }
+            public decimal? PaymentReceivedAmount { get; set; }
             public DateTime? PaymentDate { get; set; }
             public string CreatedBy { get; set; }
             public DateTime CreatedDate { get; set; } = DateTime.Now;
@@ -1294,7 +1295,10 @@ namespace LHS_WEB_API.Models.ViewModel
             public DateTime CreatedDate { get; set; } = DateTime.Now;
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
+            public DateTime? OrderBillDate { get; set; }            
             public bool? IsActive { get; set; }
+
+            public string Remarks { get; set; }
         }
 
         public class PaymentAdviceAddDTO
@@ -1305,6 +1309,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public string PaymentReceivedACNo { get; set; }
             public string PaymentUTRNo { get; set; }
             public decimal? PaymentAmount { get; set; }
+            public decimal? PaymentReceivedAmount { get; set; }
             public string PaymentCurrency { get; set; }
             public string PaymentAdviceDocPath { get; set; }
             public decimal? TDSAmount { get; set; }
