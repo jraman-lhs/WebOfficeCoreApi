@@ -1339,5 +1339,85 @@ namespace LHS_WEB_API.Models.ViewModel
         }
 
         #endregion
+
+
+        #region Dashboard
+
+        public class SalaryDashboardFilters
+        {
+            public int? DepartmentId { get; set; }
+            public int? EmpId { get; set; }
+
+            // Salary Period Filters
+            public string FromMonth { get; set; }   // "April"
+            public int? FromYear { get; set; }
+
+            public string ToMonth { get; set; }     // "March"
+            public int? ToYear { get; set; }
+
+            // Quick Filters
+            public bool ThisMonth { get; set; }
+            public bool LastMonth { get; set; }
+            public bool FinancialYear { get; set; }
+            // 🔥 Pagination metadata
+            public int TotalRecords { get; set; }
+            public int PageNumber { get; set; }
+            public int PageSize { get; set; }
+        }
+
+
+        public class SalaryDashboardSummary
+        {
+            public decimal TotalGrossSalary { get; set; }
+            public decimal TotalNetSalary { get; set; }
+
+            public decimal TotalPFEmployee { get; set; }
+            public decimal TotalPFEmployer { get; set; }
+
+            public decimal TotalESICEmployee { get; set; }
+            public decimal TotalESICEmployer { get; set; }
+
+            public decimal TotalTDS { get; set; }
+            public decimal TotalProfessionalTax { get; set; }
+
+            public decimal TotalDeductions { get; set; }
+        }
+
+        public class SalaryDashboardRow
+        {
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+            public string EmployeeName { get; set; }
+
+            public string SalMonth { get; set; }
+            public int SalYear { get; set; }
+
+            public decimal GrossSalary { get; set; }
+            public decimal NetSalary { get; set; }
+
+            public decimal PFEmployee { get; set; }
+            public decimal PFEmployer { get; set; }
+
+            public decimal ESICEmployee { get; set; }
+            public decimal ESICEmployer { get; set; }
+
+            public decimal TDS { get; set; }
+            public decimal ProfessionalTax { get; set; }
+        }
+
+        public class SalaryDashboardResponse
+        {
+            public SalaryDashboardSummary Summary { get; set; }
+            public List<SalaryDashboardRow> Details { get; set; }
+
+            // 🔥 Pagination metadata
+            public int TotalRecords { get; set; }
+            public int PageNumber { get; set; }
+            public int PageSize { get; set; }
+        }
+
+
+        #endregion
+
     }
 }

@@ -255,6 +255,7 @@ namespace LHS_WEB_API.InterfaceServices
                     await transaction.RollbackAsync();
                     result.IsSuccessful = false;
                     result.Message = $"Order Bill no already exist!!";
+                    return result;
                 }
 
                 var billing = new OrderBilling

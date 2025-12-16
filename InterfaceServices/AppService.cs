@@ -321,6 +321,57 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeIdListAsync(int? DeptId, string month, int? year)
+        {
+            var apiResult = new ApiResult<List<CustomSelectListItem>>();
+
+            if (year == null || year == 0)
+            {
+                year = DateTime.Now.Year;
+            }
+            if (string.IsNullOrWhiteSpace(month))
+            {
+                month = DateTime.Now.ToString("MMMM").ToLower();
+            }
+            // Parse month (string) to integer month number
+            int monthNumber;
+            if (!int.TryParse(month, out monthNumber))
+            {
+                // if month is text like "January", convert it
+                monthNumber = DateTime.ParseExact(month, "MMMM", null).Month;
+            }           
+            // Fetch base query
+            var query = _context.Employees.Where(w => w.IsActive == true);
+
+            // Apply department filter if DeptId is not null or empty
+            if (DeptId > 0)
+            {
+                query = query.Where(e => e.DeptId == DeptId);
+            }
+
+            // If month is null or empty, default to current month's full name
+            if (string.IsNullOrWhiteSpace(month))
+            {
+                month = DateTime.Now.ToString("MMMM").ToLower();
+            }
+
+
+            // Project to CustomSelectListItem
+            var employeeList = await query.Select(s => new CustomSelectListItem
+            {
+                Text = s.EmpName + " (" + s.EmpCode + ")" ,
+                Value = s.Id.ToString(),
+                CustomText = s.EmpName
+            }).OrderBy(o => o.CustomText).ToListAsync();
+
+            // Build response
+            apiResult.IsSuccessful = employeeList.Any();
+            apiResult.Message = employeeList.Any() ? "Success" : "No data found";
+            apiResult.Data = employeeList;
+
+            return apiResult;
+        }
+
         public async Task<ApiResult<List<CustomSelectListItem>>> GetEmployeeListAsync(int? DeptId)
         {
             var apiResult = new ApiResult<List<CustomSelectListItem>>();

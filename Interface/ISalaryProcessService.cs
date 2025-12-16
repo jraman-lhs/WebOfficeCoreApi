@@ -20,6 +20,7 @@ namespace LHS_WEB_API.Interface
     int? deptId, string month, int year, int pageNumber, int pageSize,
     string? searchEmpName, string? searchEmpCode, string? searchDesignation);
 
+        Task<ApiResult<SalaryDashboardResponse>>GetSalaryDashboardAsync(SalaryDashboardFilters filter);
 
         Task<ApiResult> DeleteProcessedSalary(List<EmployeeProcessedSalaryDTO> salaryProcessedModels);
 
@@ -40,7 +41,7 @@ namespace LHS_WEB_API.Interface
 
 
 
-
+        byte[] GenerateSalaryDashboardExcel(SalaryDashboardFilters filter);
 
 
     }

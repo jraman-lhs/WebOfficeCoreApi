@@ -1,4 +1,5 @@
-﻿using LHS_WEB_API.Data;
+﻿using DocumentFormat.OpenXml.Bibliography;
+using LHS_WEB_API.Data;
 using LHS_WEB_API.Interface;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
@@ -58,7 +59,17 @@ namespace LHS_WEB_API.Controllers
         }
 
 
-
+        /// <summary>
+        /// Get salary dashboard summary and details
+        /// </summary>
+        [HttpPost("summary")]
+        public async Task<IActionResult> GetSalaryDashboard(
+            [FromBody] SalaryDashboardFilters filter)
+        {           
+            var result = await _service
+                .GetSalaryDashboardAsync(filter);         
+            return Ok(result);
+        }
 
 
         [HttpGet("ExportTxtFiles")]
@@ -160,6 +171,16 @@ namespace LHS_WEB_API.Controllers
         }
 
 
+        #region Excel Download
+
+        [HttpPost("DownloadTemplateWithData")]
+        public IActionResult DownloadTemplateWithData([FromBody] SalaryDashboardFilters filter)
+        {
+            var excelData = _service.GenerateSalaryDashboardExcel(filter);         
+            return File(excelData, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "SalaryDashboardData.xlsx");
+        }
+
+        #endregion
 
     }
 }
