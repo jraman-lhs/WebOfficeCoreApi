@@ -313,7 +313,8 @@ namespace LHS_WEB_API.Models.TableModel
             public DateTime? UpdatedDate { get; set; }
             public bool IsActive { get; set; }
 
-            public bool? IsStatutoryBasedOnPresentDays { get; set; }            
+            public bool? IsStatutoryBasedOnPresentDays { get; set; }
+            public int? ClientId { get; set; }            
         }
 
         [Table("DoWoMaster")]
@@ -1030,6 +1031,10 @@ namespace LHS_WEB_API.Models.TableModel
             public decimal? SGSTPerc { get; set; }
             public decimal? IGSTAmount { get; set; }
             public decimal? IGSTPerc { get; set; }
+            public DateTime? PaymentReceivedDate { get; set; }
+            public decimal? PaymentAmount { get; set; }
+            public string? PaymentRemarks { get; set; }
+
         }
 
 
@@ -1052,6 +1057,7 @@ namespace LHS_WEB_API.Models.TableModel
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
             public bool? IsActive { get; set; }
+            public decimal? Quantity { get; set; }
         }
 
 

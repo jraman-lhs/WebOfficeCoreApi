@@ -124,7 +124,7 @@ namespace LHS_WEB_API.InterfaceServices
                     SGSTPerc = s.Q.SGSTPerc,
                     IGSTPerc = s.Q.IGSTPerc,
 
-                    StatusCode = s.ST.Name,
+                    Status = s.ST.Name,
                     TotalBillingAmount = s.Q.TotalBillingAmount,
                     Remarks = s.Q.Remarks,
 
@@ -141,6 +141,7 @@ namespace LHS_WEB_API.InterfaceServices
                             Id = i.Id,
                             OrderBillingId = i.OrderBillingId,
                             ItemNo = i.ItemNo,
+                            OrderItemId = _context.OrderItems.Where(w => w.OrderId == s.Q.OrderId && w.ItemNo.Trim() == i.ItemNo.Trim()).Select(s => s.Id).FirstOrDefault(),
                             Description = i.Description,
                             Rate = i.Rate,
                             Amount = i.Amount,
@@ -150,7 +151,8 @@ namespace LHS_WEB_API.InterfaceServices
                             CreatedDate = i.CreatedDate,
                             UpdatedBy = i.UpdatedBy,
                             UpdatedDate = i.UpdatedDate,
-                            IsActive = i.IsActive
+                            IsActive = i.IsActive,
+                            Quantity = i.Quantity
                         }).ToList(),
 
                     // 🟦 Billing Transactions
@@ -249,7 +251,7 @@ namespace LHS_WEB_API.InterfaceServices
                 decimal totalBilling = totalItemsAmount + gstAmount;
 
                 //check if bill no aready exist return.
-                var lastBillNoExist = _context.OrderBillings.Where(w => w.IsActive == true && w.BillNo == model.BillNo).Any();
+                var lastBillNoExist = _context.OrderBillings.Where(w => w.IsActive == true && w.BillNo.Trim() == model.BillNo.Trim()).Any();
                 if (lastBillNoExist == true)
                 {
                     await transaction.RollbackAsync();
@@ -311,7 +313,7 @@ namespace LHS_WEB_API.InterfaceServices
                         Amount = item.Amount,
                         UOM = item.UOM,
                         Remarks = item.Remarks,
-
+                        Quantity = item.Quantity,
                         CreatedBy = _appUserService.UserId,
                         CreatedDate = DateTime.Now,
                         IsActive = true
@@ -452,7 +454,7 @@ namespace LHS_WEB_API.InterfaceServices
                             existingItem.Amount = item.Amount;
                             existingItem.UOM = item.UOM;
                             existingItem.Remarks = item.Remarks;
-
+                            existingItem.Quantity = item.Quantity;
                             existingItem.UpdatedBy = _appUserService.UserId;
                             existingItem.UpdatedDate = DateTime.Now;
                         }

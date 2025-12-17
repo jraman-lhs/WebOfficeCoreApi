@@ -22,5 +22,6 @@ namespace LHS_WEB_API.Interface
         /// Add new Payment Advice (Header + Items)
         /// </summary>
         Task<ApiResult> AddPaymentAdviceAsync(PaymentAdviceAddDTO model);
+        Task<ApiResult> DeletePaymentAdvice(int id, OrderBillingPaymentAdviceDTO model);       
     }
 }

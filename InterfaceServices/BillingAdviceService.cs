@@ -1,4 +1,6 @@
-﻿using LHS_WEB_API.Data;
+﻿using DocumentFormat.OpenXml.Office2010.Excel;
+using DocumentFormat.OpenXml.Office2016.Drawing.ChartDrawing;
+using LHS_WEB_API.Data;
 using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.ViewModel;
 using Microsoft.AspNetCore.Identity;
@@ -157,14 +159,51 @@ namespace LHS_WEB_API.InterfaceServices
             using var transaction = await _context.Database.BeginTransactionAsync();
 
             var existingAdvice = await _context.OrderBillingPaymentAdvices
-                .FirstOrDefaultAsync(pa => pa.PaymentDocNo == model.PaymentDocNo && pa.IsActive);
+                .FirstOrDefaultAsync(pa => pa.PaymentDocNo.Trim() == model.PaymentDocNo.Trim() && pa.IsActive);
             if (existingAdvice != null && existingAdvice.Id > 0)
             {
                 await transaction.RollbackAsync();
 
                 result.IsSuccessful = false;
-                result.Message = $"Payment Advice saved successfully.";
+                result.Message = $"Payment Advice No {model.PaymentDocNo} already exist.";
             }
+
+            //check in the payment advice if some order billing id already exist
+            var adviceItemBillingNo = _context.OrderBillingPayAdviceItems
+                .Where(ai => ai.IsActive == true)
+                .Select(ai => ai.OrderBillingId)
+                .ToList();
+
+            if (model.AdviceItems.Any(ai => adviceItemBillingNo.Contains(ai.OrderBillingId)))
+            {
+                var existingBillngNos = model.AdviceItems
+                    .Where(ai => adviceItemBillingNo.Contains(ai.OrderBillingId))
+                    .Select(ai => _context.OrderBillings
+                        .Where(ob => ob.Id == ai.OrderBillingId)
+                        .Select(ob => ob.BillNo)
+                        .FirstOrDefault())
+                    .Distinct()
+                    .ToList();
+
+                // Format as:
+                // 1. BILL001
+                // 2. BILL002
+                var formattedBills = string.Join(
+                    Environment.NewLine,
+                    existingBillngNos.Select((billNo, index) => $"{index + 1}. {billNo}")
+                );
+
+                await transaction.RollbackAsync();
+
+                result.IsSuccessful = false;
+                result.Message =
+                    $"The following Bill No(s) are already added in another Payment Advice No {model.PaymentDocNo}:" +
+                    Environment.NewLine +
+                    formattedBills;
+
+                return result;
+            }
+
             try
             {
                 // 1️⃣ SAVE HEADER
@@ -211,11 +250,63 @@ namespace LHS_WEB_API.InterfaceServices
                     _context.OrderBillingPayAdviceItems.Add(adviceItem);
                 }
 
-                await _context.SaveChangesAsync();
-                await transaction.CommitAsync();
+               var res = await _context.SaveChangesAsync();
 
-                result.IsSuccessful = true;
-                result.Message = "Payment Advice saved successfully.";
+                //after save changes suceesfull update the payment status in order billing table.
+                foreach(var item in model.AdviceItems)
+                {
+                    var billingToUpdate = await _context.OrderBillings
+                        .FirstOrDefaultAsync(b => b.Id == item.OrderBillingId && b.IsActive == true);
+
+                    if (billingToUpdate == null)
+                    {
+                        result.IsSuccessful = false;
+                        result.Message = "Order Billing not found.";
+                        return result;
+                    }
+
+                    if (billingToUpdate != null)
+                    {
+                        billingToUpdate.StatusCode = item.StatusCode; // or whatever status you want to set
+                        billingToUpdate.UpdatedBy = _appUserService.UserId;
+                        billingToUpdate.UpdatedDate = DateTime.Now;
+
+                        billingToUpdate.PaymentReceivedDate = model.PaymentReceivedDate;
+                        billingToUpdate.PaymentAmount = item.PaymentAmount;
+                        billingToUpdate.PaymentRemarks = item.Remarks;
+                    }
+                 
+                    var billingTransaction = new OrderBillingTransaction
+                    {
+                        OrderBillingId = billingToUpdate.Id,
+                        StatusCode = item.StatusCode,
+                        Remarks = "Billing status updated",
+                        CreatedBy = _appUserService.UserId,
+                        CreatedDate = DateTime.Now,
+                        IsActive = true
+                    };
+
+                    _context.OrderBillingTransactions.Add(billingTransaction);
+
+                }
+
+               
+                //update order billing payment status
+
+
+                if (res > 0)
+                {
+                    await transaction.CommitAsync();
+                    result.IsSuccessful = true;
+                    result.Message = "Payment Advice saved successfully.";
+                }
+                else
+                {
+                    await transaction.RollbackAsync();
+                    result.IsSuccessful = true;
+                    result.Message = "Failed to save payment advice.";
+                }
+              
             }
             catch (Exception ex)
             {
@@ -228,7 +319,74 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
-    
+        //delete billing advice
+
+        public async Task<ApiResult> DeletePaymentAdvice(int id, OrderBillingPaymentAdviceDTO model)
+        {
+            var result = new ApiResult();
+            if (model == null)
+            {
+                result.IsSuccessful = false;
+                result.Message = "No data provided.";
+                return result;
+            }
+
+            if (id != model.Id)
+            {
+                result.IsSuccessful = false;
+                result.Message = "Provided data of payment advice to delete is invalid.";
+                return result;
+            }
+            using var transaction = await _context.Database.BeginTransactionAsync();
+
+            try
+            {           
+                var advice = await _context.OrderBillingPaymentAdvices
+                    .Include(b => b.AdviceItems)
+                    .FirstOrDefaultAsync(b => b.Id == id && b.IsActive == true);
+
+                if (advice == null)
+                {
+                    result.IsSuccessful = false;
+                    result.Message = "Payment advice not found.";
+                    return result;
+                }
+                //var billingTransaction = new OrderBillingTransaction
+                //{
+                //    OrderBillingId = advice.Id,
+                //    StatusCode = 000,
+                //    Remarks = "Billing Deleted",
+                //    CreatedBy = _appUserService.UserId,
+                //    CreatedDate = DateTime.Now,
+                //    IsActive = true
+                //};
+
+                //_context.OrderBillingTransactions.Add(billingTransaction);
+                _context.OrderBillingPaymentAdvices.Remove(advice);
+                var res = await _context.SaveChangesAsync();
+
+                if (res > 0)
+                {
+                    await transaction.CommitAsync();
+                    result.IsSuccessful = true;
+                    result.Message = $"Payment advice '{advice.PaymentDocNo}' deleted successfully.";
+                }
+                else
+                {
+                    await transaction.RollbackAsync();
+                    result.IsSuccessful = false;
+                    result.Message = "Failed to delete payment advice.";
+                }
+            }
+            catch (Exception ex)
+            {
+                await transaction.RollbackAsync();
+                result.IsSuccessful = false;
+                result.Message = "Failed to delete payment advice. " + ex.Message;
+            }
+
+            return result;
+        }
 
     }
 }

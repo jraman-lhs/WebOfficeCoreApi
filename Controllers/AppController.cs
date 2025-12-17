@@ -63,6 +63,14 @@ namespace LHS_WEB_API.Controllers
             var data = await _service.GetDepartmentAsync();         
             return Ok(data);
         }
+
+
+        [HttpGet("GetDepartmentByClientId/{clientId}")]
+        public async Task<ActionResult<List<CustomSelectListItem>>> GetDepartmentByClientId(int? clientId = 0)
+        {
+            var data = await _service.GetDepartmentByClientIdAsync(clientId);
+            return Ok(data);
+        }
         #endregion
 
 
@@ -96,6 +104,13 @@ namespace LHS_WEB_API.Controllers
             return Ok(data);
         }
 
+        [HttpGet("GetOrderStatusList")]
+        public async Task<ActionResult<List<CustomSelectListItem>>> GetOrderStatusList()
+        {
+            var data = await _service.GetOrderStatusListAsync();
+            return Ok(data);
+        }
+        
         [HttpGet("GetOrderBillingNoList")]
         public async Task<ActionResult<List<CustomSelectListItem>>> GetOrderBillingNoList(int? companyId, int? clientId, int? deptId)
         {

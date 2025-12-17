@@ -439,6 +439,53 @@ namespace LHS_WEB_API.InterfaceServices
 
         }
 
+
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetDepartmentByClientIdAsync(int? clientId = 0)
+        {
+            var apiResult = new ApiResult<List<CustomSelectListItem>>();
+
+            var query = _context.Departments
+                .Where(d => d.IsActive);
+
+            // ✅ Apply filter ONLY when clientId > 0
+            if (clientId.HasValue && clientId > 0)
+            {
+                query = query.Where(d => d.ClientId == clientId);
+            }
+
+            var departments = await query
+                .Select(d => new CustomSelectListItem
+                {
+                    Text = d.DeptName,
+                    Value = d.Id.ToString(),
+                    CustomText = $"{d.DeptName} ({d.DeptCode})"
+                })
+                .OrderBy(d => d.Text)
+                .ToListAsync();
+
+            // ✅ Add default options
+            departments.Insert(0, new CustomSelectListItem
+            {
+                Text = "-- Select department --",
+                Value = "",
+                CustomText = "-- Select department --"
+            });
+
+            //departments.Insert(1, new CustomSelectListItem
+            //{
+            //    Text = "All",
+            //    Value = "0",
+            //    CustomText = "All"
+            //});
+
+            apiResult.IsSuccessful = departments.Any();
+            apiResult.Message = departments.Any() ? "Success" : "No data found";
+            apiResult.Data = departments;
+
+            return apiResult;
+        }
+
+
         public async Task<ApiResult<List<SelectListItem>>> SelectListEmployees()
         {
             var apiResult = new ApiResult<List<SelectListItem>>();
@@ -597,7 +644,7 @@ namespace LHS_WEB_API.InterfaceServices
 
             if (deptId.HasValue)
                 query = query.Where(w => w.DeptId == deptId.Value);
-
+            query = query.Where(w => w.IsActive == true && w.StatusCode == 100);
             // Project to SelectList
             var data = await query
                 .Select(s => new OrderBillingDTO
@@ -619,15 +666,36 @@ namespace LHS_WEB_API.InterfaceServices
                     CGSTPerc = s.CGSTPerc,
                     SGSTPerc = s.SGSTPerc,
                     IGSTPerc = s.IGSTPerc,
-                    StatusCode = s.StatusCode.ToString(),
+                    StatusCode = (int)s.StatusCode,
                     TotalBillingAmount = s.TotalBillingAmount,
                     Remarks = s.Remarks,
-                })
+                   
+                }).OrderByDescending(o => o.BillNo)
                 .ToListAsync();
 
             apiResult.IsSuccessful = data.Any();
             apiResult.Message = data.Any() ? "Success" : "No data found";
             apiResult.Data = data;
+
+            return apiResult;
+        }
+
+        public async Task<ApiResult<List<CustomSelectListItem>>> GetOrderStatusListAsync()
+        {
+            var apiResult = new ApiResult<List<CustomSelectListItem>>();
+
+            var companies = await _context.OrderBillingStatuss.Where(w => w.IsActive == true)
+                .Select(c => new CustomSelectListItem
+                {
+                    Value = c.CurrentStatusCode.ToString(),
+                    Text = c.Name + "("+ c.Description +")",
+                    CustomText = c.Description
+                })
+                .ToListAsync();
+
+            apiResult.IsSuccessful = companies.Any();
+            apiResult.Message = companies.Any() ? "Success" : "No data found";
+            apiResult.Data = companies;
 
             return apiResult;
         }

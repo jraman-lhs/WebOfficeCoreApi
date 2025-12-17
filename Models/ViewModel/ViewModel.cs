@@ -1102,7 +1102,8 @@ namespace LHS_WEB_API.Models.ViewModel
             public DateTime? BillDate { get; set; }
             public decimal BillAmount { get; set; }
             public decimal GstAmount { get; set; }
-            public string StatusCode { get; set; }
+            public int StatusCode { get; set; }
+            public string Status { get; set; }
             public decimal TotalBillingAmount { get; set; }
             public string Remarks { get; set; }
             public string? CreatedBy { get; set; }
@@ -1161,6 +1162,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public int Id { get; set; }
             public int OrderBillingId { get; set; }
             public string ItemNo { get; set; }
+            public int? OrderItemId { get; set; }            
             public string Description { get; set; }
             public decimal Rate { get; set; }
             public decimal Amount { get; set; }
@@ -1172,6 +1174,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
             public bool? IsActive { get; set; }
+            public decimal? Quantity { get; set; }            
         }
 
 
@@ -1188,6 +1191,8 @@ namespace LHS_WEB_API.Models.ViewModel
             public decimal TotalBillingAmount { get; set; }
             public string Remarks { get; set; }          
             public bool? IsActive { get; set; }
+
+            public decimal? Quantity { get; set; }
         }
 
 
@@ -1284,6 +1289,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public int OrderBillingPayAdviceId { get; set; }
             public int OrderBillingId { get; set; }
             public string OrderBillingNo { get; set; }
+            public int StatusCode { get; set; }
             public decimal? OrderBillAmount { get; set; }
             public decimal? PaymentAmount { get; set; }
             public decimal? TDSAmount { get; set; }

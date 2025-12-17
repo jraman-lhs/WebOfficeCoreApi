@@ -63,6 +63,13 @@ namespace LHS_WEB_API.Controllers
             var result = await _service.AddPaymentAdviceAsync(model);
             return Ok(result);
         }
+
+        [HttpPut("DeletePaymentAdvice/{id}")]
+        public async Task<IActionResult> DeletePaymentAdvice(int id, [FromBody] OrderBillingPaymentAdviceDTO model)
+        {         
+            var result = await _service.DeletePaymentAdvice(id, model);
+            return Ok(result);
+        }
     }
 
 }
