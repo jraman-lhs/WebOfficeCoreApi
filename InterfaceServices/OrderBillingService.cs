@@ -4,6 +4,7 @@ using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.ViewModel;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text;
@@ -980,8 +981,147 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
+        //dashboard for order billing and payment advice.
+        public async Task<ApiResult<SalaryDashboardResponse>> GetSalaryDashboardAsync(SalaryDashboardFilters filter)
+        {
+            var apiResult = new ApiResult<SalaryDashboardResponse>();
+
+            int fromMonth, fromYear, toMonth, toYear;
+
+            #region Salary Period Resolution
+
+            if (filter.ThisMonth)
+            {
+                var now = DateTime.Now;
+                fromMonth = toMonth = now.Month;
+                fromYear = toYear = now.Year;
+            }
+            else if (filter.LastMonth)
+            {
+                var last = DateTime.Now.AddMonths(-1);
+                fromMonth = toMonth = last.Month;
+                fromYear = toYear = last.Year;
+            }
+            else if (filter.FinancialYear)
+            {
+                var now = DateTime.Now;
+                fromYear = now.Month >= 4 ? now.Year : now.Year - 1;
+                fromMonth = 4;
+                toMonth = 3;
+                toYear = fromYear + 1;
+            }
+            else if (!string.IsNullOrEmpty(filter.FromMonth)
+               && !string.IsNullOrEmpty(filter.ToMonth)
+               && filter.FromYear.HasValue
+               && filter.ToYear.HasValue)
+            {
+                // 🔹 Parse numeric months instead of month names
+                fromMonth = int.Parse(filter.FromMonth);
+                toMonth = int.Parse(filter.ToMonth);
+                fromYear = filter.FromYear.Value;
+                toYear = filter.ToYear.Value;
+            }
+            else
+            {
+                apiResult.IsSuccessful = false;
+                apiResult.Message = "Invalid salary period filter";
+                return apiResult;
+            }
+
+            #endregion
+
+            // 🔹 Base Query: Filter by YEAR only in SQLs
+            var baseQuery = _context.EmployeeSalaries
+                .Join(_context.Employees, es => es.EmpId, e => e.Id, (es, e) => new { es, e })
+                .Join(_context.Departments, ee => ee.e.DeptId, d => d.Id, (ee, d) => new { ee.es, ee.e, d })
+                .Where(x => x.es.IsActive == true && x.e.IsActive == true && x.d.IsActive == true);
+
+            if (filter.DepartmentId.HasValue && filter.DepartmentId > 0)
+                baseQuery = baseQuery.Where(x => x.e.DeptId == filter.DepartmentId);
+
+            if (filter.EmpId.HasValue && filter.EmpId > 0)
+                baseQuery = baseQuery.Where(x => x.e.Id == filter.EmpId);
+
+            // 🔹 Filter by year only in SQL to reduce dataset
+            baseQuery = baseQuery.Where(x =>
+                (x.es.SalYear >= fromYear && x.es.SalYear <= toYear));
+
+            // 🔹 Fetch into memory for month filtering (EF cannot parse string month)
+            var data = await baseQuery.ToListAsync();
+
+            // 🔹 Month Filtering in memory
+            data = data.Where(x =>
+            {
+                int monthNo = GetMonthNumber(x.es.SalMonth);
+                int year = x.es.SalYear;
+
+                bool afterStart = year > fromYear || (year == fromYear && monthNo >= fromMonth);
+                bool beforeEnd = year < toYear || (year == toYear && monthNo <= toMonth);
+
+                return afterStart && beforeEnd;
+            }).ToList();
+
+            // 🔹 Summary
+            var summary = new SalaryDashboardSummary
+            {
+                TotalGrossSalary = data.Sum(x => x.es.GrossAmt),
+                TotalNetSalary = data.Sum(x => x.es.PaidAmt),
+                TotalPFEmployee = data.Sum(x => x.es.PF_Employee),
+                TotalPFEmployer = data.Sum(x => x.es.PF_Employer),
+                TotalESICEmployee = data.Sum(x => x.es.ESIC_Employee),
+                TotalESICEmployer = data.Sum(x => x.es.ESIC_Employer),
+                TotalTDS = data.Sum(x => x.es.TDS),
+                TotalProfessionalTax = data.Sum(x => x.es.ProTax_Deduction ?? 0),
+                TotalDeductions = data.Sum(x => x.es.Total_Deduction)
+            };
+
+            // 🔹 Pagination
+            int totalRecords = data.Count;
+            int skip = (filter.PageNumber - 1) * filter.PageSize;
+            var pagedData = data
+                .OrderBy(x => x.e.EmpCode)
+                .Skip(skip)
+                .Take(filter.PageSize)
+                .Select(x => new SalaryDashboardRow
+                {
+                    EmpId = x.e.Id,
+                    EmpCode = x.e.EmpCode,
+                    EmployeeName = x.e.EmpName,
+                    SalMonth = x.es.SalMonth,
+                    SalYear = x.es.SalYear,
+                    GrossSalary = x.es.GrossAmt,
+                    NetSalary = x.es.PaidAmt,
+                    PFEmployee = x.es.PF_Employee,
+                    PFEmployer = x.es.PF_Employer,
+                    ESICEmployee = x.es.ESIC_Employee,
+                    ESICEmployer = x.es.ESIC_Employer,
+                    TDS = x.es.TDS,
+                    ProfessionalTax = x.es.ProTax_Deduction ?? 0
+                }).ToList();
+
+            apiResult.IsSuccessful = pagedData.Any();
+            apiResult.Message = pagedData.Any() ? "Success" : "No data found";
+            apiResult.Data = new SalaryDashboardResponse
+            {
+                Summary = summary,
+                Details = pagedData,
+                TotalRecords = totalRecords,
+                PageNumber = filter.PageNumber,
+                PageSize = filter.PageSize
+            };
+
+            return apiResult;
+        }
 
 
+        private static int GetMonthNumber(string monthName)
+        {
+            return DateTime.ParseExact(
+                monthName,
+                "MMMM",
+                CultureInfo.InvariantCulture
+            ).Month;
+        }
 
     }
 }

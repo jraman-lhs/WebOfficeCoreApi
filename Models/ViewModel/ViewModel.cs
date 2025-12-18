@@ -1423,6 +1423,102 @@ namespace LHS_WEB_API.Models.ViewModel
         }
 
 
+        public class OrderBillingDashboardResponse
+        {         
+            public OrderDashboardSummary OrderSummary { get; set; }
+
+            public PaymentAdviceDashboardSummary AdviceSummary { get; set; }
+            public List<SalaryDashboardRow> Details { get; set; }
+
+
+            public List<OrderDashboardRow> OrderDetails { get; set; }
+
+            public List<PaymentAdviceDashboardRow> AdviceDetails { get; set; }
+
+            // 🔥 Pagination metadata
+            public int TotalRecords { get; set; }
+            public int PageNumber { get; set; }
+            public int PageSize { get; set; }
+        }
+
+        public class OrderDashboardSummary
+        {
+            public decimal TotalPendingBill { get; set; }
+            public decimal TotalPendingBillAmount { get; set; }            
+            public decimal TotalPFEmployee { get; set; }
+            public decimal TotalPFEmployer { get; set; }
+
+            public decimal TotalESICEmployee { get; set; }
+            public decimal TotalESICEmployer { get; set; }
+
+            public decimal TotalTDS { get; set; }
+            public decimal TotalProfessionalTax { get; set; }
+
+            public decimal TotalDeductions { get; set; }
+        }
+
+        public class PaymentAdviceDashboardSummary
+        {
+            public decimal TotalGrossSalary { get; set; }
+            public decimal TotalNetSalary { get; set; }
+
+            public decimal TotalPFEmployee { get; set; }
+            public decimal TotalPFEmployer { get; set; }
+
+            public decimal TotalESICEmployee { get; set; }
+            public decimal TotalESICEmployer { get; set; }
+
+            public decimal TotalTDS { get; set; }
+            public decimal TotalProfessionalTax { get; set; }
+
+            public decimal TotalDeductions { get; set; }
+        }
+
+        public class OrderDashboardRow
+        {
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+            public string EmployeeName { get; set; }
+
+            public string SalMonth { get; set; }
+            public int SalYear { get; set; }
+
+            public decimal GrossSalary { get; set; }
+            public decimal NetSalary { get; set; }
+
+            public decimal PFEmployee { get; set; }
+            public decimal PFEmployer { get; set; }
+
+            public decimal ESICEmployee { get; set; }
+            public decimal ESICEmployer { get; set; }
+
+            public decimal TDS { get; set; }
+            public decimal ProfessionalTax { get; set; }
+        }
+
+
+        public class PaymentAdviceDashboardRow
+        {
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }
+            public string EmployeeName { get; set; }
+
+            public string SalMonth { get; set; }
+            public int SalYear { get; set; }
+
+            public decimal GrossSalary { get; set; }
+            public decimal NetSalary { get; set; }
+
+            public decimal PFEmployee { get; set; }
+            public decimal PFEmployer { get; set; }
+
+            public decimal ESICEmployee { get; set; }
+            public decimal ESICEmployer { get; set; }
+
+            public decimal TDS { get; set; }
+            public decimal ProfessionalTax { get; set; }
+        }
+
         #endregion
 
     }

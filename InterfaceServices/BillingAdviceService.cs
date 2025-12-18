@@ -166,6 +166,7 @@ namespace LHS_WEB_API.InterfaceServices
 
                 result.IsSuccessful = false;
                 result.Message = $"Payment Advice No {model.PaymentDocNo} already exist.";
+                return result;
             }
 
             //check in the payment advice if some order billing id already exist
@@ -176,32 +177,47 @@ namespace LHS_WEB_API.InterfaceServices
 
             if (model.AdviceItems.Any(ai => adviceItemBillingNo.Contains(ai.OrderBillingId)))
             {
-                var existingBillngNos = model.AdviceItems
-                    .Where(ai => adviceItemBillingNo.Contains(ai.OrderBillingId))
-                    .Select(ai => _context.OrderBillings
-                        .Where(ob => ob.Id == ai.OrderBillingId)
-                        .Select(ob => ob.BillNo)
-                        .FirstOrDefault())
-                    .Distinct()
-                    .ToList();
+                //var existingBillngNos = model.AdviceItems
+                //    .Where(ai => adviceItemBillingNo.Contains(ai.OrderBillingId))
+                //    .Select(ai => _context.OrderBillings
+                //        .Where(ob => ob.Id == ai.OrderBillingId && ob.StatusCode == 103)
+                //        .Select(ob => ob.BillNo)
+                //        .FirstOrDefault())
+                //    .Distinct()
+                //    .ToList();
 
-                // Format as:
-                // 1. BILL001
-                // 2. BILL002
-                var formattedBills = string.Join(
-                    Environment.NewLine,
-                    existingBillngNos.Select((billNo, index) => $"{index + 1}. {billNo}")
-                );
+                var existingBillngNos =
+                            (from ai in model.AdviceItems
+                             join ob in _context.OrderBillings
+                                 on ai.OrderBillingId equals ob.Id
+                             where adviceItemBillingNo.Contains(ai.OrderBillingId)
+                                   && ob.StatusCode == 103
+                                   && ob.BillNo != null
+                             select ob.BillNo)
+                            .Distinct()
+                            .ToList();
 
-                await transaction.RollbackAsync();
 
-                result.IsSuccessful = false;
-                result.Message =
-                    $"The following Bill No(s) are already added in another Payment Advice No {model.PaymentDocNo}:" +
-                    Environment.NewLine +
-                    formattedBills;
+                if (existingBillngNos.Count > 0)
+                {
+                    // Format as:
+                    // 1. BILL001
+                    // 2. BILL002
+                    var formattedBills = string.Join(
+                        Environment.NewLine,
+                        existingBillngNos.Select((billNo, index) => $"{index + 1}. {billNo}")
+                    );
 
-                return result;
+                    await transaction.RollbackAsync();
+
+                    result.IsSuccessful = false;
+                    result.Message =
+                        $"The following Bill No(s) are already added and payment received in another Payment Advice No {model.PaymentDocNo}:" +
+                        Environment.NewLine +
+                        formattedBills;
+
+                    return result;
+                }        
             }
 
             try
@@ -219,6 +235,7 @@ namespace LHS_WEB_API.InterfaceServices
                     OtherDeductionAmount = model.OtherDeductionAmount,
                     NetBillPaymentAmount = model.NetBillPaymentAmount,
                     PaymentReceivedDate = model.PaymentReceivedDate,
+                    PaymentReceivedAmount = model.PaymentReceivedAmount,
                     IsActive = true,
                     Remarks = model.Remarks,
                     CreatedBy = _appUserService.UserId,
@@ -250,7 +267,7 @@ namespace LHS_WEB_API.InterfaceServices
                     _context.OrderBillingPayAdviceItems.Add(adviceItem);
                 }
 
-               var res = await _context.SaveChangesAsync();
+              
 
                 //after save changes suceesfull update the payment status in order billing table.
                 foreach(var item in model.AdviceItems)
@@ -289,10 +306,8 @@ namespace LHS_WEB_API.InterfaceServices
                     _context.OrderBillingTransactions.Add(billingTransaction);
 
                 }
-
-               
                 //update order billing payment status
-
+                var res = await _context.SaveChangesAsync();
 
                 if (res > 0)
                 {
@@ -363,6 +378,45 @@ namespace LHS_WEB_API.InterfaceServices
 
                 //_context.OrderBillingTransactions.Add(billingTransaction);
                 _context.OrderBillingPaymentAdvices.Remove(advice);
+
+                foreach (var item in advice.AdviceItems)
+                {
+                    var billingToUpdate = await _context.OrderBillings
+                        .FirstOrDefaultAsync(b => b.Id == item.OrderBillingId && b.IsActive == true);
+
+                    if (billingToUpdate == null)
+                    {
+                        await transaction.RollbackAsync();
+                        result.IsSuccessful = false;
+                        result.Message = "Order Billing not found.";
+                        return result;
+                    }
+
+                    if (billingToUpdate != null)
+                    {
+                        billingToUpdate.StatusCode = 100; // or whatever status you want to set
+                        billingToUpdate.UpdatedBy = _appUserService.UserId;
+                        billingToUpdate.UpdatedDate = DateTime.Now;
+
+                        billingToUpdate.PaymentReceivedDate = null;
+                        billingToUpdate.PaymentAmount = null;
+                        billingToUpdate.PaymentRemarks = "Bill deleted from the advice.";
+                    }
+
+                    var billingTransaction = new OrderBillingTransaction
+                    {
+                        OrderBillingId = billingToUpdate.Id,
+                        StatusCode = 100,
+                        Remarks = "Bill deleted from the advice.",
+                        CreatedBy = _appUserService.UserId,
+                        CreatedDate = DateTime.Now,
+                        IsActive = true
+                    };
+
+                    _context.OrderBillingTransactions.Add(billingTransaction);
+
+                }
+
                 var res = await _context.SaveChangesAsync();
 
                 if (res > 0)

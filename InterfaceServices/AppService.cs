@@ -644,7 +644,7 @@ namespace LHS_WEB_API.InterfaceServices
 
             if (deptId.HasValue)
                 query = query.Where(w => w.DeptId == deptId.Value);
-            query = query.Where(w => w.IsActive == true && w.StatusCode == 100);
+            query = query.Where(w => w.IsActive == true && w.StatusCode != 103);
             // Project to SelectList
             var data = await query
                 .Select(s => new OrderBillingDTO
@@ -667,6 +667,10 @@ namespace LHS_WEB_API.InterfaceServices
                     SGSTPerc = s.SGSTPerc,
                     IGSTPerc = s.IGSTPerc,
                     StatusCode = (int)s.StatusCode,
+                    Status = _context.OrderBillingStatuss
+                                .Where(st => st.CurrentStatusCode == s.StatusCode && st.IsActive == true)
+                                .Select(st => st.Name)
+                                .FirstOrDefault(),
                     TotalBillingAmount = s.TotalBillingAmount,
                     Remarks = s.Remarks,
                    
