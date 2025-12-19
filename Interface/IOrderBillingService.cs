@@ -41,19 +41,10 @@ namespace LHS_WEB_API.Interface
 
 
         Task<(byte[] FileBytes, string FileName)> ExportOrderBillingTxtFilesAsync(string Month = "", int Year = 0, int? deptId = 0);
-        /// <summary>
-        /// Update an existing Order Billing.
-        /// </summary>
-       // Task<ApiResult> UpdateOrderBillingAsync(OrderBillingUpdateDTO model);
 
-        /// <summary>
-        /// Delete (soft delete) an Order Billing.
-        /// </summary>
-        //Task<ApiResult> DeleteOrderBillingAsync(int id);
+        Task<ApiResult<OrderBillingDashboardResponse>> GetOrderBillAdviceDashboardAsync(OrderAdviceDashboardFilters filter);
 
-        /// <summary>
-        /// Change Billing status & add Transaction entry.
-        /// </summary>
-        //Task<ApiResult> UpdateBillingStatusAsync(int billingId, int statusCode, string? remarks);
+        public byte[] GenerateOrderBillingDashboardExcel(OrderAdviceDashboardFilters filter);
+       
     }
 }

@@ -1423,100 +1423,153 @@ namespace LHS_WEB_API.Models.ViewModel
         }
 
 
-        public class OrderBillingDashboardResponse
-        {         
-            public OrderDashboardSummary OrderSummary { get; set; }
+        public class OrderAdviceDashboardFilters
+        {
+            public int? DepartmentId { get; set; }        
 
-            public PaymentAdviceDashboardSummary AdviceSummary { get; set; }
-            public List<SalaryDashboardRow> Details { get; set; }
+            // Salary Period Filters
+            public string FromMonth { get; set; }   // "April"
+            public int? FromYear { get; set; }
 
+            public string ToMonth { get; set; }     // "March"
+            public int? ToYear { get; set; }
 
-            public List<OrderDashboardRow> OrderDetails { get; set; }
-
-            public List<PaymentAdviceDashboardRow> AdviceDetails { get; set; }
-
+            // Quick Filters
+            public bool ThisMonth { get; set; }
+            public bool LastMonth { get; set; }
+            public bool FinancialYear { get; set; }
             // 🔥 Pagination metadata
             public int TotalRecords { get; set; }
             public int PageNumber { get; set; }
             public int PageSize { get; set; }
+            public string Status { get; set; }
+            public string PaymentStatus { get; set; }
+            public string BillNo { get; set; }
+
+            public string OrderNo { get; set; }
+            public int? PendingAge { get; set; }
+            public string PaymentDocNo { get; set; }            
         }
+
+
+        //public class OrderBillingDashboardResponse
+        //{         
+        //    public OrderDashboardSummary OrderSummary { get; set; }
+
+        //    public PaymentAdviceDashboardSummary AdviceSummary { get; set; }
+        //    public List<SalaryDashboardRow> Details { get; set; }
+
+
+        //    public List<OrderDashboardRow> OrderDetails { get; set; }
+
+        //    public List<PaymentAdviceDashboardRow> AdviceDetails { get; set; }
+
+        //    // 🔥 Pagination metadata
+        //    public int TotalRecords { get; set; }
+        //    public int PageNumber { get; set; }
+        //    public int PageSize { get; set; }
+        //}
+
+        public class OrderBillingDashboardResponse
+        {
+            public OrderDashboardSummary OrderSummary { get; set; }
+            public PaymentAdviceDashboardSummary AdviceSummary { get; set; }
+
+            public List<OrderDashboardRow> OrderDetails { get; set; }
+            public List<PaymentAdviceDashboardRow> AdviceDetails { get; set; }
+
+            // Pagination (SEPARATE)
+            public int OrderTotalRecords { get; set; }
+            public int AdviceTotalRecords { get; set; }
+
+            public int PageNumber { get; set; }
+            public int PageSize { get; set; }
+        }
+
 
         public class OrderDashboardSummary
         {
             public decimal TotalPendingBill { get; set; }
-            public decimal TotalPendingBillAmount { get; set; }            
-            public decimal TotalPFEmployee { get; set; }
-            public decimal TotalPFEmployer { get; set; }
-
-            public decimal TotalESICEmployee { get; set; }
-            public decimal TotalESICEmployer { get; set; }
-
-            public decimal TotalTDS { get; set; }
-            public decimal TotalProfessionalTax { get; set; }
-
-            public decimal TotalDeductions { get; set; }
+            public decimal TotalPendingBillAmount { get; set; }
+            public decimal TotalPendingGSTAmount { get; set; }
+            public decimal TotalPendingNetBillAmount { get; set; }
+            public decimal TotalClosedBill { get; set; }
+            public decimal TotalClosedBillAmount { get; set; }
+            public decimal TotalClosedGSTAmount { get; set; }
+            public decimal TotalClosedNetBillAmount { get; set; }         
         }
+
+
+
 
         public class PaymentAdviceDashboardSummary
         {
-            public decimal TotalGrossSalary { get; set; }
-            public decimal TotalNetSalary { get; set; }
-
-            public decimal TotalPFEmployee { get; set; }
-            public decimal TotalPFEmployer { get; set; }
-
-            public decimal TotalESICEmployee { get; set; }
-            public decimal TotalESICEmployer { get; set; }
-
-            public decimal TotalTDS { get; set; }
-            public decimal TotalProfessionalTax { get; set; }
-
-            public decimal TotalDeductions { get; set; }
+            public decimal TotalPaymentAmount { get; set; }
+            public decimal TotalTDSAmount { get; set; }
+            public decimal TotalOtherDeductionAmount { get; set; }
+            public decimal TotalNetBillPaymentAmount { get; set; }
+          
         }
 
         public class OrderDashboardRow
         {
-            public int EmpId { get; set; }
-            public string EmpCode { get; set; }
-            public string EmployeeName { get; set; }
+            public int Id { get; set; }
+            public string BillNo { get; set; }
+            public string BillPaymentDocNo { get; set; }            
+            public DateTime? BillDateTo { get; set; }
+            public DateTime? BillDateFrom { get; set; }
+            public DateTime? BillDate { get; set; }
+            public DateTime? PaymentReceivedDate { get; set; }
+            public int OrderId { get; set; }
+            public string OrderNo { get; set; }
 
-            public string SalMonth { get; set; }
-            public int SalYear { get; set; }
 
-            public decimal GrossSalary { get; set; }
-            public decimal NetSalary { get; set; }
+            public int CompanyId { get; set; }
+            public string Company { get; set; }
 
-            public decimal PFEmployee { get; set; }
-            public decimal PFEmployer { get; set; }
+            public int ClientId { get; set; }
+            public string Client { get; set; }
+            public int DeptId { get; set; }
+            public string Department { get; set; }
+            public string Status { get; set; }            
+            public decimal TotalPendingBill { get; set; }
+            public decimal TotalPendingBillAmount { get; set; }
+            public decimal TotalReceivedBillAmount { get; set; }
 
-            public decimal ESICEmployee { get; set; }
-            public decimal ESICEmployer { get; set; }
+            public decimal TotalPendingGSTAmount { get; set; }
+            public decimal TotalPendingNetBillAmount { get; set; }
+            public decimal TotalClosedBill { get; set; }
+            public decimal TotalClosedBillAmount { get; set; }
+            public decimal TotalClosedGSTAmount { get; set; }
+            public decimal TotalClosedNetBillAmount { get; set; }
 
-            public decimal TDS { get; set; }
-            public decimal ProfessionalTax { get; set; }
+            public string OrderPendingAge { get; set; }
         }
 
 
         public class PaymentAdviceDashboardRow
         {
-            public int EmpId { get; set; }
-            public string EmpCode { get; set; }
-            public string EmployeeName { get; set; }
+            public int Id { get; set; }
+            public string PaymentDocNo { get; set; }
+            public string BankRefNo { get; set; }
+            public string PaymentReceivedACNo { get; set; }
+            public string PaymentUTRNo { get; set; }
+            public decimal? PaymentAmount { get; set; }
+            public string PaymentCurrency { get; set; }
+            public string PaymentAdviceDocPath { get; set; }
+            public decimal? TDSAmount { get; set; }
+            public decimal? OtherDeductionAmount { get; set; }
+            public decimal? NetBillPaymentAmount { get; set; }
+            public DateTime? PaymentReceivedDate { get; set; }
+            public DateTime? PaymentDate { get; set; }
+            public string CreatedBy { get; set; }
+            public DateTime CreatedDate { get; set; } = DateTime.Now;
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
+            public bool IsActive { get; set; }
+            public decimal? PaymentReceivedAmount { get; set; }
 
-            public string SalMonth { get; set; }
-            public int SalYear { get; set; }
-
-            public decimal GrossSalary { get; set; }
-            public decimal NetSalary { get; set; }
-
-            public decimal PFEmployee { get; set; }
-            public decimal PFEmployer { get; set; }
-
-            public decimal ESICEmployee { get; set; }
-            public decimal ESICEmployer { get; set; }
-
-            public decimal TDS { get; set; }
-            public decimal ProfessionalTax { get; set; }
+            public string Remarks { get; set; }
         }
 
         #endregion

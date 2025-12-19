@@ -1,4 +1,6 @@
-﻿using DocumentFormat.OpenXml.Office2010.Excel;
+﻿using ClosedXML.Excel;
+using DocumentFormat.OpenXml.Office2010.Excel;
+using iTextSharp.text.pdf;
 using LHS_WEB_API.Data;
 using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.ViewModel;
@@ -847,119 +849,7 @@ namespace LHS_WEB_API.InterfaceServices
 
             return result;
         }
-
-
-        //public async Task<ApiResult<List<OrderItemAttendanceDTO>>> GetOrderItemsIdAsync(
-        //        int orderItemId,
-        //        string fromDate,
-        //        string toDate)
-        //{
-        //    var result = new ApiResult<List<OrderItemAttendanceDTO>>();
-
-        //    try
-        //    {
-        //        DateTime start = DateTime.Parse(fromDate);
-        //        DateTime end = DateTime.Parse(toDate);
-
-        //        // Load raw data
-        //        var rawItems = await _context.OrderItemEmpMappings
-        //            .Join(_context.Employees, OIM => OIM.EmpId, E => E.Id, (OIM, E) => new { OIM, E })
-        //            .Join(_context.EmployeeSalaries, OIM_E => OIM_E.OIM.EmpId, ES => ES.EmpId,
-        //                (OIM_E, ES) => new { OIM_E, ES })
-        //            .Where(x =>
-        //                x.OIM_E.OIM.IsActive == true &&
-        //                x.OIM_E.E.IsActive == true &&
-        //                x.ES.IsActive &&
-        //                x.OIM_E.OIM.OrderItemId == orderItemId
-        //            )
-        //            .ToListAsync();
-
-        //        // Filter date range
-        //        var filtered = rawItems.Where(x =>
-        //        {
-        //            int monthNum = MonthStringToNumber(x.ES.SalMonth);
-        //            DateTime salaryDate = new DateTime(x.ES.SalYear, monthNum, 1);
-
-        //            return salaryDate >= new DateTime(start.Year, start.Month, 1) &&
-        //                   salaryDate <= new DateTime(end.Year, end.Month, 1);
-        //        }).ToList();
-
-        //        if (!filtered.Any())
-        //        {
-        //            result.Data = new List<OrderItemAttendanceDTO>();
-        //            result.IsSuccessful = false;
-        //            result.Message = "No salary data found";
-        //            return result;
-        //        }
-
-        //        decimal totalQty = 0;
-        //        var itemTypeCode = "";
-        //        var itemTypeId = _context.OrderItems.Where(w => w.Id == orderItemId && w.IsActive).Select(s => s.ItemTypeId).FirstOrDefault();
-        //        if (itemTypeId > 0)
-        //        {
-        //            itemTypeCode = _context.ItemTypeMasters.Where(w => w.IsActive == true && w.Id == itemTypeId).Select(s => s.Code).FirstOrDefault();
-        //            if (itemTypeCode != null && itemTypeCode != "")
-        //            {
-        //                if (itemTypeCode == "BSC")
-        //                {
-        //                    // ⭐ CALCULATE QTY INSTEAD OF USING DB QTY ⭐
-        //                    totalQty = filtered.Sum(x =>
-        //                    {
-        //                        if (x.ES.WorkDays == 0) return 0; // prevent divide by zero
-
-        //                        decimal qty = x.ES.Basic;
-
-        //                        // Round to 3 decimal places
-        //                        return Math.Round(qty, 3);
-        //                    });
-        //                }
-        //                else 
-        //                {
-
-        //                }
-        //            }
-        //        }
-        //        else
-        //        {
-        //            // ⭐ CALCULATE QTY INSTEAD OF USING DB QTY ⭐
-        //            totalQty = filtered.Sum(x =>
-        //            {
-        //                if (x.ES.WorkDays == 0) return 0; // prevent divide by zero
-
-        //                decimal qty = x.ES.PrsDay / x.ES.WorkDays;
-
-        //                // Round to 3 decimal places
-        //                return Math.Round(qty, 3);
-        //            });
-        //        }
-
-        //        decimal totalPrsDay = filtered.Sum(x => x.ES.PrsDay);
-        //        var final = new OrderItemAttendanceDTO
-        //        {
-        //            Id = filtered.First().OIM_E.OIM.Id,
-        //            OrderItemId = filtered.First().OIM_E.OIM.OrderItemId,
-        //            OrderId = filtered.First().OIM_E.OIM.OrderId,
-        //            TotalQty = totalQty,
-        //            TotalAttendacePrsDays = totalPrsDay
-        //        };
-
-        //        result.Data = new List<OrderItemAttendanceDTO> { final };
-        //        result.IsSuccessful = true;
-        //        result.Message = "Success";
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        result.IsSuccessful = false;
-        //        result.Message = "Failed: " + ex.Message;
-        //    }
-
-        //    return result;
-        //}
-
-
-
-
-
+       
         private int MonthStringToNumber(string month)
         {
             return month.ToUpper() switch
@@ -981,147 +871,399 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
-        //dashboard for order billing and payment advice.
-        public async Task<ApiResult<SalaryDashboardResponse>> GetSalaryDashboardAsync(SalaryDashboardFilters filter)
+        private static (DateTime fromDate, DateTime toDate) ResolveDateRange(OrderAdviceDashboardFilters filter)
         {
-            var apiResult = new ApiResult<SalaryDashboardResponse>();
-
-            int fromMonth, fromYear, toMonth, toYear;
-
-            #region Salary Period Resolution
-
             if (filter.ThisMonth)
             {
                 var now = DateTime.Now;
-                fromMonth = toMonth = now.Month;
-                fromYear = toYear = now.Year;
+                return (new DateTime(now.Year, now.Month, 1),
+                        new DateTime(now.Year, now.Month, DateTime.DaysInMonth(now.Year, now.Month)));
             }
-            else if (filter.LastMonth)
+            if (filter.LastMonth)
             {
                 var last = DateTime.Now.AddMonths(-1);
-                fromMonth = toMonth = last.Month;
-                fromYear = toYear = last.Year;
+                return (new DateTime(last.Year, last.Month, 1),
+                        new DateTime(last.Year, last.Month, DateTime.DaysInMonth(last.Year, last.Month)));
             }
-            else if (filter.FinancialYear)
+            if (filter.FinancialYear)
             {
                 var now = DateTime.Now;
-                fromYear = now.Month >= 4 ? now.Year : now.Year - 1;
-                fromMonth = 4;
-                toMonth = 3;
-                toYear = fromYear + 1;
+                int fyStartYear = now.Month >= 4 ? now.Year : now.Year - 1;
+                return (new DateTime(fyStartYear, 4, 1),
+                        new DateTime(fyStartYear + 1, 3, 31));
             }
-            else if (!string.IsNullOrEmpty(filter.FromMonth)
-               && !string.IsNullOrEmpty(filter.ToMonth)
-               && filter.FromYear.HasValue
-               && filter.ToYear.HasValue)
+
+            // Custom range
+            int fromMonth = int.Parse(filter.FromMonth);
+            int toMonth = int.Parse(filter.ToMonth);
+
+            return (new DateTime(filter.FromYear.Value, fromMonth, 1),
+                    new DateTime(filter.ToYear.Value, toMonth,
+                        DateTime.DaysInMonth(filter.ToYear.Value, toMonth)));
+        }
+
+        public async Task<ApiResult<OrderBillingDashboardResponse>>
+        GetOrderBillAdviceDashboardAsync(OrderAdviceDashboardFilters filter)
+        {
+            var result = new ApiResult<OrderBillingDashboardResponse>();
+
+            var (fromDate, toDate) = ResolveDateRange(filter);
+
+            #region ORDER QUERY
+
+            var orderQuery =
+                from ob in _context.OrderBillings
+                join o in _context.Orders on ob.OrderId equals o.Id
+                join d in _context.Departments on o.DeptId equals d.Id
+                where ob.IsActive == true
+                      && o.IsActive == true
+                      && ob.BillDate >= fromDate
+                      && ob.BillDate <= toDate
+                select new { ob, o, d };
+
+            if (filter.DepartmentId.HasValue && filter.DepartmentId > 0)
+                orderQuery = orderQuery.Where(x => x.o.DeptId == filter.DepartmentId);
+
+            if(filter.PaymentStatus == "pending")
             {
-                // 🔹 Parse numeric months instead of month names
-                fromMonth = int.Parse(filter.FromMonth);
-                toMonth = int.Parse(filter.ToMonth);
-                fromYear = filter.FromYear.Value;
-                toYear = filter.ToYear.Value;
+                orderQuery = orderQuery.Where(x => x.ob.StatusCode != 103);
             }
-            else
+            if (filter.PaymentStatus == "closed")
             {
-                apiResult.IsSuccessful = false;
-                apiResult.Message = "Invalid salary period filter";
-                return apiResult;
+                orderQuery = orderQuery.Where(x => x.ob.StatusCode == 103);
             }
+            if (!string.IsNullOrEmpty(filter.BillNo))
+            {
+                orderQuery = orderQuery.Where(x => x.ob.BillNo == filter.BillNo);
+            }
+            if (!string.IsNullOrEmpty(filter.OrderNo))
+            {
+                orderQuery = orderQuery.Where(x => x.o.OrderNo == filter.OrderNo);
+            }
+           
+            if (filter.PendingAge > 0)
+            {
+                orderQuery = orderQuery.Where(x =>
+                    x.ob.StatusCode != 103 &&
+                    x.ob.BillDate.HasValue &&
+                    EF.Functions.DateDiffDay(x.ob.BillDate.Value, DateTime.Now) >= filter.PendingAge
+                );
+            }
+
+            var orderData = await orderQuery.ToListAsync();
 
             #endregion
 
-            // 🔹 Base Query: Filter by YEAR only in SQLs
-            var baseQuery = _context.EmployeeSalaries
-                .Join(_context.Employees, es => es.EmpId, e => e.Id, (es, e) => new { es, e })
-                .Join(_context.Departments, ee => ee.e.DeptId, d => d.Id, (ee, d) => new { ee.es, ee.e, d })
-                .Where(x => x.es.IsActive == true && x.e.IsActive == true && x.d.IsActive == true);
+            #region PAYMENT ADVICE QUERY
+      
+            var orderBillingIds = orderData
+                .Select(x => x.ob.Id)
+                .Distinct()
+                .ToList();     
 
-            if (filter.DepartmentId.HasValue && filter.DepartmentId > 0)
-                baseQuery = baseQuery.Where(x => x.e.DeptId == filter.DepartmentId);
+            var adviceData = await _context.OrderBillingPaymentAdvices
+                            .Where(A =>
+                                A.IsActive &&
+                                A.AdviceItems.Any(AI =>
+                                    AI.IsActive == true &&
+                                    orderBillingIds.Contains(AI.OrderBillingId)
+                                )
+                            )
+                            .Select(A => new
+                            {
+                                A.Id,
+                                A.PaymentDocNo,
+                                A.PaymentDate,
+                                A.PaymentAmount,
+                                A.TDSAmount,
+                                A.OtherDeductionAmount,
+                                A.NetBillPaymentAmount,
+                                A.Remarks,
+                                A.PaymentReceivedDate
+                            })
+                            .ToListAsync();
 
-            if (filter.EmpId.HasValue && filter.EmpId > 0)
-                baseQuery = baseQuery.Where(x => x.e.Id == filter.EmpId);
 
-            // 🔹 Filter by year only in SQL to reduce dataset
-            baseQuery = baseQuery.Where(x =>
-                (x.es.SalYear >= fromYear && x.es.SalYear <= toYear));
-
-            // 🔹 Fetch into memory for month filtering (EF cannot parse string month)
-            var data = await baseQuery.ToListAsync();
-
-            // 🔹 Month Filtering in memory
-            data = data.Where(x =>
+            if (!string.IsNullOrEmpty(filter.PaymentDocNo))
             {
-                int monthNo = GetMonthNumber(x.es.SalMonth);
-                int year = x.es.SalYear;
+                adviceData = adviceData.Where(w => w.PaymentDocNo == filter.PaymentDocNo).ToList();
+            }
+           
+            #endregion
 
-                bool afterStart = year > fromYear || (year == fromYear && monthNo >= fromMonth);
-                bool beforeEnd = year < toYear || (year == toYear && monthNo <= toMonth);
+            #region SUMMARY
 
-                return afterStart && beforeEnd;
-            }).ToList();
-
-            // 🔹 Summary
-            var summary = new SalaryDashboardSummary
+            var orderSummary = new OrderDashboardSummary
             {
-                TotalGrossSalary = data.Sum(x => x.es.GrossAmt),
-                TotalNetSalary = data.Sum(x => x.es.PaidAmt),
-                TotalPFEmployee = data.Sum(x => x.es.PF_Employee),
-                TotalPFEmployer = data.Sum(x => x.es.PF_Employer),
-                TotalESICEmployee = data.Sum(x => x.es.ESIC_Employee),
-                TotalESICEmployer = data.Sum(x => x.es.ESIC_Employer),
-                TotalTDS = data.Sum(x => x.es.TDS),
-                TotalProfessionalTax = data.Sum(x => x.es.ProTax_Deduction ?? 0),
-                TotalDeductions = data.Sum(x => x.es.Total_Deduction)
+                TotalPendingBill = orderData.Count(x => x.ob.StatusCode != 103),
+                TotalPendingBillAmount = orderData.Where(x => x.ob.StatusCode != 103).Sum(x => x.ob.BillAmount),
+                TotalPendingGSTAmount = orderData.Where(x => x.ob.StatusCode != 103).Sum(x => x.ob.GstAmount),
+                TotalPendingNetBillAmount = orderData.Where(x => x.ob.StatusCode != 103)
+                                                     .Sum(x => x.ob.TotalBillingAmount),
+
+                TotalClosedBill = orderData.Count(x => x.ob.StatusCode == 103),
+                TotalClosedBillAmount = orderData.Where(x => x.ob.StatusCode == 103).Sum(x => x.ob.BillAmount),
+                TotalClosedGSTAmount = orderData.Where(x => x.ob.StatusCode == 103).Sum(x => x.ob.GstAmount),
+                TotalClosedNetBillAmount = orderData.Where(x => x.ob.StatusCode == 103)
+                                                    .Sum(x => x.ob.PaymentAmount ?? 0)
             };
 
-            // 🔹 Pagination
-            int totalRecords = data.Count;
+            var adviceSummary = new PaymentAdviceDashboardSummary
+            {
+                TotalPaymentAmount = adviceData.Sum(x => x.PaymentAmount ?? 0),
+                TotalTDSAmount = adviceData.Sum(x => x.TDSAmount ?? 0),
+                TotalOtherDeductionAmount = adviceData.Sum(x => x.OtherDeductionAmount ?? 0),
+                TotalNetBillPaymentAmount = adviceData.Sum(x => x.NetBillPaymentAmount ?? 0)
+            };
+
+            #endregion
+
+            #region PAGINATION (SEPARATE)
+
+            int orderTotalRecords = orderData.Count;
+            int adviceTotalRecords = adviceData.Count;
+
             int skip = (filter.PageNumber - 1) * filter.PageSize;
-            var pagedData = data
-                .OrderBy(x => x.e.EmpCode)
+
+            var orderDetails = orderData
+                .OrderByDescending(x => x.ob.BillDate)
                 .Skip(skip)
                 .Take(filter.PageSize)
-                .Select(x => new SalaryDashboardRow
+                .Select(x => new OrderDashboardRow
                 {
-                    EmpId = x.e.Id,
-                    EmpCode = x.e.EmpCode,
-                    EmployeeName = x.e.EmpName,
-                    SalMonth = x.es.SalMonth,
-                    SalYear = x.es.SalYear,
-                    GrossSalary = x.es.GrossAmt,
-                    NetSalary = x.es.PaidAmt,
-                    PFEmployee = x.es.PF_Employee,
-                    PFEmployer = x.es.PF_Employer,
-                    ESICEmployee = x.es.ESIC_Employee,
-                    ESICEmployer = x.es.ESIC_Employer,
-                    TDS = x.es.TDS,
-                    ProfessionalTax = x.es.ProTax_Deduction ?? 0
+                    Id = x.ob.Id,
+                    BillNo = x.ob.BillNo,
+                    BillPaymentDocNo = _context.OrderBillingPaymentAdvices
+                                        .Join(_context.OrderBillingPayAdviceItems,
+                                              A => A.Id,
+                                              AI => AI.OrderBillingPayAdviceId,
+                                              (A, AI) => new { A, AI })
+                                        .Where(w => w.AI.OrderBillingId == x.ob.Id && w.A.IsActive && w.AI.IsActive == true)
+                                        .Select(s => s.A.PaymentDocNo)
+                                        .FirstOrDefault(),
+                    BillDate = x.ob.BillDate,
+                    PaymentReceivedDate = x.ob.PaymentReceivedDate,
+                    OrderId = x.o.Id,
+                    OrderNo = x.o.OrderNo,
+                    DeptId = x.o.DeptId,
+                    Department = x.d.DeptName,
+                    Status = _context.OrderBillingStatuss.Where(w => w.CurrentStatusCode == x.ob.StatusCode).Select(s => s.Name).FirstOrDefault(),
+                    // Pending amount only if status is not closed
+                    TotalPendingBillAmount = x.ob.StatusCode != 103 ? x.ob.BillAmount : 0,
+
+                    // Received amount only if status is closed
+                    TotalReceivedBillAmount = x.ob.StatusCode == 103 ? x.ob.BillAmount : 0,
+
+                    // Pending age only for pending bills
+                    OrderPendingAge = x.ob.StatusCode != 103 && x.ob.BillDate.HasValue
+                        ? (DateTime.Now - x.ob.BillDate.Value).Days.ToString()
+                        //: (x.ob.BillDate.Value - x.ob.PaymentReceivedDate.Value).Days.ToString()
+                        : (x.ob.PaymentReceivedDate.Value - x.ob.BillDate.Value).Days.ToString()
                 }).ToList();
 
-            apiResult.IsSuccessful = pagedData.Any();
-            apiResult.Message = pagedData.Any() ? "Success" : "No data found";
-            apiResult.Data = new SalaryDashboardResponse
+
+            var adviceDetails = adviceData
+                .OrderByDescending(x => x.PaymentReceivedDate)
+                .Skip(skip)
+                .Take(filter.PageSize)
+                .Select(x => new PaymentAdviceDashboardRow
+                {
+                    Id = x.Id,
+                    PaymentDocNo = x.PaymentDocNo,
+                    PaymentReceivedDate = x.PaymentReceivedDate,
+                    PaymentAmount = x.PaymentAmount,
+                    TDSAmount = x.TDSAmount,
+                    OtherDeductionAmount = x.OtherDeductionAmount,
+                    NetBillPaymentAmount = x.NetBillPaymentAmount,
+                    PaymentDate = x.PaymentDate,
+                    Remarks = x.Remarks
+                }).ToList();
+
+            #endregion
+
+            result.IsSuccessful = true;
+            result.Message = "Dashboard data fetched successfully";
+            result.Data = new OrderBillingDashboardResponse
             {
-                Summary = summary,
-                Details = pagedData,
-                TotalRecords = totalRecords,
+                OrderSummary = orderSummary,
+                AdviceSummary = adviceSummary,
+
+                OrderDetails = orderDetails,
+                AdviceDetails = adviceDetails,
+
+                OrderTotalRecords = orderTotalRecords,
+                AdviceTotalRecords = adviceTotalRecords,
+
                 PageNumber = filter.PageNumber,
                 PageSize = filter.PageSize
             };
 
-            return apiResult;
+            return result;
         }
 
 
-        private static int GetMonthNumber(string monthName)
+        public byte[] GenerateOrderBillingDashboardExcel(OrderAdviceDashboardFilters filter)
         {
-            return DateTime.ParseExact(
-                monthName,
-                "MMMM",
-                CultureInfo.InvariantCulture
-            ).Month;
+            var (fromDate, toDate) = ResolveDateRange(filter);
+
+            #region ORDER QUERY (NO PAGINATION)
+
+            var orderQuery =
+                from ob in _context.OrderBillings
+                join o in _context.Orders on ob.OrderId equals o.Id
+                join d in _context.Departments on o.DeptId equals d.Id
+                where ob.IsActive == true
+                      && o.IsActive
+                      && ob.BillDate >= fromDate
+                      && ob.BillDate <= toDate
+                select new { ob, o, d };
+
+            if (filter.DepartmentId > 0)
+                orderQuery = orderQuery.Where(x => x.o.DeptId == filter.DepartmentId);
+
+            if (filter.PaymentStatus == "pending")
+                orderQuery = orderQuery.Where(x => x.ob.StatusCode != 103);
+
+            if (filter.PaymentStatus == "closed")
+                orderQuery = orderQuery.Where(x => x.ob.StatusCode == 103);
+
+            if (!string.IsNullOrEmpty(filter.BillNo))
+                orderQuery = orderQuery.Where(x => x.ob.BillNo == filter.BillNo);
+
+            if (!string.IsNullOrEmpty(filter.OrderNo))
+                orderQuery = orderQuery.Where(x => x.o.OrderNo == filter.OrderNo);
+
+            if (filter.PendingAge > 0)
+            {
+                orderQuery = orderQuery.Where(x =>
+                    x.ob.StatusCode != 103 &&
+                    x.ob.BillDate.HasValue &&
+                    EF.Functions.DateDiffDay(x.ob.BillDate.Value, DateTime.Now) >= filter.PendingAge);
+            }
+
+            var orderData = orderQuery
+                .OrderByDescending(x => x.ob.BillDate)
+                .ToList();
+
+            #endregion
+
+            #region PAYMENT ADVICE QUERY (LINKED BY ORDER BILLING ID)
+
+            var orderBillingIds = orderData.Select(x => x.ob.Id).Distinct().ToList();
+
+            var adviceData = _context.OrderBillingPaymentAdvices
+                .Where(A =>
+                    A.IsActive &&
+                    A.AdviceItems.Any(AI =>
+                        AI.IsActive == true &&
+                        orderBillingIds.Contains(AI.OrderBillingId)))
+                .Select(A => new
+                {
+                    A.PaymentDocNo,
+                    A.PaymentDate,
+                    A.PaymentReceivedDate,
+                    A.PaymentAmount,
+                    A.TDSAmount,
+                    A.OtherDeductionAmount,
+                    A.NetBillPaymentAmount,
+                    A.Remarks
+                })
+                .OrderByDescending(x => x.PaymentReceivedDate)
+                .ToList();
+
+            if (!string.IsNullOrEmpty(filter.PaymentDocNo))
+                adviceData = adviceData
+                    .Where(x => x.PaymentDocNo == filter.PaymentDocNo)
+                    .ToList();
+
+            #endregion
+
+            #region EXCEL GENERATION
+
+            using var workbook = new XLWorkbook();
+
+            // ==========================
+            // 🔹 SHEET 1: ORDER DETAILS
+            // ==========================
+            var wsOrder = workbook.Worksheets.Add("Order Details");
+
+            string[] orderHeaders =
+            {
+        "Bill No","Bill Date","Order No","Department","Status",
+        "Pending Amount","Received Amount","Outstanding Age (Days)"
+    };
+
+            for (int i = 0; i < orderHeaders.Length; i++)
+            {
+                wsOrder.Cell(1, i + 1).Value = orderHeaders[i];
+                wsOrder.Cell(1, i + 1).Style.Font.Bold = true;
+            }
+
+            int orderRow = 2;
+            foreach (var x in orderData)
+            {
+                wsOrder.Cell(orderRow, 1).Value = x.ob.BillNo;
+                wsOrder.Cell(orderRow, 2).Value = x.ob.BillDate;
+                wsOrder.Cell(orderRow, 3).Value = x.o.OrderNo;
+                wsOrder.Cell(orderRow, 4).Value = x.d.DeptName;
+                wsOrder.Cell(orderRow, 5).Value =
+                    _context.OrderBillingStatuss
+                        .Where(s => s.CurrentStatusCode == x.ob.StatusCode)
+                        .Select(s => s.Name)
+                        .FirstOrDefault();
+
+                wsOrder.Cell(orderRow, 6).Value = x.ob.StatusCode != 103 ? x.ob.BillAmount : 0;
+                wsOrder.Cell(orderRow, 7).Value = x.ob.StatusCode == 103 ? x.ob.BillAmount : 0;
+
+                wsOrder.Cell(orderRow, 8).Value =
+                    x.ob.StatusCode != 103 && x.ob.BillDate.HasValue
+                        ? (DateTime.Now - x.ob.BillDate.Value).Days
+                        : (x.ob.PaymentReceivedDate.Value - x.ob.BillDate.Value).Days.ToString();
+
+                orderRow++;
+            }
+
+            wsOrder.Columns().AdjustToContents();
+
+            // ==========================
+            // 🔹 SHEET 2: PAYMENT ADVICE
+            // ==========================
+            var wsAdvice = workbook.Worksheets.Add("Payment Advice");
+
+            string[] adviceHeaders =
+            {
+        "Payment Doc No","Received Date",
+        "Payment Amount","TDS Amount","Other Deduction","Net Payment","Remarks"
+    };
+
+            for (int i = 0; i < adviceHeaders.Length; i++)
+            {
+                wsAdvice.Cell(1, i + 1).Value = adviceHeaders[i];
+                wsAdvice.Cell(1, i + 1).Style.Font.Bold = true;
+            }
+
+            int adviceRow = 2;
+            foreach (var a in adviceData)
+            {
+                wsAdvice.Cell(adviceRow, 1).Value = a.PaymentDocNo;               
+                wsAdvice.Cell(adviceRow, 2).Value = a.PaymentReceivedDate;
+                wsAdvice.Cell(adviceRow, 3).Value = a.PaymentAmount;
+                wsAdvice.Cell(adviceRow, 4).Value = a.TDSAmount;
+                wsAdvice.Cell(adviceRow, 5).Value = a.OtherDeductionAmount;
+                wsAdvice.Cell(adviceRow, 6).Value = a.NetBillPaymentAmount;
+                wsAdvice.Cell(adviceRow, 7).Value = a.Remarks;
+                adviceRow++;
+            }
+
+            wsAdvice.Columns().AdjustToContents();
+
+            #endregion
+
+            using var ms = new MemoryStream();
+            workbook.SaveAs(ms);
+            return ms.ToArray();
         }
+
 
     }
 }

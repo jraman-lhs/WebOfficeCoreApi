@@ -82,8 +82,8 @@ namespace LHS_WEB_API.InterfaceServices
                 query = query.Where(o => o.OrderType.Contains(searchOrderType));
 
             // 🔹 Rate search
-            if (!string.IsNullOrWhiteSpace(searchRate) && decimal.TryParse(searchRate, out decimal rateVal))
-                query = query.Where(o => o.Rate == rateVal);
+            //if (!string.IsNullOrWhiteSpace(searchRate) && decimal.TryParse(searchRate, out decimal rateVal))
+            //    query = query.Where(o => o.Rate == rateVal);
 
             // 🔹 Order Item No search (inside OrderItems)
             if (!string.IsNullOrWhiteSpace(searchOrderItemNo))
@@ -100,13 +100,13 @@ namespace LHS_WEB_API.InterfaceServices
                 {
                     Id = o.Id,
                     OrderNo = o.OrderNo,
-                    OrderCode = o.OrderCode,
+                   // OrderCode = o.OrderCode,
                     OrderType = o.OrderType,
                     DeptId = o.DeptId,
                     VendorId = o.VendorId,
                     CompanyId = o.CompanyId,
                     ClientId = o.ClientId,
-                    Rate = o.Rate,
+                    //Rate = o.Rate,
                     StartDate = o.StartDate,
                     EndDate = o.EndDate,
                     IsActive = o.IsActive,
@@ -155,13 +155,13 @@ namespace LHS_WEB_API.InterfaceServices
             Order entity = new Order
             {
                 OrderNo = model.OrderNo,
-                OrderCode = model.OrderCode,
+                //OrderCode = model.OrderCode,
                 OrderType = model.OrderType,
                 DeptId = model.DeptId,
                 VendorId = model.VendorId,
                 CompanyId = model.CompanyId,
                 ClientId = model.ClientId,
-                Rate = model.Rate,
+                //Rate = model.Rate,
                 StartDate = model.StartDate,
                 EndDate = model.EndDate,
                 CreatedBy = _appUserService.UserId,
@@ -191,13 +191,13 @@ namespace LHS_WEB_API.InterfaceServices
             }
 
             entity.OrderNo = model.OrderNo;
-            entity.OrderCode = model.OrderCode;
+            //entity.OrderCode = model.OrderCode;
             entity.OrderType = model.OrderType;
             entity.DeptId = model.DeptId;
             entity.VendorId = model.VendorId;
             entity.CompanyId = model.CompanyId;
             entity.ClientId = model.ClientId;
-            entity.Rate = model.Rate;
+            //entity.Rate = model.Rate;
             entity.StartDate = model.StartDate;
             entity.EndDate = model.EndDate;
             entity.UpdatedBy = _appUserService.UserId;

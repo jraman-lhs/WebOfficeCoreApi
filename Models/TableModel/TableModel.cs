@@ -707,14 +707,13 @@ namespace LHS_WEB_API.Models.TableModel
         {
             public int Id { get; set; }
             public string OrderNo { get; set; }
-            public string OrderCode { get; set; }
+            //public string OrderCode { get; set; }
             public string OrderType { get; set; }
             public int DeptId { get; set; }
             public int VendorId { get; set; }
             public int CompanyId { get; set; }
             public int ClientId { get; set; }
             public int? TenantId { get; set; }
-            public decimal? Rate { get; set; }
             public decimal? OrderValue { get; set; }            
             public DateTime? StartDate { get; set; }
             public DateTime? EndDate { get; set; }

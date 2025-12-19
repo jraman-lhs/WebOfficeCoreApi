@@ -154,8 +154,26 @@ namespace LHS_WEB_API.Controllers
         //    return Ok(result);
         //}
 
+        [HttpPost("summary")]
+        public async Task<IActionResult> GetOrderBillAdviceDashboard(
+        [FromBody] OrderAdviceDashboardFilters filter)
+        {
+            var result = await _service
+                .GetOrderBillAdviceDashboardAsync(filter);
+            return Ok(result);
+        }
 
 
-
+        /// <summary>
+        /// Download filtered Order & Payment Advice Excel
+        /// </summary>
+    
+        [HttpPost("downloadExcel")]
+        public IActionResult OrderBillingDashboardExcel([FromBody] OrderAdviceDashboardFilters filter)
+        {
+            var excelData = _service.GenerateOrderBillingDashboardExcel(filter);
+            return File(excelData, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                "OrderBillingDashboard.xlsx");
+        }
     }
 }
