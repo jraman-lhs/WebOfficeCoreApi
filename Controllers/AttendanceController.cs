@@ -415,8 +415,12 @@ namespace LHS_WEB_API.Controllers
                 }
 
                 // Earnings & Deductions Rows
-                AddRow("Basic", es.Scale_Basic, es.Basic, "PF (Employee)", es.Scale_PF_Employee, es.PF_Employee);
-                AddRow("HRA", es.Scale_HRA, es.HRA, "ESIC (Employee)", es.Scale_ESIC_Employee, es.ESIC_Employee);
+               // AddRow("Basic", es.Scale_Basic, es.Basic, "PF (Employee)", es.Scale_PF_Employee, es.PF_Employee);
+               // AddRow("HRA", es.Scale_HRA, es.HRA, "ESIC (Employee)", es.Scale_ESIC_Employee, es.ESIC_Employee);
+
+                AddRow("Basic", es.Scale_Basic, es.Basic, "PF", (es.Scale_PF_Employee + es.Scale_PF_Employer), (es.PF_Employee + es.PF_Employer));
+                AddRow("HRA", es.Scale_HRA, es.HRA, "ESIC", (es.Scale_ESIC_Employee + es.Scale_ESIC_Employer), (es.ESIC_Employee + es.ESIC_Employer));
+
                 AddRow("DA", es.Scale_DA, es.DA, "TDS", es.Scale_TDS, es.TDS);
                 AddRow("Conveyance", es.Scale_Conv_Allow, es.Conv_Allow, "Advance", es.Scale_Deduction_Advance, es.Deduction_Advance);
                 AddRow("Education Allow", es.Scale_Edu_Allow, es.Edu_Allow, "Bonus Deduction", es.Scale_Deduction_Bonus, es.Deduction_Bonus);
