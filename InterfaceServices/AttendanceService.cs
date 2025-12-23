@@ -48,11 +48,18 @@ namespace LHS_WEB_API.InterfaceServices
             var userID = _appUserService.UserId;
 
             // Step 1: Get employees whose salary is already processed for this month/year
+            //var processedEmpCodes = await _context.EmployeeSalaries
+            //    .Where(s => s.SalMonth == month && s.SalYear == year && s.IsActive == true)
+            //    .Select(s => s.EmpCode)
+            //    .Distinct()
+            //    .ToListAsync();
+
+
             var processedEmpCodes = await _context.EmployeeSalaries
-                .Where(s => s.SalMonth == month && s.SalYear == year && s.IsActive == true)
-                .Select(s => s.EmpCode)
-                .Distinct()
-                .ToListAsync();
+              .Where(s => s.SalMonth == month && s.SalYear == year && s.IsActive == true)
+              .Select(s => s.EmpId)
+              .Distinct()
+              .ToListAsync();
 
             // Step 2: Base query
             var queryBase = _context.EmployeeAttendances
@@ -63,7 +70,7 @@ namespace LHS_WEB_API.InterfaceServices
                     w.A_E.A.Year == year &&
                     w.A_E.A.Month == month &&
                     w.A_E.E.IsActive == true &&
-                    !processedEmpCodes.Contains(w.A_E.A.EmpCode) // exclude already processed salary rows
+                    !processedEmpCodes.Contains(w.A_E.A.EmpId) // exclude already processed salary rows
                 );
 
             // Step 3: Conditionally apply department filter only if DeptId is valid

@@ -1574,5 +1574,15 @@ namespace LHS_WEB_API.Models.ViewModel
 
         #endregion
 
+        #region Document Template master
+
+        public class DocumentTemplateMasterDTO
+        {            
+            public int? Id { get; set; }
+            public string? Name { get; set; }
+            public string DocumentContent { get; set; }
+        }
+        #endregion
+
     }
 }

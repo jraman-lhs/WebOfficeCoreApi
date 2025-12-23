@@ -50,6 +50,8 @@ builder.Services.AddTransient<IOrderBillingService, OrderBillingService>();
 
 builder.Services.AddTransient<IBillingAdviceService, BillingAdviceService>();
 
+builder.Services.AddTransient<IDocTemplateService, DocTemplateService>();
+
 builder.Services.AddMemoryCache();
 
 builder.Services.AddCors(options =>

@@ -607,7 +607,10 @@ namespace LHS_WEB_API.InterfaceServices
                 //BankPassbookDocDocPath
                 if (model.BankPassbookDoc != null)
                 {
-                    // employee.BankPassbookDocPath = await SaveFileAsync(model.BankPassbookDoc, "bankPassbookDoc");
+                    var employeeBank = await _context.EmployeeBanks
+                        .Where(b => b.EmpId == employee.Id && b.EmpCode == employee.EmpCode && b.IsActive == true)
+                        .FirstOrDefaultAsync();
+                    employeeBank.BankPassbookDocDocPath = await SaveFileAsync(model.BankPassbookDoc, "bankPassbookDoc");
                 }
 
                 if (model.OtherDocs != null && model.OtherDocs.Any())
