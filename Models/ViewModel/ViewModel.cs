@@ -550,12 +550,24 @@ namespace LHS_WEB_API.Models.ViewModel
 
         }
 
+        public class EmpDocumentUploadAttchmentDTO
+        {
+            public int EmpId { get; set; }
+            public string EmpCode { get; set; }                          
+            public List<OtherDocsDTO>? OtherDocs { get; set; }
+        }
 
         public class EmpProfileImagesDTO
         {
             public int EmpId { get; set; }
             public string EmpCode { get; set; }     
             public List<IFormFile>? ProfileImages { get; set; }   
+        }
+
+        public class OtherDocsDTO
+        {
+            public int DocumentMasterId { get; set; }
+            public IFormFile? Docs { get; set; }
         }
 
 

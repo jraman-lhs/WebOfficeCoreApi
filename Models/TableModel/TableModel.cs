@@ -124,11 +124,21 @@ namespace LHS_WEB_API.Models.TableModel
             public decimal? RemainingFestivalLeave { get; set; }
             public decimal? CTCAmount { get; set; }
             public bool? IsProTaxDeductionApplied { get; set; }
-            public string? StateCode { get; set; }            
+            public string? StateCode { get; set; }
+
+
+            public bool? IsResigned { get; set; }
+            public bool? IsOfferLetterVisible { get; set; }
+            public bool? IsExperienceLetterVisible { get; set; }
+            public bool? IsReleivingLetterVisible { get; set; }
+            public bool? IsNOCLetterVisible { get; set; }
+            public bool? IsInsuranceLetterVisible { get; set; }
+            public bool? IsGatePassLetterVisible { get; set; }
+            public bool? IsMedicalLetterVisible { get; set; }
         }
 
 
-        [Table("EmployeeOtherDocuments")]
+        [Table("EmployeeOtheDocuments")]
         public class EmployeeDocument
         {
             [Key]
@@ -143,8 +153,12 @@ namespace LHS_WEB_API.Models.TableModel
             public DateTime? UpdatedDate { get; set; }
             public bool? IsActive { get; set; }
             [JsonIgnore]
-            public Employee Employee { get; set; }
+            public Employee Employee { get; set; }            
+            public int? DocumentMasterId { get; set; }
         }
+
+
+       
 
         [Table("EmployeeBankDetails")]
         public class EmployeeBank

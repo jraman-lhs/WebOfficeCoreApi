@@ -168,7 +168,7 @@ namespace LHS_WEB_API.Controllers
 
                         attTable.AddCell(new PdfPCell(new Phrase(day.ToString(), fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_CENTER });
                         attTable.AddCell(new PdfPCell(new Phrase(date.ToString("dd-MMM"), fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_CENTER });
-                        attTable.AddCell(new PdfPCell(new Phrase(d?.Status ?? "Absent", fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_CENTER });
+                        attTable.AddCell(new PdfPCell(new Phrase(d?.Status ?? "-", fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_CENTER });
                         attTable.AddCell(new PdfPCell(new Phrase(d?.Shift ?? "-", fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_CENTER });
                         attTable.AddCell(new PdfPCell(new Phrase(d?.InTime ?? "-", fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_CENTER });
                         attTable.AddCell(new PdfPCell(new Phrase(d?.OutTime ?? "-", fontTable)) { Padding = pad, HorizontalAlignment = Element.ALIGN_CENTER });
@@ -1217,7 +1217,8 @@ namespace LHS_WEB_API.Controllers
                 // Fetch selected employees only
                 var employees = await _context.Employees
                     .Where(e => 
-                             e.IsActive == true
+                             e.IsActive == true && 
+                             request.EmpIds.Contains(e.Id)
                              && e.Email != null
                              && e.Email != "")
                     .Select(e => new { e.EmpCode, e.EmpName, e.Email })

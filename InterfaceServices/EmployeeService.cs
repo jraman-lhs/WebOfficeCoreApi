@@ -2495,6 +2495,105 @@ namespace LHS_WEB_API.InterfaceServices
 
 
 
+        #region Employee Other Document upload
+        //upload employee offer letter,experience letter etc.,
+        public async Task<ApiResult<string>> UploadEmployeeDocumentAttachemnt(EmpDocumentUploadAttchmentDTO model)
+        {
+            ApiResult<string> result = new ApiResult<string> { Data = null, IsSuccessful = false };
+            if (model == null)
+            {
+                result.Message = "No data found to save .Plese try again.";
+                return (result);
+            }
+            if (model != null)
+            {
+                var employee = await _context.Employees.Where(w => w.EmpCode == model.EmpCode && w.IsActive == true).FirstOrDefaultAsync();
+                if (employee == null)
+                {
+                    result.Message = $"Employee code '{model.EmpCode}' was not found or the employee is inactive. Please contact the administrator.";
+                    return (result);
+                }
+                var user = await _appUserService.GetUserAsync();
+                // ⬇️ File saving modified to use EmpCode as folder and naming convention
+                var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+                var empCodeFolder = Path.Combine(webRoot, "employee-attachments", model.EmpCode?.Trim());
+
+                if (!Directory.Exists(empCodeFolder))
+                {
+                    Directory.CreateDirectory(empCodeFolder);
+                    _logger.LogInformation("Created folder path: {Path}", empCodeFolder);
+                }
+
+                async Task<string?> SaveFileAsync(IFormFile? file, string prefix)
+                {
+                    try
+                    {
+                        if (file == null || file.Length == 0) return null;
+
+                        var sanitizedFileName = Path.GetFileName(file.FileName).Replace(" ", "_");
+                        var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+                        var fileName = $"{model.EmpCode.Replace(" ", "")?.Trim()}_{prefix}_{timestamp}_{sanitizedFileName}";
+                        var filePath = Path.Combine(empCodeFolder, fileName);
+
+                        using var stream = new FileStream(filePath, FileMode.Create);
+                        await file.CopyToAsync(stream);
+
+                        return $"employee-attachments/{employee.EmpCode?.Trim()}/{fileName}".Replace("\\", "/");
+                    }
+                    catch (Exception e)
+                    {
+                        _logger.LogInformation("SaveFileAsync", e);
+                    }
+                    return null;
+
+                }
+                          
+                if (model.OtherDocs != null && model.OtherDocs.Any())
+                {
+                    employee.EmployeeDocuments = new List<EmployeeDocument>();
+
+                    foreach (var doc in model.OtherDocs)
+                    {
+                        try
+                        {                                                
+                            var path = await SaveFileAsync(doc.Docs, "doc");
+                            if (path != null)
+                            {
+                                employee.EmployeeDocuments.Add(new EmployeeDocument
+                                {
+                                    DocumentMasterId = doc.DocumentMasterId,
+                                    FileName = Path.GetFileName(path),
+                                    FilePath = path,
+                                    EmployeeId = employee.Id,
+                                    EmpCode = employee.EmpCode,
+                                    IsActive = true,
+                                    CreatedBy = user.Id,
+                                    CreatedDate = DateTime.Now
+                                });
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "Skipping file {FileName} due to error", doc.Docs.FileName);
+                        }
+                    }
+                }
+            }
+
+            var res = await _context.SaveChangesAsync();
+            if (res > 0)
+            {
+                result.Message = $"Documents uploaded succesfully for emp:{model.EmpCode}.";
+                result.IsSuccessful = true;
+                result.Data = null;
+            }
+            else { result.Message = $"Unable to save documents uploaded for emp:{model.EmpCode}. Please try again."; }
+            return result;
+
+        }
+        #endregion
+
+
         public static List<DateTime> GetNationalHolidays(int year)
         {
             // Calculate movable holidays if needed (for now, some static + lunar placeholders)

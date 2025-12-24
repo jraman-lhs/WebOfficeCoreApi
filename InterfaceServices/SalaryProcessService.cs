@@ -222,7 +222,7 @@ namespace LHS_WEB_API.InterfaceServices
                                                           && (smt.EffectiveTo == null || smt.EffectiveTo >= salaryDate)
                                                           && smt.IsActive)
                                             .OrderByDescending(smt => smt.EffectiveFrom)
-                                            .FirstOrDefault();
+                                            .FirstOrDefault();                        
 
                         if (salaryMaster != null)
                         {
@@ -2129,29 +2129,29 @@ namespace LHS_WEB_API.InterfaceServices
                         if (processedSalaryData != null)
                         {
                             // Option 1: Remove from database
-                            //_context.EmployeeSalaries.Remove(processedSalaryData);
+                            _context.EmployeeSalaries.Remove(processedSalaryData);
 
                             // Option 2: Soft delete
-                            processedSalaryData.IsActive = false;
-                            processedSalaryData.UpdatedDate = DateTime.Now;
+                            //processedSalaryData.IsActive = false;
+                            //processedSalaryData.UpdatedDate = DateTime.Now;
 
                             //also deactive special allwonce provided for that entries.
 
-                            var specialAllowances = await _context.SalarySpecialAllowances
-                                .Where(sa => sa.IsActive
-                                             && sa.EmpCode == model.EmpCode
-                                             && sa.EmpId == model.EmpId
-                                             && sa.Month == model.SalMonth
-                                             && sa.Year == model.SalYear)
-                                .ToListAsync();
+                            //var specialAllowances = await _context.SalarySpecialAllowances
+                            //    .Where(sa => sa.IsActive
+                            //                 && sa.EmpCode == model.EmpCode
+                            //                 && sa.EmpId == model.EmpId
+                            //                 && sa.Month == model.SalMonth
+                            //                 && sa.Year == model.SalYear)
+                            //    .ToListAsync();
 
-                            foreach (var allowance in specialAllowances)
-                            {
-                                allowance.IsActive = false;
-                                allowance.UpdatedDate = DateTime.Now;
-                                allowance.UpdatedBy = _appUserService.UserId;
-                                allowance.Remarks = $"Deactivated due to salary record deletion for {model.SalMonth} {model.SalYear}.";
-                            }
+                            //foreach (var allowance in specialAllowances)
+                            //{
+                            //    allowance.IsActive = false;
+                            //    allowance.UpdatedDate = DateTime.Now;
+                            //    allowance.UpdatedBy = _appUserService.UserId;
+                            //    allowance.Remarks = $"Deactivated due to salary record deletion for {model.SalMonth} {model.SalYear}.";
+                            //}
                             deletedCount++;
                         }
                     }
