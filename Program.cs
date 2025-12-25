@@ -51,6 +51,8 @@ builder.Services.AddTransient<IOrderBillingService, OrderBillingService>();
 builder.Services.AddTransient<IBillingAdviceService, BillingAdviceService>();
 
 builder.Services.AddTransient<IDocTemplateService, DocTemplateService>();
+builder.Services.AddScoped<PdfService>();
+
 
 builder.Services.AddMemoryCache();
 

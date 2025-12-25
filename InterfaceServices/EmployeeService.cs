@@ -907,46 +907,7 @@ namespace LHS_WEB_API.InterfaceServices
             // Shuffle the characters to make the position random
             return new string(chars.OrderBy(_ => random.Next()).ToArray());
         }
-
-        //public async Task<string> GenerateNextEmployeeCodeAsync()
-        //{
-        //    const string prefix = "LHS-";
-        //    const int padLength = 6;
-
-        //    await _codeLock.WaitAsync(); // Prevent concurrent access
-        //    try
-        //    {
-        //        // Get the most recently created employee with a valid EmpCode
-        //        var lastEmpCode = await _context.Employees
-        //            .Where(e => e.EmpCode != null && e.EmpCode.StartsWith(prefix))
-        //            .OrderByDescending(e => e.CreatedDate) // or use CreatedAt if available
-        //            .Select(e => e.EmpCode)
-        //            .FirstOrDefaultAsync();
-
-        //        int nextNumber = 1;
-
-        //        if (!string.IsNullOrWhiteSpace(lastEmpCode))
-        //        {
-        //            var numberPart = lastEmpCode.Substring(prefix.Length);
-
-        //            if (int.TryParse(numberPart, out int lastNumber) && lastNumber > 0)
-        //            {
-        //                nextNumber = lastNumber + 1;
-        //            }
-        //        }
-
-        //        // Format the new code, e.g., LHS-000123
-        //        string newCode = $"{prefix}{nextNumber.ToString().PadLeft(padLength, '0')}";
-
-        //        return newCode;
-        //    }
-        //    finally
-        //    {
-        //        _codeLock.Release(); // Release lock
-        //    }
-        //}
-
-
+        
         public async Task<string> GenerateNextEmployeeCodeAsync()
         {
             const string prefix = "LHS-";
@@ -1337,36 +1298,7 @@ namespace LHS_WEB_API.InterfaceServices
             await _context.SaveChangesAsync();
             return true;
         }
-
-
-
-        //public async Task<IEnumerable<object>> GetAttendanceDataAsync()
-        //{
-        //    var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
-        //    var empCode = code.EmpCode;
-        //    if (string.IsNullOrWhiteSpace(empCode))
-        //        return Enumerable.Empty<object>();
-        //    var firstDayOfMonth = new DateTime(DateTime.Now.Year, DateTime.Now.Month, 1);
-        //    var currentDate = DateTime.Now;
-        //    var lastDayOfMonth = firstDayOfMonth.AddMonths(1).AddDays(-1);
-        //    var validEndDate = currentDate < lastDayOfMonth ? currentDate : lastDayOfMonth;
-
-        //    var data = await _context.EmployeeAttendanceDaily
-        //             .Where(a => a.IsActive && a.EmpCode == empCode && a.AttendanceDate >= firstDayOfMonth && a.AttendanceDate <= validEndDate)
-        //             .Select(a => new
-        //             {
-        //                 a.AttendanceDate,
-        //                 InTime = a.InTime ?? string.Empty,              // handle nulls
-        //                 OutTime = a.OutTime ?? string.Empty,            // handle nulls
-        //                 AttendanceRemarks = a.AttendanceRemarks ?? string.Empty, // handle nulls
-        //                 Status = a.AttendanceStatus ?? string.Empty,
-        //                 Shift = a.Shift ?? string.Empty,   
-        //             })
-        //             .ToListAsync();
-
-        //    return data;
-        //}
-
+        
         public async Task<object?> GetAttendanceDataByDateAsync(DateTime date)
         {
             var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
@@ -2017,43 +1949,62 @@ namespace LHS_WEB_API.InterfaceServices
             }
         }
 
+
         private void DeductLeave(Employee employee, string leaveType)
         {
             switch (leaveType)
             {
-                case "PL": employee.RemainingPaidLeave--; break;
-                case "CL": employee.RemainingCasualLeave--; break;
-                case "FL": employee.RemainingFestivalLeave--; break;
+                case "PL":
+                    if (employee.IsPLApplicable == true)
+                        employee.RemainingPaidLeave--;
+                    break;
+
+                case "CL":
+                    if (employee.IsCLApplicable == true)
+                        employee.RemainingCasualLeave--;
+                    break;
+
+                case "FL":
+                    if (employee.IsFLApplicable == true)
+                        employee.RemainingFestivalLeave--;
+                    break;
             }
 
-            //then update total remaining leave also.
-            decimal totalRemainingLeave =
-                              (employee.RemainingPaidLeave ?? 0) +
-                              (employee.RemainingCasualLeave ?? 0) +
-                              (employee.RemainingFestivalLeave ?? 0);
-            employee.TotalRemainingLeave = totalRemainingLeave;
+            // ✅ Total remaining leave based only on applicable types
+            employee.TotalRemainingLeave =
+                (employee.IsPLApplicable == true ? (employee.RemainingPaidLeave ?? 0) : 0) +
+                (employee.IsCLApplicable == true ? (employee.RemainingCasualLeave ?? 0) : 0) +
+                (employee.IsFLApplicable == true ? (employee.RemainingFestivalLeave ?? 0) : 0);
         }
+
 
         private void AddBackLeave(Employee employee, string leaveType)
         {
-
-
             switch (leaveType)
             {
-                case "PL": employee.RemainingPaidLeave++; break;
-                case "CL": employee.RemainingCasualLeave++; break;
-                case "FL": employee.RemainingFestivalLeave++; break;
+                case "PL":
+                    if (employee.IsPLApplicable == true)
+                        employee.RemainingPaidLeave++;
+                    break;
+
+                case "CL":
+                    if (employee.IsCLApplicable == true)
+                        employee.RemainingCasualLeave++;
+                    break;
+
+                case "FL":
+                    if (employee.IsFLApplicable == true)
+                        employee.RemainingFestivalLeave++;
+                    break;
             }
 
-            //then update total remaining leave also.
-            decimal totalRemainingLeave =
-                              (employee.RemainingPaidLeave ?? 0) +
-                              (employee.RemainingCasualLeave ?? 0) +
-                              (employee.RemainingFestivalLeave ?? 0);
-            employee.TotalRemainingLeave = totalRemainingLeave;
+            // ✅ Total remaining leave based only on applicable types
+            employee.TotalRemainingLeave =
+                (employee.IsPLApplicable == true ? (employee.RemainingPaidLeave ?? 0) : 0) +
+                (employee.IsCLApplicable == true ? (employee.RemainingCasualLeave ?? 0) : 0) +
+                (employee.IsFLApplicable == true ? (employee.RemainingFestivalLeave ?? 0) : 0);
         }
-
-
+       
         private void ProcessLeaveChange(
                 Employee employee,
                 int empId,
@@ -2098,143 +2049,51 @@ namespace LHS_WEB_API.InterfaceServices
 
         private decimal GetTotalRemainingLeave(Employee employee)
         {
-            return (employee.RemainingPaidLeave ?? 0)
-                 + (employee.RemainingCasualLeave ?? 0)
-                 + (employee.RemainingFestivalLeave ?? 0);
+            return (employee.IsPLApplicable == true? (decimal)employee.RemainingPaidLeave : 0)
+                 + (employee.IsCLApplicable == true ? (decimal)employee.RemainingCasualLeave : 0)
+                 + (employee.IsFLApplicable == true ? (decimal)employee.RemainingFestivalLeave : 0);
         }
 
-
-
-        private  void InsertLeaveTransaction(
-                        Employee employeeData,
-                        int empId,
-                        string empCode,
-                        string leaveType,
-                        DateTime leaveDate,
-                        int leaveSign)
+        private void InsertLeaveTransaction(
+            Employee employeeData,
+            int empId,
+            string empCode,
+            string leaveType,
+            DateTime leaveDate,
+            int leaveSign)
         {
             decimal totalRemaining = GetTotalRemainingLeave(employeeData);
 
+            bool hasInvalidLeave =
+                (employeeData.IsPLApplicable == true && (employeeData.RemainingPaidLeave ?? 0) < 0) ||
+                (employeeData.IsCLApplicable == true && (employeeData.RemainingCasualLeave ?? 0) < 0) ||
+                (employeeData.IsFLApplicable == true && (employeeData.RemainingFestivalLeave ?? 0) < 0) ||
+                totalRemaining < 0;
 
-            // ✅ Prevent negative leave values
-            if (employeeData.RemainingPaidLeave < 0 ||
-                employeeData.RemainingCasualLeave < 0 ||
-                employeeData.RemainingFestivalLeave < 0 || employeeData.TotalRemainingLeave < 0)
+            // ❌ Do not insert if any applicable leave is negative
+            if (hasInvalidLeave || leaveType == "" || leaveType == null)
+                return;
+
+            // ✅ Insert transaction
+            var tx = new EmployeeLeaveTransaction
             {
+                EmpId = empId,
+                EmpCode = empCode,
+                LeaveType = leaveSign == -1 ? "-" + leaveType : "+" + leaveType,
+                LeaveTakenOn = leaveDate.Date,
+                Remarks = leaveSign == -1 ? "Leave deducted" : "Leave added",
+                TotalRemainingLeave = totalRemaining,
+                RemainingPaidLeave = employeeData.RemainingPaidLeave ?? 0,
+                RemainingCasualLeave = employeeData.RemainingCasualLeave ?? 0,
+                RemainingFestivalLeave = employeeData.RemainingFestivalLeave ?? 0,
+                CreatedBy = _appUserService.UserId,
+                CreatedDate = DateTime.Now,
+                IsDeleted = false,
+                IsActive = true
+            };
 
-            }
-            else
-            {
-                var tx = new EmployeeLeaveTransaction
-                {
-                    EmpId = empId,
-                    EmpCode = empCode,
-                    LeaveType = (leaveSign == -1) ? ("-" + leaveType) : ("+" + leaveType),
-                    LeaveTakenOn = leaveDate.Date,
-                    Remarks = leaveSign == -1 ? "Leave deducted" : "Leave added",
-                    TotalRemainingLeave = totalRemaining,
-                    RemainingPaidLeave = employeeData.RemainingPaidLeave ?? 0,
-                    RemainingCasualLeave = employeeData.RemainingCasualLeave ?? 0,
-                    RemainingFestivalLeave = employeeData.RemainingFestivalLeave ?? 0,
-                    CreatedBy = _appUserService.UserId,
-                    CreatedDate = DateTime.Now,
-                    IsDeleted = false,
-                    IsActive = true
-                };
-
-                _context.EmployeeLeaveTransactions.Add(tx);
-            }               
+            _context.EmployeeLeaveTransactions.Add(tx);
         }
-
-
-
-
-
-        //private int UpdateMonthlyAttendance(int empId, string empCode, EmployeeAttendanceDaily attendance)
-        //{
-        //    if (string.IsNullOrEmpty(attendance.OutTime))
-        //        return 0;
-
-        //    var month = attendance.AttendanceDate.ToString("MMMM");
-        //    int monthNumber = attendance.AttendanceDate.Month;
-        //    int year = attendance.AttendanceDate.Year;
-
-        //    // Step 1: Get or Create Monthly Record
-        //    var monthlyAttendance = _context.EmployeeAttendances
-        //        .FirstOrDefault(m => m.EmpCode == empCode && m.Month == month && m.Year == year && m.IsActive);
-
-        //    // Step 2: Calculate total days, holidays, Sundays
-        //    int totalDays = DateTime.DaysInMonth(year, monthNumber);
-        //    var holidays = GetNationalHolidays(year);
-        //    int offDays = 0;
-        //    int holidayCount = 0;
-
-        //    for (int day = 1; day <= totalDays; day++)
-        //    {
-        //        var date = new DateTime(year, monthNumber, day);
-
-        //        if (date.DayOfWeek == DayOfWeek.Sunday)
-        //            offDays++;
-
-        //        if (holidays.Any(h => h.Date == date.Date))
-        //            holidayCount++;
-        //    }
-
-        //    int totalOffDays = offDays + holidayCount;
-        //    int workDays = totalDays - totalOffDays;
-
-        //    // Step 3: Create new monthly attendance if not exists
-        //    if (monthlyAttendance == null)
-        //    {
-        //        monthlyAttendance = new EmployeeAttendance
-        //        {
-        //            EmpId = empId,
-        //            EmpCode = empCode,
-        //            Month = month,
-        //            Year = year,
-        //            TotalDays = totalDays,
-        //            PrsDays = 1, // current attendance
-        //            AbsDays = 0,
-        //            ExtraDays = 0,
-        //            OffDays = totalOffDays,
-        //            WorkDays = workDays,
-        //            CreatedBy = _appUserService.UserId,
-        //            CreatedDate = DateTime.Now,
-        //            IsActive = true
-        //        };
-
-        //        _context.EmployeeAttendances.Add(monthlyAttendance);
-        //    }
-        //    else
-        //    {
-        //        // Step 4: Only increment PrsDays if this day wasn't counted already
-        //        bool alreadyCounted = _context.EmployeeAttendanceDaily
-        //            .Any(x => x.EmpCode == empCode &&
-        //                           x.AttendanceDate.Date == attendance.AttendanceDate.Date && x.InTime != null &&
-        //                           x.OutTime != null && x.AttendanceStatus == "Present");
-
-        //        if (!alreadyCounted)
-        //        {
-        //            monthlyAttendance.PrsDays += 1;
-        //            monthlyAttendance.UpdatedBy = _appUserService.UserId;
-        //            monthlyAttendance.UpdatedDate = DateTime.Now;
-        //        }
-
-        //        // Step 5: Finalize Absents at end of the month
-        //        var today = DateTime.Today;
-        //        bool isEndOfMonth = today.Day == DateTime.DaysInMonth(today.Year, today.Month);
-
-        //        if (isEndOfMonth && today.Month == monthNumber && today.Year == year)
-        //        {
-        //            monthlyAttendance.AbsDays = (monthlyAttendance.WorkDays ?? workDays) - monthlyAttendance.PrsDays;
-        //            monthlyAttendance.UpdatedBy = _appUserService.UserId;
-        //            monthlyAttendance.UpdatedDate = DateTime.Now;
-        //        }
-        //    }
-        //    var res = _context.SaveChanges();
-        //    return res;
-        //}
-
 
         private int UpdateMonthlyAttendanceByAdmin(int empId, string empCode, string month, int monthNumber, int year)
         {
