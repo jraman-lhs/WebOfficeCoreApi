@@ -334,9 +334,6 @@ namespace LHS_WEB_API.Models.ViewModel
             public string? PassportPath { get; set; }
             public bool? IsProfileCompleted { get; set; }
             public bool? IsProfileApproved { get; set; }
-
-
-
             public bool? IsLeaveApplicable { get; set; }
             public bool? IsPLApplicable { get; set; }
             public bool? IsCLApplicable { get; set; }
@@ -344,15 +341,21 @@ namespace LHS_WEB_API.Models.ViewModel
             public bool? IsInsuranceApplicable { get; set; }
             public string? InsuranceNo { get; set; }
             public string? InsuranceDocPath { get; set; }
-
             public decimal? TotalRemainingLeave { get; set; }
             public decimal? RemainingPaidLeave { get; set; }
             public decimal? RemainingCasualLeave { get; set; }
             public decimal? RemainingFestivalLeave { get; set; }
-
             public decimal? CTCAmount { get; set; }
             public bool? IsProTaxDeductionApplied { get; set; }
+            public List<EmployeeAuthDocDTO>? EmployeeAuthDocs { get; set; }
         }
+
+        public class EmployeeAuthDocDTO
+        {
+            public string? DocPath { get; set; }
+            public string? Name { get; set; }      
+        }
+
         public class EmployeeBankDTO
         {
             public string? AccountNumber { get; set; }
@@ -522,6 +525,10 @@ namespace LHS_WEB_API.Models.ViewModel
             public decimal? TotalRemainingCount { get; set; }
             public decimal? TakenCount { get; set; }
             public List<EmployeeWODS> WODS { get; set; }
+
+
+
+            public bool? IsOfferLetterVisible { get; set; }
 
         }
 

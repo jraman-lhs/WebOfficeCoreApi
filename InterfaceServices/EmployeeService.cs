@@ -1,6 +1,8 @@
 ﻿using DocumentFormat.OpenXml.InkML;
+using iTextSharp.xmp.impl;
 using LHS_WEB_API.Data;
 using LHS_WEB_API.Helper.EmailTemplates;
+using LHS_WEB_API.Helper.PdfTempltes.Templates;
 using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.ViewModel;
 using Microsoft.AspNetCore.Identity;
@@ -30,6 +32,7 @@ namespace LHS_WEB_API.InterfaceServices
         private readonly ICurrentUserService _appUserService;
         private readonly IEmailService _emailService;
         private readonly IConfiguration _configuration;
+        private readonly PdfService _pdfService;
         public EmployeeService(ApplicationDbContext context,
                                    ILogger<EmployeeService> logger,
                                    UserManager<ApplicationUser> userManager,
@@ -38,7 +41,8 @@ namespace LHS_WEB_API.InterfaceServices
                                    IWebHostEnvironment env,
                                    ICurrentUserService appUserService,
                                    IEmailService emailService,
-                                   IConfiguration configuration)
+                                   IConfiguration configuration,
+                                   PdfService pdfService)
         {
             _context = context;
             _logger = logger;
@@ -49,6 +53,7 @@ namespace LHS_WEB_API.InterfaceServices
             _appUserService = appUserService;
             _emailService = emailService;
             _configuration = configuration;
+            _pdfService = pdfService;
         }
 
         private const double OfficeLatitude = 22.8084883; // Kadma office latitude
@@ -292,6 +297,15 @@ namespace LHS_WEB_API.InterfaceServices
             dto.BankPassbookDocPath = employee.EmployeeBanks.Select(d => d.BankPassbookDocDocPath).FirstOrDefault();
 
             dto.OtherDocPaths = employee.EmployeeDocuments.Select(d => d.FilePath).ToList();
+
+            dto.EmployeeAuthDocs = employee.EmployeeDocuments.Join(_context.DocumentMaster ,ED => ED.DocumentMasterId ,DM => DM.Id, (ED,DM) => new { ED, DM })
+                .Where(w => w.ED.IsActive == true && w.ED.EmployeeId == employee.Id && w.ED.IsVisible == true)
+                .Select(d => new EmployeeAuthDocDTO()
+                                    {
+                                     Name = d.DM.DocDesc,
+                                     DocPath = d.ED.FilePath
+                                    }).ToList();
+
             if (employee == null)
                 throw new BadRequestException("Employee not found for the given user");
 
@@ -499,7 +513,8 @@ namespace LHS_WEB_API.InterfaceServices
                                     EmpCode = employee.EmpCode,
                                     IsActive = true,
                                     CreatedBy = user.Id,
-                                    CreatedDate = DateTime.Now
+                                    CreatedDate = DateTime.Now,
+                                    IsVisible = true,
                                 });
                             }
                         }
@@ -632,7 +647,8 @@ namespace LHS_WEB_API.InterfaceServices
                                     EmpCode = employee.EmpCode,
                                     IsActive = true,
                                     CreatedBy = user.Id,
-                                    CreatedDate = DateTime.Now
+                                    CreatedDate = DateTime.Now,
+                                    IsVisible = true
                                 });
                             }
                         }
@@ -733,7 +749,8 @@ namespace LHS_WEB_API.InterfaceServices
                                 EmpCode = employee.EmpCode,
                                 IsActive = true,
                                 CreatedBy = user.Id,
-                                CreatedDate = DateTime.Now
+                                CreatedDate = DateTime.Now,
+                                IsVisible = true
                             });
                         }
                     }
@@ -1144,7 +1161,39 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
+        private async Task<string?> SaveAuthPdfAsync(
+           byte[] pdfBytes,
+           string empCode,
+           string filePrefix)
+        {
+            try
+            {
+                var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
 
+                var empFolder = Path.Combine(webRoot, "employee-attachments", empCode.Trim());
+                var authFolder = Path.Combine(empFolder, "AuthDocument");
+
+                if (!Directory.Exists(empFolder))
+                    Directory.CreateDirectory(empFolder);
+
+                if (!Directory.Exists(authFolder))
+                    Directory.CreateDirectory(authFolder);
+
+                var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+                var fileName = $"{empCode}_{filePrefix}_{timestamp}.pdf";
+                var filePath = Path.Combine(authFolder, fileName);
+
+                await System.IO.File.WriteAllBytesAsync(filePath, pdfBytes);
+
+                return $"employee-attachments/{empCode}/AuthDocument/{fileName}"
+                        .Replace("\\", "/");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error saving auth PDF");
+                return null;
+            }
+        }
 
 
         //Approv employee profile
@@ -1169,17 +1218,131 @@ namespace LHS_WEB_API.InterfaceServices
             existing.IsPLApplicable = model.IsPLApplicable;
             existing.IsCLApplicable = model.IsCLApplicable;
             existing.IsFLApplicable = model.IsFLApplicable;
-         
-           // existing.RemainingPaidLeave = model.RemainingPaidLeave;
-            //existing.RemainingCasualLeave = model.RemainingCasualLeave;
-           // existing.RemainingFestivalLeave = model.RemainingFestivalLeave;
-           // existing.TotalRemainingLeave = model.TotalRemainingLeave;
+            existing.IsOfferLetterVisible = model.IsOfferLetterVisible;
 
+
+            if (existing.IsOfferLetterVisible == true)
+            {
+                //call here the save method of offer letter if visible 
+
+                var department = await _context.Departments
+                    .Where(d => d.Id == existing.DeptId)
+                    .FirstOrDefaultAsync();
+
+                var emp = new EmployeePdfModel
+                {
+                    EmpName = existing.EmpName,
+                    EmpCode = existing.EmpCode,
+                    Designation = existing.Designation,
+                    Department = department?.DeptName,
+                    JoiningDate = existing.DOJ ?? DateTime.Now
+                };
+
+                var paragraphs = new List<string>
+                {
+                "Dear {EmpName},",
+                "We are pleased to offer you the position of {Designation} in {Department}. Your employee code will be {EmpCode}.",
+                "Your joining date will be {JoiningDate}. We look forward to working with you."
+                };
+
+                var offerLetter = new OfferLetterPdf(_env.WebRootPath, emp, paragraphs);
+
+                // Generate PDF
+                byte[] pdfBytes = _pdfService.GeneratePdfAsync(offerLetter);
+
+                //before saving chekc if DocId =13 already exist then name should be like OrderLetter_V2.pdf
+                var existingOfferLetterDoc = await _context.EmployeeDocuments
+                    .Where(ed => ed.EmployeeId == existing.Id
+                                 && ed.DocumentMasterId == 13 // Offer Letter
+                                 && ed.IsActive == true)
+                    .OrderByDescending(ed => ed.Id)
+                    .FirstOrDefaultAsync();
+                var newFileName = "";
+                var existingVersionFromName = "";
+                if (existingOfferLetterDoc != null)
+                {
+                    existingVersionFromName = Path.GetFileNameWithoutExtension(existingOfferLetterDoc.FileName);
+                    if (existingVersionFromName.Contains("_V"))
+                    {
+                        var versionPart = existingVersionFromName.Split("_V").Last();
+                        if (int.TryParse(versionPart, out int versionNumber))
+                        {
+                            versionNumber++;
+                            newFileName = $"OfferLetter_V{versionNumber}";
+                        }
+                        else
+                        {
+                            newFileName = "OfferLetter_V2";
+                        }
+                    }
+                    else
+                    {
+                        newFileName = "OfferLetter_V2";
+                    }                   
+                }
+                else
+                {
+                    newFileName = "OfferLetter";
+                }
+
+                    // 🔽 SAVE PDF INTO AuthDocument
+                    var savedPath = await SaveAuthPdfAsync(
+                    pdfBytes,
+                    existing.EmpCode,
+                   newFileName
+                );
+
+                // 🔽 OPTIONAL: Save DB entry
+                if (!string.IsNullOrEmpty(savedPath))
+                {
+                    var user = await _appUserService.GetUserAsync();
+
+                    _context.EmployeeDocuments.Add(new EmployeeDocument
+                    {
+                        DocumentMasterId = 13, // Offer Letter
+                        EmployeeId = existing.Id,
+                        EmpCode = existing.EmpCode,
+                        FileName = Path.GetFileName(savedPath),
+                        FilePath = savedPath,
+                        IsActive = true,
+                        CreatedBy = user.Id,
+                        CreatedDate = DateTime.Now
+                    });
+
+                    await _context.SaveChangesAsync();
+                }
+            }
+            else {
+                //make isvisble false in emplyee documents also for offer letter.
+
+                var offerLetterDocs = await _context.EmployeeDocuments
+                    .Where(ed => ed.EmployeeId == existing.Id
+                                 && ed.DocumentMasterId == 13 // Offer Letter
+                                 && ed.IsActive == true)
+                    .ToListAsync();
+
+
+                if (offerLetterDocs.Count > 0)
+                {
+                    foreach (var doc in offerLetterDocs)
+                    {
+                        doc.IsVisible = false;
+                        doc.UpdatedBy = _appUserService.UserId;
+                        doc.UpdatedDate = DateTime.Now;
+                    }
+                    _context.EmployeeDocuments.UpdateRange(offerLetterDocs);                   
+                }
+
+            }
+            // existing.RemainingPaidLeave = model.RemainingPaidLeave;
+            //existing.RemainingCasualLeave = model.RemainingCasualLeave;
+            // existing.RemainingFestivalLeave = model.RemainingFestivalLeave;
+            // existing.TotalRemainingLeave = model.TotalRemainingLeave;
 
             var lastLeaveTransaction = await _context.EmployeeLeaveTransactions
-                .Where(lt => lt.EmpId == model.EmpId && lt.IsActive)
-                .OrderByDescending(lt => lt.CreatedDate)
-                .FirstOrDefaultAsync();
+                    .Where(lt => lt.EmpId == model.EmpId && lt.IsActive)
+                    .OrderByDescending(lt => lt.CreatedDate)
+                    .FirstOrDefaultAsync();
             //pl
             if (model.IsPLApplicable == true)
             {
@@ -2427,7 +2590,8 @@ namespace LHS_WEB_API.InterfaceServices
                                     EmpCode = employee.EmpCode,
                                     IsActive = true,
                                     CreatedBy = user.Id,
-                                    CreatedDate = DateTime.Now
+                                    CreatedDate = DateTime.Now,
+                                    IsVisible = true
                                 });
                             }
                         }
@@ -2492,6 +2656,233 @@ namespace LHS_WEB_API.InterfaceServices
             };
         }
 
+
+        #region upload employee authorized document
+
+        //upload employee offer letter,experience letter etc.,
+
+        public async Task<ApiResult<string>> UploadEmpAuthDocument(EmpDocumentUploadAttchmentDTO model)
+        {
+            ApiResult<string> result = new ApiResult<string> { Data = null, IsSuccessful = false };
+
+            if (model == null)
+            {
+                result.Message = "No data found to save. Please try again.";
+                return result;
+            }
+
+            var employee = await _context.Employees
+                .Where(w => w.EmpCode == model.EmpCode && w.IsActive == true)
+                .FirstOrDefaultAsync();
+
+            if (employee == null)
+            {
+                result.Message = $"Employee code '{model.EmpCode}' was not found or the employee is inactive. Please contact the administrator.";
+                return result;
+            }
+
+            var user = await _appUserService.GetUserAsync();
+
+            // ================== FOLDER LOGIC ==================
+            var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+
+            // Employee folder
+            var empCodeFolder = Path.Combine(webRoot, "employee-attachments", model.EmpCode?.Trim());
+
+            // AuthDocument subfolder
+            var authDocumentFolder = Path.Combine(empCodeFolder, "AuthDocument");
+
+            // Ensure employee folder exists
+            if (!Directory.Exists(empCodeFolder))
+            {
+                Directory.CreateDirectory(empCodeFolder);
+                //_logger.LogInformation("Created employee folder: {Path}", empCodeFolder);
+            }
+
+            // Ensure AuthDocument folder exists
+            if (!Directory.Exists(authDocumentFolder))
+            {
+                Directory.CreateDirectory(authDocumentFolder);
+                //_logger.LogInformation("Created AuthDocument folder: {Path}", authDocumentFolder);
+            }
+            // ==================================================
+
+            // ================== FILE SAVE METHOD ==================
+            async Task<string?> SaveFileAsync(IFormFile? file, string prefix)
+            {
+                try
+                {
+                    if (file == null || file.Length == 0)
+                        return null;
+
+                    var sanitizedFileName = Path.GetFileName(file.FileName).Replace(" ", "_");
+                    var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+
+                    var fileName = $"{model.EmpCode?.Trim()}_{prefix}_{timestamp}_{sanitizedFileName}";
+                    var filePath = Path.Combine(authDocumentFolder, fileName);
+
+                    using var stream = new FileStream(filePath, FileMode.Create);
+                    await file.CopyToAsync(stream);
+
+                    // Relative path saved in DB
+                    return $"employee-attachments/{employee.EmpCode?.Trim()}/AuthDocument/{fileName}"
+                            .Replace("\\", "/");
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "SaveFileAsync failed");
+                    return null;
+                }
+            }
+            // ======================================================
+
+            if (model.OtherDocs != null && model.OtherDocs.Any())
+            {
+                employee.EmployeeDocuments = new List<EmployeeDocument>();
+
+                foreach (var doc in model.OtherDocs)
+                {
+                    try
+                    {
+                        var path = await SaveFileAsync(doc.Docs, "authdoc");
+
+                        if (!string.IsNullOrEmpty(path))
+                        {
+                            employee.EmployeeDocuments.Add(new EmployeeDocument
+                            {
+                                DocumentMasterId = doc.DocumentMasterId,
+                                FileName = Path.GetFileName(path),
+                                FilePath = path,
+                                EmployeeId = employee.Id,
+                                EmpCode = employee.EmpCode,
+                                IsActive = true,
+                                CreatedBy = user.Id,
+                                CreatedDate = DateTime.Now,
+                                IsVisible = true
+                            });
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogWarning(ex, "Skipping file {FileName} due to error", doc?.Docs?.FileName);
+                    }
+                }
+            }
+
+            var res = await _context.SaveChangesAsync();
+
+            if (res > 0)
+            {
+                result.Message = $"Documents uploaded successfully for emp: {model.EmpCode}.";
+                result.IsSuccessful = true;
+                result.Data = null;
+            }
+            else
+            {
+                result.Message = $"Unable to save documents uploaded for emp: {model.EmpCode}. Please try again.";
+            }
+
+            return result;
+        }
+
+
+
+        //public async Task<ApiResult<string>> UploadEmpAuthDocument(EmpDocumentUploadAttchmentDTO model)
+        //{
+        //    ApiResult<string> result = new ApiResult<string> { Data = null, IsSuccessful = false };
+        //    if (model == null)
+        //    {
+        //        result.Message = "No data found to save .Plese try again.";
+        //        return (result);
+        //    }
+        //    if (model != null)
+        //    {
+        //        var employee = await _context.Employees.Where(w => w.EmpCode == model.EmpCode && w.IsActive == true).FirstOrDefaultAsync();
+        //        if (employee == null)
+        //        {
+        //            result.Message = $"Employee code '{model.EmpCode}' was not found or the employee is inactive. Please contact the administrator.";
+        //            return (result);
+        //        }
+        //        var user = await _appUserService.GetUserAsync();
+        //        // ⬇️ File saving modified to use EmpCode as folder and naming convention
+        //        var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+        //        var empCodeFolder = Path.Combine(webRoot, "employee-attachments", model.EmpCode?.Trim());
+
+        //        if (!Directory.Exists(empCodeFolder))
+        //        {
+        //            Directory.CreateDirectory(empCodeFolder);
+        //            _logger.LogInformation("Created folder path: {Path}", empCodeFolder);
+        //        }
+
+        //        async Task<string?> SaveFileAsync(IFormFile? file, string prefix)
+        //        {
+        //            try
+        //            {
+        //                if (file == null || file.Length == 0) return null;
+
+        //                var sanitizedFileName = Path.GetFileName(file.FileName).Replace(" ", "_");
+        //                var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+        //                var fileName = $"{model.EmpCode.Replace(" ", "")?.Trim()}_{prefix}_{timestamp}_{sanitizedFileName}";
+        //                var filePath = Path.Combine(empCodeFolder, fileName);
+
+        //                using var stream = new FileStream(filePath, FileMode.Create);
+        //                await file.CopyToAsync(stream);
+
+        //                return $"employee-attachments/{employee.EmpCode?.Trim()}/{fileName}".Replace("\\", "/");
+        //            }
+        //            catch (Exception e)
+        //            {
+        //                _logger.LogInformation("SaveFileAsync", e);
+        //            }
+        //            return null;
+
+        //        }
+
+        //        if (model.OtherDocs != null && model.OtherDocs.Any())
+        //        {
+        //            employee.EmployeeDocuments = new List<EmployeeDocument>();
+
+        //            foreach (var doc in model.OtherDocs)
+        //            {
+        //                try
+        //                {
+        //                    var path = await SaveFileAsync(doc.Docs, "doc");
+        //                    if (path != null)
+        //                    {
+        //                        employee.EmployeeDocuments.Add(new EmployeeDocument
+        //                        {
+        //                            DocumentMasterId = doc.DocumentMasterId,
+        //                            FileName = Path.GetFileName(path),
+        //                            FilePath = path,
+        //                            EmployeeId = employee.Id,
+        //                            EmpCode = employee.EmpCode,
+        //                            IsActive = true,
+        //                            CreatedBy = user.Id,
+        //                            CreatedDate = DateTime.Now
+        //                        });
+        //                    }
+        //                }
+        //                catch (Exception ex)
+        //                {
+        //                    _logger.LogWarning(ex, "Skipping file {FileName} due to error", doc.Docs.FileName);
+        //                }
+        //            }
+        //        }
+        //    }
+
+        //    var res = await _context.SaveChangesAsync();
+        //    if (res > 0)
+        //    {
+        //        result.Message = $"Documents uploaded succesfully for emp:{model.EmpCode}.";
+        //        result.IsSuccessful = true;
+        //        result.Data = null;
+        //    }
+        //    else { result.Message = $"Unable to save documents uploaded for emp:{model.EmpCode}. Please try again."; }
+        //    return result;
+
+        //}
+
+        #endregion
 
 
         // Method to check if the user's location is within the allowed range (5km)

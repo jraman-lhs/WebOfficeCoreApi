@@ -138,7 +138,7 @@ namespace LHS_WEB_API.Models.TableModel
         }
 
 
-        [Table("EmployeeOtheDocuments")]
+        [Table("EmployeeOtherDocuments")]
         public class EmployeeDocument
         {
             [Key]
@@ -154,7 +154,8 @@ namespace LHS_WEB_API.Models.TableModel
             public bool? IsActive { get; set; }
             [JsonIgnore]
             public Employee Employee { get; set; }            
-            public int? DocumentMasterId { get; set; }
+            public int? DocumentMasterId { get; set; }            
+            public bool? IsVisible { get; set; }
         }
 
 

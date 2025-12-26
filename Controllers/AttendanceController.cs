@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using System.Globalization;
+using static LHS_WEB_API.Models.TableModel.TableModel;
 using static LHS_WEB_API.Models.ViewModel.ViewModel;
 
 namespace LHS_WEB_API.Controllers
@@ -25,7 +26,9 @@ namespace LHS_WEB_API.Controllers
         private readonly IWebHostEnvironment _env;
         private readonly IEmailService _emailService;
         private readonly PdfService _pdfService;
-        public AttendanceController(IAttendanceService service, ApplicationDbContext context, IWebHostEnvironment env , ISalaryProcessService salaryProcessService, IEmailService emailService ,PdfService pdfService  )
+        private readonly ILogger<EmployeeService> _logger;
+        private readonly ICurrentUserService _appUserService;
+        public AttendanceController(IAttendanceService service, ApplicationDbContext context, IWebHostEnvironment env , ISalaryProcessService salaryProcessService, IEmailService emailService, PdfService pdfService, ILogger<EmployeeService> logger, ICurrentUserService appUserService)
         {
             _service = service;
             _context = context;
@@ -33,6 +36,8 @@ namespace LHS_WEB_API.Controllers
             _salaryProcessService = salaryProcessService;
             _emailService = emailService;
             _pdfService = pdfService;
+            _logger = logger;
+            _appUserService = appUserService;
         }
 
 
@@ -1491,12 +1496,17 @@ namespace LHS_WEB_API.Controllers
 
 
         #region Employee Documents
+    
         [HttpGet("GenerateOfferLetter")]
         public async Task<IActionResult> GenerateOfferLetter(string empCode)
         {
             var employee = await _context.Employees
                 .Where(e => e.EmpCode == empCode && e.IsActive == true)
                 .FirstOrDefaultAsync();
+
+            if (employee == null)
+                return NotFound("Employee not found");
+
             var department = await _context.Departments
                 .Where(d => d.Id == employee.DeptId)
                 .FirstOrDefaultAsync();
@@ -1506,28 +1516,87 @@ namespace LHS_WEB_API.Controllers
                 EmpName = employee.EmpName,
                 EmpCode = employee.EmpCode,
                 Designation = employee.Designation,
-                Department = department.DeptName,
+                Department = department?.DeptName,
                 JoiningDate = employee.DOJ ?? DateTime.Now
             };
 
             var paragraphs = new List<string>
-                {
-                    "Dear {EmpName},",
-                    "We are pleased to offer you the position of {Designation} in {Department}. Your employee code will be {EmpCode}.",
-                    "Your joining date will be {JoiningDate}. We look forward to working with you."
-                };
+            {
+                "Dear {EmpName},",
+                "We are pleased to offer you the position of {Designation} in {Department}. Your employee code will be {EmpCode}.",
+                "Your joining date will be {JoiningDate}. We look forward to working with you."
+            };
 
-            string webRootPath = _env.WebRootPath;
-
-            // Create template
-            var offerLetter = new OfferLetterPdf(webRootPath, emp, paragraphs);
+            var offerLetter = new OfferLetterPdf(_env.WebRootPath, emp, paragraphs);
 
             // Generate PDF
-            byte[] pdfBytes =  _pdfService.GeneratePdfAsync(offerLetter);
+            byte[] pdfBytes = _pdfService.GeneratePdfAsync(offerLetter);
 
-            // Return as file to browser
+            // 🔽 SAVE PDF INTO AuthDocument
+            var savedPath = await SaveAuthPdfAsync(
+                pdfBytes,
+                empCode,
+                "OfferLetter"
+            );
+
+            // 🔽 OPTIONAL: Save DB entry
+            if (!string.IsNullOrEmpty(savedPath))
+            {
+                var user = await _appUserService.GetUserAsync();
+
+                _context.EmployeeDocuments.Add(new EmployeeDocument
+                {
+                    EmployeeId = employee.Id,
+                    EmpCode = employee.EmpCode,
+                    FileName = Path.GetFileName(savedPath),
+                    FilePath = savedPath,
+                    IsActive = true,
+                    CreatedBy = user.Id,
+                    CreatedDate = DateTime.Now
+                });
+
+                await _context.SaveChangesAsync();
+            }
+
+            // Return PDF to browser
             return File(pdfBytes, "application/pdf", "OfferLetter.pdf");
         }
+
+
+        private async Task<string?> SaveAuthPdfAsync(
+            byte[] pdfBytes,
+            string empCode,
+            string filePrefix)
+        {
+            try
+            {
+                var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+
+                var empFolder = Path.Combine(webRoot, "employee-attachments", empCode.Trim());
+                var authFolder = Path.Combine(empFolder, "AuthDocument");
+
+                if (!Directory.Exists(empFolder))
+                    Directory.CreateDirectory(empFolder);
+
+                if (!Directory.Exists(authFolder))
+                    Directory.CreateDirectory(authFolder);
+
+                var timestamp = DateTime.Now.ToString("yyyyMMdd_HHmmss_fff");
+                var fileName = $"{empCode}_{filePrefix}_{timestamp}.pdf";
+                var filePath = Path.Combine(authFolder, fileName);
+
+                await System.IO.File.WriteAllBytesAsync(filePath, pdfBytes);
+
+                return $"employee-attachments/{empCode}/AuthDocument/{fileName}"
+                        .Replace("\\", "/");
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error saving auth PDF");
+                return null;
+            }
+        }
+
 
 
         [HttpGet("EmployeeAuthDocumentPdf")]
