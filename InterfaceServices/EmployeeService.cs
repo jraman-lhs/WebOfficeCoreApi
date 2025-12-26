@@ -1306,7 +1306,8 @@ namespace LHS_WEB_API.InterfaceServices
                         FilePath = savedPath,
                         IsActive = true,
                         CreatedBy = user.Id,
-                        CreatedDate = DateTime.Now
+                        CreatedDate = DateTime.Now,
+                        IsVisible = true,
                     });
 
                     await _context.SaveChangesAsync();
