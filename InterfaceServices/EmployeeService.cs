@@ -299,7 +299,7 @@ namespace LHS_WEB_API.InterfaceServices
             dto.OtherDocPaths = employee.EmployeeDocuments.Select(d => d.FilePath).ToList();
 
             dto.EmployeeAuthDocs = employee.EmployeeDocuments.Join(_context.DocumentMaster ,ED => ED.DocumentMasterId ,DM => DM.Id, (ED,DM) => new { ED, DM })
-                .Where(w => w.ED.IsActive == true && w.ED.EmployeeId == employee.Id && w.ED.IsVisible == true)
+                .Where(w => w.ED.IsActive == true && w.ED.EmployeeId == employee.Id && w.ED.IsVisible == true && w.DM.HasExpiry == false)
                 .Select(d => new EmployeeAuthDocDTO()
                                     {
                                      Name = d.DM.DocDesc,
@@ -657,6 +657,42 @@ namespace LHS_WEB_API.InterfaceServices
                             _logger.LogWarning(ex, "Skipping file {FileName} due to error", doc.FileName);
                         }
                     }
+                }
+
+                if (model.RenewalDocs != null && model.RenewalDocs.Any())
+                {
+                    employee.EmployeeDocuments = new List<EmployeeDocument>();
+
+                    foreach (var doc in model.RenewalDocs)
+                    {
+                        try
+                        {
+                            var docName = _context.DocumentMaster.Where(w => w.Id == doc.DocumentMasterId).Select(s => s.DocumentName).FirstOrDefault();
+                            var path = await SaveFileAsync(doc.Docs, docName);
+                            if (path != null)
+                            {
+                                employee.EmployeeDocuments.Add(new EmployeeDocument
+                                {
+                                    DocumentMasterId = doc.DocumentMasterId,
+                                    IssueDate = doc.IssueDate,
+                                    ExpiryDate = doc.ValidityTill,
+                                    FileName = Path.GetFileName(path),
+                                    FilePath = path,
+                                    EmployeeId = employee.Id,
+                                    EmpCode = employee.EmpCode,
+                                    IsActive = true,
+                                    CreatedBy = user.Id,
+                                    CreatedDate = DateTime.Now,
+                                    IsVisible = true
+                                });
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex, "Skipping file {FileName} due to error", doc.Docs.FileName);
+                        }
+                    }
+
                 }
             }
 

@@ -1,6 +1,8 @@
 ﻿using DocumentFormat.OpenXml.Bibliography;
 using DocumentFormat.OpenXml.Drawing.Charts;
 using DocumentFormat.OpenXml.InkML;
+using DocumentFormat.OpenXml.Office2010.Excel;
+using DocumentFormat.OpenXml.Spreadsheet;
 using LHS_WEB_API.Data;
 using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.TableModel;
@@ -703,6 +705,102 @@ namespace LHS_WEB_API.InterfaceServices
 
             return apiResult;
         }
+
+
+
+        //public async Task<ApiResult<List<DocumentMasterDTO>>> GetDocumentMasterListAsync(string empCode = null,int empId = 0)
+        //{
+        //    var apiResult = new ApiResult<List<DocumentMasterDTO>>();          
+        //    var query = _context.DocumentMaster.AsQueryable();          
+        //    query = query.Where(w => w.IsActive == true && w.HasExpiry == true);
+
+        //    var data = await query
+        //        .Select(s => new DocumentMasterDTO
+        //        {
+        //            Id = s.Id,
+        //            DocDesc = s.DocDesc,
+        //            IsActive = s.IsActive,
+        //            Remarks = s.Remarks,
+        //            DocumentName = s.DocumentName,
+        //            DocumentCategory = s.DocumentCategory,
+        //            ApplicableTo = s.ApplicableTo,
+        //            HasExpiry = s.HasExpiry,
+        //            ValidityType = s.ValidityType,
+        //            ValidityPeriod = s.ValidityPeriod,
+        //            GracePeriodDays = s.GracePeriodDays,
+        //            ReminderBeforeDays = s.ReminderBeforeDays,
+        //            CreatedBy = s.CreatedBy,
+        //            CreatedDate = s.CreatedDate,
+        //            UpdatedBy = s.UpdatedBy,
+        //            UpdatedDate = s.UpdatedDate    
+        //        }).OrderByDescending(o => o.Id)
+        //        .ToListAsync();
+
+        //    apiResult.IsSuccessful = data.Any();
+        //    apiResult.Message = data.Any() ? "Success" : "No data found";
+        //    apiResult.Data = data;
+
+        //    return apiResult;
+        //}
+
+
+
+        public async Task<ApiResult<List<DocumentMasterDTO>>>
+    GetDocumentMasterListAsync(string empCode = null, int empId = 0)
+        {
+            var apiResult = new ApiResult<List<DocumentMasterDTO>>();
+
+            var query =
+                from dm in _context.DocumentMaster
+                join ed in _context.EmployeeDocuments
+                    .Where(x =>
+                        x.IsActive == true &&
+                        (empId > 0 ? x.EmployeeId == empId : true) &&
+                        (!string.IsNullOrEmpty(empCode) ? x.EmpCode == empCode : true)
+                    )
+                    on dm.Id equals ed.DocumentMasterId into empDocs
+                from ed in empDocs.DefaultIfEmpty() // 👈 LEFT JOIN
+                where dm.IsActive && dm.HasExpiry == true
+                orderby dm.Id descending
+                select new DocumentMasterDTO
+                {
+                    Id = dm.Id,
+                    DocumentName = dm.DocumentName,
+                    DocDesc = dm.DocDesc,
+                    IsActive = dm.IsActive,
+                    HasExpiry = dm.HasExpiry,
+                    DocumentCategory = dm.DocumentCategory,
+                    ApplicableTo = dm.ApplicableTo,
+                    ValidityType = dm.ValidityType,
+                    ValidityPeriod = dm.ValidityPeriod,
+                    GracePeriodDays = dm.GracePeriodDays,
+                    ReminderBeforeDays = dm.ReminderBeforeDays,
+
+                    // 👇 Employee mapped data
+                    IsApplicable = ed != null,
+                    IssueDate = ed.IssueDate,
+                    ExpiryDate = ed.ExpiryDate,
+                    FilePath = ed.FilePath,
+                    FileName = ed.FileName
+                };
+
+            var data = await query.ToListAsync();
+
+            apiResult.IsSuccessful = data.Any();
+            apiResult.Message = data.Any() ? "Success" : "No data found";
+            apiResult.Data = data;
+
+            return apiResult;
+        }
+
+
+
+
+
+
+
+
+
 
     }
 }

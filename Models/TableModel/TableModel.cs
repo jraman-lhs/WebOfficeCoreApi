@@ -151,6 +151,10 @@ namespace LHS_WEB_API.Models.TableModel
             public DateTime? CreatedDate { get; set; } = DateTime.Now;
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
+
+            public DateTime? IssueDate { get; set; }
+            public DateTime? ExpiryDate { get; set; }
+
             public bool? IsActive { get; set; }
             [JsonIgnore]
             public Employee Employee { get; set; }            
@@ -696,6 +700,18 @@ namespace LHS_WEB_API.Models.TableModel
             public string DocDesc { get; set; }
             public Boolean IsActive { get; set; }
             public string Remarks { get; set; }
+            public string DocumentName { get; set; }
+            public string DocumentCategory { get; set; }
+            public string ApplicableTo { get; set; }
+            public bool? HasExpiry { get; set; }            
+            public string ValidityType { get; set; }  
+            public decimal? ValidityPeriod { get; set; }
+            public decimal? GracePeriodDays { get; set; }
+            public decimal? ReminderBeforeDays { get; set; }      
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
         }
 
         [Table("EmployeeWODMaster")]

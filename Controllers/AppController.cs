@@ -118,5 +118,12 @@ namespace LHS_WEB_API.Controllers
             return Ok(data);
         }
 
+
+        [HttpGet("DocumentMasterListAsync")]
+        public async Task<ActionResult<List<DocumentMasterDTO>>> DocumentMasterListAsync(string empCode = null, int empId = 0)
+        {
+            var data = await _service.GetDocumentMasterListAsync(empCode, empId);
+            return Ok(data);
+        }
     }
 }

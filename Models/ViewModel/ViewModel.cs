@@ -554,6 +554,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public IFormFile? Passport { get; set; }
             public IFormFile? PoliceVerification { get; set; }
             public IFormFile? BankPassbookDoc { get; set; }
+            public List<OtherDocsDTO>? RenewalDocs { get; set; }
 
         }
 
@@ -575,6 +576,8 @@ namespace LHS_WEB_API.Models.ViewModel
         {
             public int DocumentMasterId { get; set; }
             public IFormFile? Docs { get; set; }
+            public DateTime? IssueDate { get; set; }
+            public DateTime? ValidityTill { get; set; }
         }
 
 
@@ -952,25 +955,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public byte[] BankOfBarodaPdf { get; set; }
             public byte[] OtherBanksPdf { get; set; }
         }
-
-        // Salary export model
-        //public class SalaryExportForBank
-        //{
-        //    public string EmpCode { get; set; }
-        //    public string EmpName { get; set; }
-        //    public string EmpAcNo { get; set; }
-        //    public string EmpBankBranch { get; set; }
-        //    public string EmpBankName { get; set; }
-        //    public string EmpIFSC { get; set; }
-        //    public decimal Amount { get; set; }
-        //}
-
-
-
-
-
-       
-
+              
         public class OrderSearchVM
         {
             public int? DeptId { get; set; }      
@@ -978,13 +963,38 @@ namespace LHS_WEB_API.Models.ViewModel
             public int? ClientId { get; set; }
             public string? OrderNo { get; set; }
             public string? OrderType { get; set; }
-
             public int PageNumber { get; set; } = 1;
             public int PageSize { get; set; } = 10;
         }
 
 
+        public class DocumentMasterDTO
+        {       
+            public int Id { get; set; }
+            public string DocDesc { get; set; }
+            public Boolean IsActive { get; set; }
+            public string Remarks { get; set; }
+            public string DocumentName { get; set; }
+            public string DocumentCategory { get; set; }
+            public string ApplicableTo { get; set; }
+            public bool? HasExpiry { get; set; }
+            public string ValidityType { get; set; }
+            public decimal? ValidityPeriod { get; set; }
+            public decimal? GracePeriodDays { get; set; }
+            public decimal? ReminderBeforeDays { get; set; }
+            public string? CreatedBy { get; set; }
+            public DateTime? CreatedDate { get; set; }
+            public string? UpdatedBy { get; set; }
+            public DateTime? UpdatedDate { get; set; }
 
+
+
+            public bool? IsApplicable { get; set; }          // checkbox
+            public DateTime? IssueDate { get; set; }
+            public DateTime? ExpiryDate { get; set; }
+            public string? FilePath { get; set; }
+            public string? FileName { get; set; }
+        }
 
 
 
@@ -1364,7 +1374,6 @@ namespace LHS_WEB_API.Models.ViewModel
         }
 
         #endregion
-
 
         #region Dashboard
 
