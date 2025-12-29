@@ -27,7 +27,7 @@ namespace LHS_WEB_API.Interface
         Task<ApiResult> UpdateSubmittedAttendanceAsync(List<AttendanceDailyModel> attendanceModels, string empCode);
         Task<Employee> AddExistingEmployee(Employee employee);
         Task<ApiResult<string>> UploadAttachemnt(EmpUploadAttchmentDTO employee);
-
+        Task<ApiResult<string>> RemoveRenewableEmployeeAttachemnt(EmpUploadAttchmentDTO employee);        
         //for face recognition based attendance
         Task<ApiResult<string>> UploadProfileImages(EmpProfileImagesDTO employee);
 

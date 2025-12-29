@@ -585,7 +585,6 @@ namespace LHS_WEB_API.InterfaceServices
                         _logger.LogInformation("SaveFileAsync", e);
                     }
                     return null;
-
                 }
 
                 if (model.Image != null)
@@ -659,40 +658,107 @@ namespace LHS_WEB_API.InterfaceServices
                     }
                 }
 
+                //if (model.RenewalDocs != null && model.RenewalDocs.Any())
+                //{
+                //    employee.EmployeeDocuments = new List<EmployeeDocument>();
+
+                //    foreach (var doc in model.RenewalDocs)
+                //    {
+                //        try
+                //        {
+                //            var docName = _context.DocumentMaster.Where(w => w.Id == doc.DocumentMasterId).Select(s => s.DocumentName).FirstOrDefault();
+                //            var path = await SaveFileAsync(doc.Docs, docName);
+                //            if (path != null)
+                //            {
+                //                employee.EmployeeDocuments.Add(new EmployeeDocument
+                //                {
+                //                    DocumentMasterId = doc.DocumentMasterId,
+                //                    IssueDate = doc.IssueDate,
+                //                    ExpiryDate = doc.ValidityTill,
+                //                    FileName = Path.GetFileName(path),
+                //                    FilePath = path,
+                //                    EmployeeId = employee.Id,
+                //                    EmpCode = employee.EmpCode,
+                //                    IsActive = true,
+                //                    CreatedBy = user.Id,
+                //                    CreatedDate = DateTime.Now,
+                //                    IsVisible = true,
+                //                    DocumentNo = doc.DocumentNo
+                //                });
+                //            }
+                //        }
+                //        catch (Exception ex)
+                //        {
+                //            _logger.LogWarning(ex, "Skipping file {FileName} due to error", doc.Docs.FileName);
+                //        }
+                //    }
+                //}
+
                 if (model.RenewalDocs != null && model.RenewalDocs.Any())
                 {
-                    employee.EmployeeDocuments = new List<EmployeeDocument>();
-
                     foreach (var doc in model.RenewalDocs)
                     {
                         try
                         {
-                            var docName = _context.DocumentMaster.Where(w => w.Id == doc.DocumentMasterId).Select(s => s.DocumentName).FirstOrDefault();
+                            var existingDoc = _context.EmployeeDocuments
+                                .FirstOrDefault(x =>
+                                    x.EmployeeId == employee.Id && x.EmpCode == employee.EmpCode &&
+                                    x.DocumentMasterId == doc.DocumentMasterId);
+
+                            if (existingDoc != null)
+                            {
+                                // 🔥 Delete physical file
+                                if (!string.IsNullOrWhiteSpace(existingDoc.FilePath))
+                                {
+                                    var physicalPath = GetPhysicalFilePath(existingDoc.FilePath);
+
+                                    if (System.IO.File.Exists(physicalPath))
+                                    {
+                                        System.IO.File.Delete(physicalPath);
+                                       // _logger.LogInformation("Deleted file: {Path}", physicalPath);
+                                    }
+                                }
+
+                                _context.EmployeeDocuments.Remove(existingDoc);
+                                await _context.SaveChangesAsync();
+                            }
+
+                            // Save new file
+                            var docName = _context.DocumentMaster
+                                .Where(w => w.Id == doc.DocumentMasterId)
+                                .Select(s => s.DocumentName)
+                                .FirstOrDefault();
+
                             var path = await SaveFileAsync(doc.Docs, docName);
+
                             if (path != null)
                             {
-                                employee.EmployeeDocuments.Add(new EmployeeDocument
+                                _context.EmployeeDocuments.Add(new EmployeeDocument
                                 {
                                     DocumentMasterId = doc.DocumentMasterId,
                                     IssueDate = doc.IssueDate,
                                     ExpiryDate = doc.ValidityTill,
                                     FileName = Path.GetFileName(path),
-                                    FilePath = path,
+                                    FilePath = path, // relative path
                                     EmployeeId = employee.Id,
                                     EmpCode = employee.EmpCode,
                                     IsActive = true,
                                     CreatedBy = user.Id,
                                     CreatedDate = DateTime.Now,
-                                    IsVisible = true
+                                    IsVisible = true,
+                                    DocumentNo = doc.DocumentNo
                                 });
+
+                                await _context.SaveChangesAsync();
                             }
                         }
                         catch (Exception ex)
                         {
-                            _logger.LogWarning(ex, "Skipping file {FileName} due to error", doc.Docs.FileName);
+                            _logger.LogWarning(ex,
+                                "Skipping document master {DocumentMasterId}",
+                                doc.DocumentMasterId);
                         }
                     }
-
                 }
             }
 
@@ -707,7 +773,96 @@ namespace LHS_WEB_API.InterfaceServices
             return result;
 
         }
-       
+        string GetPhysicalFilePath(string relativePath)
+        {
+            var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+
+            return Path.Combine(
+                webRoot,
+                relativePath.Replace("/", Path.DirectorySeparatorChar.ToString())
+            );
+        }
+
+
+
+        public async Task<ApiResult<string>> RemoveRenewableEmployeeAttachemnt(EmpUploadAttchmentDTO model)
+        {
+            ApiResult<string> result = new ApiResult<string> { Data = null, IsSuccessful = false };
+            if (model == null)
+            {
+                result.Message = "No data found to save .Plese try again.";
+                return (result);
+            }
+            if (model != null)
+            {
+                var employee = await _context.Employees.Where(w => w.EmpCode == model.EmpCode && w.IsActive == true).FirstOrDefaultAsync();
+                if (employee == null)
+                {
+                    result.Message = $"Employee code '{model.EmpCode}' was not found or the employee is inactive. Please contact the administrator.";
+                    return (result);
+                }
+                var user = await _appUserService.GetUserAsync();
+                // ⬇️ File saving modified to use EmpCode as folder and naming convention
+                var webRoot = _env.WebRootPath ?? Path.Combine(Directory.GetCurrentDirectory(), "wwwroot");
+                var empCodeFolder = Path.Combine(webRoot, "employee-attachments", model.EmpCode?.Trim());
+
+                if (!Directory.Exists(empCodeFolder))
+                {
+                    Directory.CreateDirectory(empCodeFolder);
+                    _logger.LogInformation("Created folder path: {Path}", empCodeFolder);
+                }
+                
+                if (model.RenewalDocs != null && model.RenewalDocs.Any())
+                {
+                    foreach (var doc in model.RenewalDocs)
+                    {
+                        try
+                        {
+                            var existingDoc = _context.EmployeeDocuments
+                                .FirstOrDefault(x =>
+                                    x.EmployeeId == employee.Id && x.EmpCode == employee.EmpCode &&
+                                    x.DocumentMasterId == doc.DocumentMasterId);
+
+                            if (existingDoc != null)
+                            {
+                                // 🔥 Delete physical file
+                                if (!string.IsNullOrWhiteSpace(existingDoc.FilePath))
+                                {
+                                    var physicalPath = GetPhysicalFilePath(existingDoc.FilePath);
+
+                                    if (System.IO.File.Exists(physicalPath))
+                                    {
+                                        System.IO.File.Delete(physicalPath);
+                                        // _logger.LogInformation("Deleted file: {Path}", physicalPath);
+                                    }
+                                }
+
+                                _context.EmployeeDocuments.Remove(existingDoc);
+                               // await _context.SaveChangesAsync();
+                            }                            
+                        }
+                        catch (Exception ex)
+                        {
+                            _logger.LogWarning(ex,
+                                "Skipping document master {DocumentMasterId}",
+                                doc.DocumentMasterId);
+                        }
+                    }
+                }
+            }
+
+            var res = await _context.SaveChangesAsync();
+            if (res > 0)
+            {
+                result.Message = $"Document removed succesfully for emp:{model.EmpCode}.";
+                result.IsSuccessful = true;
+                result.Data = null;
+            }
+            else { result.Message = $"Unable to remove documents uploaded for emp:{model.EmpCode}. Please try again."; }
+            return result;
+
+        }
+
         // Upload multiple profile images used for face recognition
         public async Task<ApiResult<string>> UploadProfileImages(EmpProfileImagesDTO model)
         {

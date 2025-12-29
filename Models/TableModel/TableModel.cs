@@ -160,10 +160,11 @@ namespace LHS_WEB_API.Models.TableModel
             public Employee Employee { get; set; }            
             public int? DocumentMasterId { get; set; }            
             public bool? IsVisible { get; set; }
+            public string DocumentNo { get; set; }            
         }
 
 
-       
+
 
         [Table("EmployeeBankDetails")]
         public class EmployeeBank

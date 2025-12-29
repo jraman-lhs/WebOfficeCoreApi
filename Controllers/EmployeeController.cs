@@ -212,7 +212,14 @@ namespace LHS_WEB_API.Controllers
             var result = _service.UploadAttachemnt(employee);
             return result;
         }
-
+        
+        [HttpPost("RemoveRenewableEmployeeAttachemnt")]
+        [Consumes("multipart/form-data")]
+        public Task<ApiResult<string>> RemoveRenewableEmployeeAttachemnt([FromForm] EmpUploadAttchmentDTO employee)
+        {
+            var result = _service.RemoveRenewableEmployeeAttachemnt(employee);
+            return result;
+        }
 
 
         [HttpPost("UploadProfileImages")]

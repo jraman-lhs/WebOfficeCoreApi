@@ -781,7 +781,8 @@ namespace LHS_WEB_API.InterfaceServices
                     IssueDate = ed.IssueDate,
                     ExpiryDate = ed.ExpiryDate,
                     FilePath = ed.FilePath,
-                    FileName = ed.FileName
+                    FileName = ed.FileName,
+                    DocumentNo = ed.DocumentNo
                 };
 
             var data = await query.ToListAsync();

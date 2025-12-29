@@ -574,6 +574,7 @@ namespace LHS_WEB_API.Models.ViewModel
 
         public class OtherDocsDTO
         {
+            public string DocumentNo { get; set; }   
             public int DocumentMasterId { get; set; }
             public IFormFile? Docs { get; set; }
             public DateTime? IssueDate { get; set; }
@@ -994,6 +995,7 @@ namespace LHS_WEB_API.Models.ViewModel
             public DateTime? ExpiryDate { get; set; }
             public string? FilePath { get; set; }
             public string? FileName { get; set; }
+            public string? DocumentNo { get; set; }            
         }
 
 
