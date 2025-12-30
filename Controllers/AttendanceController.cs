@@ -1256,9 +1256,9 @@ namespace LHS_WEB_API.Controllers
                         Subject = $"Attendance Report - {request.Month} {request.Year}",
                         Emailbody = emailBody,
                         Attachments = new List<(string, byte[])>
-                {
+                        {
                     (fileName, pdfBytes)
-                }
+                         }
                     });
 
                     sent++;

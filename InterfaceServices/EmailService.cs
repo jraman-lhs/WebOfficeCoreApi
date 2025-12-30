@@ -63,6 +63,58 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
+        public async Task SendSchedularEmailWithAttachments(MailRequestScheduler mailRequest)
+        {
+            var email = new MimeMessage();
+
+            email.From.Add(MailboxAddress.Parse(emailSettings.Email));
+
+            // ✅ TO
+            foreach (var to in mailRequest.To)
+                email.To.Add(MailboxAddress.Parse(to));
+
+            // ✅ CC
+            if (mailRequest.Cc != null)
+                foreach (var cc in mailRequest.Cc)
+                    email.Cc.Add(MailboxAddress.Parse(cc));
+
+            // ✅ BCC
+            if (mailRequest.Bcc != null)
+                foreach (var bcc in mailRequest.Bcc)
+                    email.Bcc.Add(MailboxAddress.Parse(bcc));
+
+            email.Bcc.Add(MailboxAddress.Parse("sudhanshukr@lhsindia.com"));
+            email.Subject = mailRequest.Subject;
+
+            var builder = new BodyBuilder
+            {
+                HtmlBody = mailRequest.Emailbody
+            };
+
+            // ✅ Attachments
+            if (mailRequest.Attachments?.Any() == true)
+            {
+                foreach (var (fileName, fileBytes) in mailRequest.Attachments)
+                {
+                    builder.Attachments.Add(fileName, fileBytes);
+                }
+            }
+
+            email.Body = builder.ToMessageBody();
+
+            using var smtp = new SmtpClient();
+            await smtp.ConnectAsync(
+                emailSettings.Host,
+                emailSettings.Port,
+                SecureSocketOptions.StartTls);
+
+            await smtp.AuthenticateAsync(
+                emailSettings.Email,
+                emailSettings.Password);
+
+            await smtp.SendAsync(email);
+            await smtp.DisconnectAsync(true);
+        }
 
 
     }

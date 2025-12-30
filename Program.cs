@@ -1,9 +1,13 @@
+using Hangfire;
+using Hangfire.Dashboard.BasicAuthorization;
 using LHS_WEB_API.Data;
 using LHS_WEB_API.Helper;
 using LHS_WEB_API.Interface;
 using LHS_WEB_API.InterfaceServices;
 using LHS_WEB_API.Middlewares;
 using LHS_WEB_API.Models.ViewModel;
+using LHS_WEB_API.SchedularJobs.DocumentExpiryJobs;
+using LHS_WEB_API.SchedularJobs.HangFireService;
 using LHS_WEB_API.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -16,7 +20,8 @@ using static LHS_WEB_API.Models.ViewModel.ViewModel;
 
 
 var builder = WebApplication.CreateBuilder(args);
-
+var hangfireUser = builder.Configuration["Hangfire:Dashboard:Username"];
+var hangfirePass = builder.Configuration["Hangfire:Dashboard:Password"];
 // Configure Serilog
 Log.Logger = new LoggerConfiguration()
     .WriteTo.File("Logs/app-log-.txt", rollingInterval: RollingInterval.Day)
@@ -142,6 +147,19 @@ builder.Services.AddAuthorization(options =>
 
 builder.Services.AddScoped<JWTService>();
 
+builder.Services.AddHangfire(config =>
+{
+    config.UseSqlServerStorage(
+        builder.Configuration.GetConnectionString("DefaultConnection"));
+});
+
+builder.Services.AddHangfireServer(options =>
+{
+    options.WorkerCount = 1; 
+});
+
+builder.Services.AddHostedService<HangfireJobStartup>();
+
 var app = builder.Build();
 
 app.UseMiddleware<ExceptionMiddleware>();
@@ -162,10 +180,31 @@ app.UseCors("AllowAll");
 
 app.UseAuthentication();
 app.UseAuthorization();
-
+app.UseHangfireDashboard("/hangfire", new DashboardOptions
+{
+    Authorization = new[]
+    {
+        new BasicAuthAuthorizationFilter(
+            new BasicAuthAuthorizationFilterOptions
+            {
+                RequireSsl = false,        // true in production
+                SslRedirect = false,
+                LoginCaseSensitive = true,
+                Users = new[]
+                {
+                    new BasicAuthAuthorizationUser
+                    {
+                        Login = hangfireUser,
+                        PasswordClear = hangfirePass
+                    }
+                }
+            })
+    }
+});
 app.MapControllers();
 
 app.Run();
+
 
 
 

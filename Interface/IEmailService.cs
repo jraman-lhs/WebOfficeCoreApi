@@ -6,6 +6,6 @@ namespace LHS_WEB_API.Interface
     {
         Task SendEmail(Mailrequest mailrequest);
         Task SendEmailWithAttchments(Mailrequest mailrequest);
-        
+        Task SendSchedularEmailWithAttachments(MailRequestScheduler mailrequest);
     }
 }
