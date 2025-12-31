@@ -301,9 +301,17 @@ namespace LHS_WEB_API.Helper.EmailTemplates
 
                     </td>
                 </tr>
-            </table>
-
-            {Footer}
+            </table>   
+             <!-- SYSTEM GENERATED NOTICE -->
+<div style=""background-color:#fff3cd;
+            color:#856404;
+            padding:8px;
+            border:1px solid #ffeeba;
+            font-size:12px;
+            text-align:center;
+            margin-bottom:15px;"">
+    This is a <strong>system-generated email</strong>. For any queries, please contact the system administrator.
+</div>
         </body>
         </html>";
         }
@@ -349,7 +357,7 @@ namespace LHS_WEB_API.Helper.EmailTemplates
 
                 <h3>Attendance Alert</h3>
                 <p>Hi {firstName} {lastName},</p>
-                <p>Your attendance for today ({today:dd-MMM-yyyy}) is missing or incomplete.</p>
+                <p>Your attendance for this month is incomplete or missing.</p>
                 <p>Shift: {shiftName}</p>
              <p>Please update your attendance.</p>
 
@@ -377,7 +385,17 @@ namespace LHS_WEB_API.Helper.EmailTemplates
 
    
                 <p>Regards,<br/>The LHS Team</p>
-                {Footer}
+             <!-- SYSTEM GENERATED NOTICE -->
+<div style=""background-color:#fff3cd;
+            color:#856404;
+            padding:8px;
+            border:1px solid #ffeeba;
+            font-size:12px;
+            text-align:center;
+            margin-bottom:15px;"">
+    This is a <strong>system-generated email</strong>. For any queries, please contact the system administrator.
+</div>
+
             </body>
             </html>";
         }

@@ -392,6 +392,9 @@ namespace LHS_WEB_API.Controllers
                 AddCell("ESI Number", true); AddCell(emp.ESIInd == true ? emp.ESINo ?? "-" : "NIL");
                 AddCell("Insurance", true); AddCell(emp.IsInsuranceApplicable == true ? emp.InsuranceNo ?? "-" : "NIL");
 
+                //ctc for month and ctc amount
+                AddCell("CTC Month", true); AddCell($"{es.SalMonth}");
+                AddCell("CTC Amount", true); AddCell($"Rs. {es.Total_Earning.ToString("0.00")}");
                 doc.Add(empTable);
 
                 // ======================================
@@ -427,32 +430,56 @@ namespace LHS_WEB_API.Controllers
                // AddRow("Basic", es.Scale_Basic, es.Basic, "PF (Employee)", es.Scale_PF_Employee, es.PF_Employee);
                // AddRow("HRA", es.Scale_HRA, es.HRA, "ESIC (Employee)", es.Scale_ESIC_Employee, es.ESIC_Employee);
 
-                AddRow("Basic", es.Scale_Basic, es.Basic, "PF", (es.Scale_PF_Employee + es.Scale_PF_Employer), (es.PF_Employee + es.PF_Employer));
-                AddRow("HRA", es.Scale_HRA, es.HRA, "ESIC", (es.Scale_ESIC_Employee + es.Scale_ESIC_Employer), (es.ESIC_Employee + es.ESIC_Employer));
+               // AddRow("Basic", es.Scale_Basic, es.Basic, "PF", (es.Scale_PF_Employee + es.Scale_PF_Employer), (es.PF_Employee + es.PF_Employer));
 
-                AddRow("DA", es.Scale_DA, es.DA, "TDS", es.Scale_TDS, es.TDS);
-                AddRow("Conveyance", es.Scale_Conv_Allow, es.Conv_Allow, "Advance", es.Scale_Deduction_Advance, es.Deduction_Advance);
-                AddRow("Education Allow", es.Scale_Edu_Allow, es.Edu_Allow, "Bonus Deduction", es.Scale_Deduction_Bonus, es.Deduction_Bonus);
-                AddRow("Special Allow", es.Scale_Spl_Allow, es.Spl_Allow, "Leave Deduction", es.Scale_Deduction_Leave, es.Deduction_Leave);
-                AddRow("Bonus", es.Scale_Earning_Bonus, es.Earning_Bonus, "Pro Tax Deduction", null, es.ProTax_Deduction);
+                AddRow("Basic", es.Scale_Basic, es.Basic, "PF", (es.Scale_PF_Employee), (es.PF_Employee));
+                //AddRow("HRA", es.Scale_HRA, es.HRA, "ESIC", (es.Scale_ESIC_Employee + es.Scale_ESIC_Employer), (es.ESIC_Employee + es.ESIC_Employer));
 
+                AddRow("DA", es.Scale_DA, es.DA, "ESIC", es.Scale_ESIC_Employee, es.ESIC_Employee);
+                //AddRow("Conveyance", es.Scale_Conv_Allow, es.Conv_Allow, "Advance", es.Scale_Deduction_Advance, es.Deduction_Advance);
+                //AddRow("Education Allow", es.Scale_Edu_Allow, es.Edu_Allow, "Bonus Deduction", es.Scale_Deduction_Bonus, es.Deduction_Bonus);
+                //AddRow("Special Allow", es.Scale_Spl_Allow, es.Spl_Allow, "Leave Deduction", es.Scale_Deduction_Leave, es.Deduction_Leave);
+                AddRow("Special Allow", es.Scale_Spl_Allow, es.Spl_Allow, "Pro Tax Deduction", es.ProTax_Deduction, es.ProTax_Deduction);
+               
+                //AddRow("Bonus", es.Scale_Earning_Bonus, es.Earning_Bonus, "Pro Tax Deduction", null, es.ProTax_Deduction);
+                var employeeScaleDeduction = es.Scale_PF_Employee + es.Scale_ESIC_Employee + (es.ProTax_Deduction ?? 0);
+                var employeeDeduction = es.PF_Employee + es.ESIC_Employee + (es.ProTax_Deduction ?? 0);
+                var grossScale = es.Scale_Basic + es.Scale_DA + es.Scale_Spl_Allow;
+                var grossAmount = es.Basic + es.DA + es.Spl_Allow;
                 // Totals
-                AddRow("Total Earnings", es.Scale_Total_Earning, es.Total_Earning, "Total Deduction", es.Scale_Total_Deduction, es.Total_Deduction);
-
+                //AddRow("Gross (A)", es.Scale_Total_Earning, es.Total_Earning, "Total Deduction (B)", es.Scale_Total_Deduction, es.Total_Deduction);
+                AddRow("Gross (A)", grossScale, grossAmount, "Total Deduction (B)", employeeScaleDeduction, employeeDeduction);
                 doc.Add(salTable);
+
+
+                // === NET PAY ===
+                var net = new PdfPTable(2) { WidthPercentage = 100, SpacingBefore = 6f };
+                net.SetWidths(new float[] { 70, 30 });
+
+                net.AddCell(new PdfPCell(new Phrase(
+                    $"Net Pay (in words): {NumberToWords((int)es.PaidAmt).ToUpper()} ONLY",
+                    labelFont)));
+
+                net.AddCell(new PdfPCell(new Phrase("Net Pay (A-B): Rs. " + es.PaidAmt.ToString("0.00"), labelFont))
+                {
+                    HorizontalAlignment = Element.ALIGN_RIGHT
+                });
+
+                doc.Add(net);
+
 
                 // ===============================
                 // === ATTENDANCE & LEAVE SUMMARY
                 // ===============================
                 var summaryItems = new List<(string Label, string Value)>
-        {
-            ("Working Days", es.WorkDays.ToString()),
-            ("Payable Days", es.PrsDay.ToString()),
-            ("Present", present.ToString()),
-            ("Absent", absent.ToString()),
-            ("Leave", leave.ToString()),
-            ("Off", off.ToString())
-        };
+                    {
+                        ("Working Days", es.WorkDays.ToString()),
+                        ("Payable Days", es.PrsDay.ToString()),
+                        ("Present", present.ToString()),
+                        ("Absent", absent.ToString()),
+                        ("Leave", leave.ToString()),
+                        ("Off", off.ToString())
+                    };
 
                 if (nh > 0) summaryItems.Add(("NH", nh.ToString()));
 
@@ -497,20 +524,7 @@ namespace LHS_WEB_API.Controllers
 
                 doc.Add(summaryTable);
 
-                // === NET PAY ===
-                var net = new PdfPTable(2) { WidthPercentage = 100, SpacingBefore = 6f };
-                net.SetWidths(new float[] { 70, 30 });
-
-                net.AddCell(new PdfPCell(new Phrase(
-                    $"Net Pay (in words): {NumberToWords((int)es.PaidAmt).ToUpper()} ONLY",
-                    labelFont)));
-
-                net.AddCell(new PdfPCell(new Phrase("₹ " + es.PaidAmt.ToString("0.00"), labelFont))
-                {
-                    HorizontalAlignment = Element.ALIGN_RIGHT
-                });
-
-                doc.Add(net);
+              
 
                 // === FOOTER ===
                 PdfPTable footer = new PdfPTable(1) { WidthPercentage = 100, SpacingBefore = 4f };
@@ -1327,10 +1341,23 @@ namespace LHS_WEB_API.Controllers
                     BaseColor lightGray = new BaseColor(240, 240, 240);
                     BaseColor white = BaseColor.WHITE;
 
-                    var titleFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 12f, BaseColor.BLACK);
-                    var labelFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 9f, BaseColor.BLACK);
-                    var textFont = FontFactory.GetFont(FontFactory.HELVETICA, 9f, BaseColor.BLACK);
-                    var headFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10f, white);
+                    //var titleFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 12f, BaseColor.BLACK);
+                    //var labelFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 9f, BaseColor.BLACK);
+                    //var textFont = FontFactory.GetFont(FontFactory.HELVETICA, 9f, BaseColor.BLACK);
+                    //var headFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10f, white);
+
+
+                    BaseFont bfUnicode = BaseFont.CreateFont(
+                            BaseFont.HELVETICA,   // Or any other TTF font path like "arial.ttf"
+                            BaseFont.IDENTITY_H,   // Needed for Unicode
+                            BaseFont.EMBEDDED
+                        );
+
+                    var titleFont = new Font(bfUnicode, 12f, Font.BOLD, BaseColor.BLACK);
+                    var labelFont = new Font(bfUnicode, 9f, Font.BOLD, BaseColor.BLACK);
+                    var textFont = new Font(bfUnicode, 9f, Font.NORMAL, BaseColor.BLACK);
+                    var headFont = new Font(bfUnicode, 10f, Font.BOLD, BaseColor.WHITE);
+
 
                     // === HEADER (Blue Banner with Logo) ===
                     var header = new PdfPTable(2) { WidthPercentage = 100 };

@@ -25,97 +25,78 @@ namespace LHS_WEB_API.SchedularJobs.Attendance
             _userManager = userManager;
         }
 
+
         [DisableConcurrentExecution(7200)]
         public async Task CheckAttendanceNotSubmitted()
         {
             var today = DateTime.UtcNow.Date;
+            var checkUptoDate = today.AddDays(-1); // up to yesterday
+
+            var monthStart = new DateTime(today.Year, today.Month, 1);
 
             var employees = await _context.Employees
-                .Where(u => u.IsActive == true)
+                .Where(e => e.IsActive == true)
                 .ToListAsync();
 
-            // Get all attendance of current month
-            var firstDayOfMonth = new DateTime(today.Year, today.Month, 1);
-            var lastDayOfMonth = firstDayOfMonth.AddMonths(1).AddDays(-1);
-
             var monthlyAttendance = await _context.EmployeeAttendanceDaily
-                .Where(a => a.AttendanceDate.Date >= firstDayOfMonth && a.AttendanceDate.Date <= lastDayOfMonth && a.IsActive)
+                .Where(a => a.AttendanceDate.Date >= monthStart &&
+                            a.AttendanceDate.Date <= checkUptoDate &&
+                            a.IsActive)
                 .ToListAsync();
 
             foreach (var emp in employees)
             {
-                //var shift = Shifts.FirstOrDefault(s => s.Name == monthlyAttendance.shiftName) ?? Shifts.First();          
-                var attToday = monthlyAttendance
-                    .FirstOrDefault(a => a.EmpId == emp.Id && a.AttendanceDate.Date == today && a.IsActive);
+                var empAttendance = monthlyAttendance
+                    .Where(a => a.EmpId == emp.Id)
+                    .ToList();
 
-                var lastPresentShift = monthlyAttendance
-                  .FirstOrDefault(a => a.EmpId == emp.Id && a.AttendanceDate.Date == today && a.AttendanceStatus == "Present");
+                bool hasMissingAttendance = false;
 
-                string shiftName;
-
-                // Case 1: Today attendance exists & shift is present
-                if (!string.IsNullOrWhiteSpace(lastPresentShift?.Shift))
+                // 🔹 Loop through each day of month till yesterday
+                for (var date = monthStart; date <= checkUptoDate; date = date.AddDays(1))
                 {
-                    shiftName = attToday.Shift;
-                }
-                else
-                {
-                    // Case 2: Get last known shift from previous attendance
-                    shiftName = monthlyAttendance
-                        .Where(a => a.EmpId == emp.Id && !string.IsNullOrWhiteSpace(a.Shift))
-                        .OrderByDescending(a => a.AttendanceDate)
-                        .Select(a => a.Shift)
-                        .FirstOrDefault();
+                    var dayAttendance = empAttendance
+                        .FirstOrDefault(a => a.AttendanceDate.Date == date);
+
+                    if ((dayAttendance == null ||
+                        string.IsNullOrWhiteSpace(dayAttendance.InTime) ||
+                        string.IsNullOrWhiteSpace(dayAttendance.OutTime) ) && dayAttendance.AttendanceStatus != "Off")
+                    {
+                        hasMissingAttendance = true;
+                        break;
+                    }
                 }
 
-                // Case 3: Absolute fallback
-                shiftName ??= "Shift-G";
-           
-                var shift = Shifts.FirstOrDefault(s => s.Name == shiftName) ?? Shifts.First();
-
-                DateTime shiftEndTime;
-                if (shift.End < shift.Start) // overnight
-                    shiftEndTime = today.AddDays(1).Add(shift.End);
-                else
-                    shiftEndTime = today.Add(shift.End);
-
-                if (DateTime.UtcNow < shiftEndTime)
+                if (!hasMissingAttendance)
                     continue;
 
-                // Today attendance
-                //var attToday = monthlyAttendance.FirstOrDefault(a => a.EmpId == emp.Id && a.AttendanceDate.Date == today);
-                bool notSubmitted = attToday == null;
-                bool missingInOut = attToday != null && (string.IsNullOrEmpty(attToday.InTime) || string.IsNullOrEmpty(attToday.OutTime));
+                // 🔹 Get last known shift
+                var shiftName = empAttendance
+                    .Where(a => !string.IsNullOrWhiteSpace(a.Shift) && a.AttendanceStatus == "Present")
+                    .OrderByDescending(a => a.AttendanceDate)
+                    .Select(a => a.Shift)
+                    .FirstOrDefault()
+                    ?? "Shift-G";
 
-                if (notSubmitted || missingInOut)
-                {
-                    var admins = await _userManager.GetUsersInRoleAsync("Admin");
-                    var adminEmails = admins.Select(a => a.Email).ToList();
+                var shift = Shifts.FirstOrDefault(s => s.Name == shiftName) ?? Shifts.First();
 
-                    // Employee monthly attendance
-                    var empMonthlyAttendance = monthlyAttendance
-                        .Where(a => a.EmpId == emp.Id)
-                        .ToList();
+                var body = ApplicationTemplateBuilder.BuildMonthlyAttendanceEmail(
+                    emp.EmpName,
+                    "",
+                    checkUptoDate,
+                    shift.ShowName,
+                    empAttendance
+                );
 
-                    var body = ApplicationTemplateBuilder.BuildMonthlyAttendanceEmail(
-                        emp.EmpName,
-                        "",
-                        today,
-                        shift.ShowName,
-                        empMonthlyAttendance
-                    );
-
-                    await _emailService.SendSchedularEmailWithAttachments(new MailRequestScheduler
+                await _emailService.SendSchedularEmailWithAttachments(
+                    new MailRequestScheduler
                     {
                         To = new List<string> { emp.Email },
-                        Cc = null,
-                        Subject = $"LHS || Attendance Alert - {today:dd-MMM-yyyy}",
+                        Subject = $"LHS || Attendance Alert - {monthStart:dd-MMM} to {checkUptoDate:dd-MMM}",
                         Emailbody = body
                     });
-                }
             }
-        }
-
+        }        
     }
 
 }
