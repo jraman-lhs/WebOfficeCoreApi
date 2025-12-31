@@ -83,7 +83,7 @@ namespace LHS_WEB_API.InterfaceServices
                 foreach (var bcc in mailRequest.Bcc)
                     email.Bcc.Add(MailboxAddress.Parse(bcc));
 
-            email.Bcc.Add(MailboxAddress.Parse("sudhanshukr@lhsindia.com"));
+            //email.Bcc.Add(MailboxAddress.Parse(""));
             email.Subject = mailRequest.Subject;
 
             var builder = new BodyBuilder
