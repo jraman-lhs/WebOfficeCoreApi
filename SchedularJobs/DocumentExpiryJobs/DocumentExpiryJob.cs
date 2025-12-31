@@ -111,7 +111,7 @@ namespace LHS_WEB_API.SchedularJobs.DocumentExpiryJobs
             await _emailService.SendSchedularEmailWithAttachments(new MailRequestScheduler
             {
                 To = new List<string> { "dinesh@lhsindia.com" }, // 🔴 HARD-CODED
-                Cc = new List<string> { "sudhanshukr@lhsindia.com" },     // optional
+               // Cc = new List<string> { "" },     // optional
                 Subject = "Hangfire Email Test",
                 Emailbody = body,
                 Attachments = null
