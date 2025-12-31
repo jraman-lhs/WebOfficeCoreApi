@@ -8,22 +8,26 @@ namespace LHS_WEB_API.SchedularJobs.HangFireService
     {
         public Task StartAsync(CancellationToken cancellationToken)
         {
-            //RecurringJob.AddOrUpdate<DocumentExpiryJob>(
-            //    "document-expiry-check",
-            //    job => job.CheckExpiredDocuments(),
-            //    Cron.Daily);
+            var istTimeZone = TimeZoneInfo.FindSystemTimeZoneById("India Standard Time");       
             RecurringJob.RemoveIfExists("Attendance-Reminder-MailTrigger");
-
+            RecurringJob.RemoveIfExists("Document-Expiry-MailTrigger");
             RecurringJob.AddOrUpdate<DocumentExpiryJob>(
               "Document-Expiry-MailTrigger",
               job => job.CheckExpiredDocuments(),
-              Cron.Daily());
+              Cron.Daily(9), new RecurringJobOptions
+              {
+                  TimeZone = istTimeZone
+              });
 
              RecurringJob.AddOrUpdate<AttendanceReminderJob>(
                 "Attendance-Reminder-MailTrigger",
                 job => job.CheckAttendanceNotSubmitted(),
-                 Cron.MinuteInterval(5) // test every 5 minutes
-                 //Cron.Weekly(DayOfWeek.Monday, 9) // runs every Monday at 09:00 AM
+                Cron.Daily(11), new RecurringJobOptions
+                {
+                    TimeZone = istTimeZone
+                }
+             //Cron.MinuteInterval(5) // test every 5 minutes
+             //Cron.Weekly(DayOfWeek.Monday, 9) // runs every Monday at 09:00 AM
              );
 
             return Task.CompletedTask;

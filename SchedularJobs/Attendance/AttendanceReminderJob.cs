@@ -1,4 +1,5 @@
-﻿using LHS_WEB_API.Data;
+﻿using Hangfire;
+using LHS_WEB_API.Data;
 using LHS_WEB_API.Helper.EmailTemplates;
 using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.ViewModel;
@@ -24,12 +25,13 @@ namespace LHS_WEB_API.SchedularJobs.Attendance
             _userManager = userManager;
         }
 
+        [DisableConcurrentExecution(7200)]
         public async Task CheckAttendanceNotSubmitted()
         {
             var today = DateTime.UtcNow.Date;
 
             var employees = await _context.Employees
-                .Where(u => u.IsActive == true && u.EmpCode == "LHS-543")
+                .Where(u => u.IsActive == true)
                 .ToListAsync();
 
             // Get all attendance of current month
@@ -37,7 +39,7 @@ namespace LHS_WEB_API.SchedularJobs.Attendance
             var lastDayOfMonth = firstDayOfMonth.AddMonths(1).AddDays(-1);
 
             var monthlyAttendance = await _context.EmployeeAttendanceDaily
-                .Where(a => a.AttendanceDate.Date >= firstDayOfMonth && a.AttendanceDate.Date <= lastDayOfMonth && a.IsActive && a.EmpCode =="LHS-543")
+                .Where(a => a.AttendanceDate.Date >= firstDayOfMonth && a.AttendanceDate.Date <= lastDayOfMonth && a.IsActive)
                 .ToListAsync();
 
             foreach (var emp in employees)
@@ -77,8 +79,8 @@ namespace LHS_WEB_API.SchedularJobs.Attendance
                 else
                     shiftEndTime = today.Add(shift.End);
 
-                //if (DateTime.UtcNow < shiftEndTime)
-                //    continue;
+                if (DateTime.UtcNow < shiftEndTime)
+                    continue;
 
                 // Today attendance
                 //var attToday = monthlyAttendance.FirstOrDefault(a => a.EmpId == emp.Id && a.AttendanceDate.Date == today);

@@ -1,4 +1,5 @@
-﻿using LHS_WEB_API.Data;
+﻿using Hangfire;
+using LHS_WEB_API.Data;
 using LHS_WEB_API.Helper.EmailTemplates;
 using LHS_WEB_API.Interface;
 using LHS_WEB_API.Models.ViewModel;
@@ -25,6 +26,7 @@ namespace LHS_WEB_API.SchedularJobs.DocumentExpiryJobs
             _userManager = userManager;
         }
 
+        [DisableConcurrentExecution(7200)]
         public async Task CheckExpiredDocuments()
         {
             var today = DateTime.UtcNow.Date;
