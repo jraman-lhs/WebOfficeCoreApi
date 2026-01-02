@@ -270,6 +270,286 @@ namespace LHS_WEB_API.Controllers
 
 
 
+        //[HttpGet("ExportSalarySlipPdf")]
+        //public async Task<IActionResult> ExportSalarySlipPdf(string empCode, string month, int year)
+        //{
+        //    try
+        //    {
+        //        // 🔹 Fetch Employee
+        //        var emp = await _context.Employees.FirstOrDefaultAsync(e => e.EmpCode == empCode);
+        //        if (emp == null) return NotFound("Employee not found.");
+
+        //        // 🔹 Fetch Processed Salary Slip
+        //        var sal = await _salaryProcessService.ProcessSalarySlip(emp.Id, month, year, empCode);
+        //        if (sal == null || sal.EmployeeSalary == null)
+        //            return NotFound($"Salary record not found for {month} {year}.");
+
+        //        var es = sal.EmployeeSalary;
+
+        //        // 🔹 Department Name
+        //        var deptName = await _context.Departments
+        //            .Where(d => d.Id == emp.DeptId)
+        //            .Select(d => d.DeptName)
+        //            .FirstOrDefaultAsync() ?? "-";
+
+        //        // 🔹 Leave Summary
+        //        var leaveTxn = await _context.EmployeeLeaveTransactions
+        //            .Where(l => l.EmpCode == empCode && l.IsActive)
+        //            .OrderByDescending(l => l.CreatedDate)
+        //            .FirstOrDefaultAsync();
+
+        //        decimal remainingPaid = leaveTxn?.RemainingPaidLeave ?? 0;
+        //        decimal remainingCasual = leaveTxn?.RemainingCasualLeave ?? 0;
+        //        decimal remainingFestival = leaveTxn?.RemainingFestivalLeave ?? 0;
+
+        //        // 🔹 Attendance
+        //        int monthNum = DateTime.ParseExact(month, "MMMM", CultureInfo.InvariantCulture).Month;
+        //        var attendance = await _context.EmployeeAttendanceDaily
+        //            .Where(a => a.EmpCode == empCode && a.AttendanceDate.Month == monthNum && a.AttendanceDate.Year == year && a.IsActive)
+        //            .ToListAsync();
+
+        //        int present = attendance.Count(a => a.AttendanceStatus == "Present");
+        //        int absent = attendance.Count(a => a.AttendanceStatus == "Absent");
+        //        int leave = attendance.Count(a => a.AttendanceStatus.Contains("Leave"));
+        //        int off = attendance.Count(a => a.AttendanceStatus.Contains("Off"));
+        //        int nh = attendance.Count(a => a.AttendanceStatus.Contains("NH/A")) +
+        //                 attendance.Count(a => a.AttendanceStatus.Contains("NH/P"));
+
+        //        // === PDF GENERATION ===
+        //        using var ms = new MemoryStream();
+        //        var doc = new Document(PageSize.A5.Rotate(), 20f, 20f, 25f, 25f);
+        //        PdfWriter.GetInstance(doc, ms);
+        //        doc.Open();
+
+        //        BaseColor primary = new BaseColor(14, 116, 144);
+        //        BaseColor lightGray = new BaseColor(240, 240, 240);
+        //        BaseColor white = BaseColor.WHITE;
+
+        //        var headFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 10, white);
+        //        var labelFont = FontFactory.GetFont(FontFactory.HELVETICA_BOLD, 8, BaseColor.BLACK);
+        //        var textFont = FontFactory.GetFont(FontFactory.HELVETICA, 8, BaseColor.BLACK);
+
+        //        // === HEADER ===
+        //        var header = new PdfPTable(2) { WidthPercentage = 100 };
+        //        header.SetWidths(new float[] { 20, 80 });
+
+        //        string logoPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "wwwroot", "assets", "logo.png");
+        //        Image logo = System.IO.File.Exists(logoPath) ? Image.GetInstance(logoPath) : null;
+        //        if (logo != null) logo.ScaleAbsolute(105f, 35f);
+
+        //        header.AddCell(logo != null
+        //            ? new PdfPCell(logo) { Border = Rectangle.NO_BORDER }
+        //            : new PdfPCell(new Phrase("")) { Border = Rectangle.NO_BORDER });
+
+        //        header.AddCell(new PdfPCell(new Phrase("LIVELIHOOD SYSTEMS\nSalary Slip", headFont))
+        //        {
+        //            Border = Rectangle.NO_BORDER,
+        //            BackgroundColor = primary,
+        //            HorizontalAlignment = Element.ALIGN_RIGHT,
+        //            Padding = 6f
+        //        });
+
+        //        doc.Add(header);
+
+        //        // ======================================
+        //        //        EMPLOYEE DETAILS 4 COLUMN
+        //        // ======================================
+        //        PdfPTable empTable = new PdfPTable(4) { WidthPercentage = 100, SpacingBefore = 6f };
+        //        empTable.SetWidths(new float[] { 25, 25, 25, 25 });
+
+        //        void AddCell(string txt, bool isHeader = false)
+        //        {
+        //            empTable.AddCell(new PdfPCell(new Phrase(txt, isHeader ? headFont : textFont))
+        //            {
+        //                BackgroundColor = isHeader ? primary : white,
+        //                BorderColor = BaseColor.GRAY,
+        //                Padding = 3f
+        //            });
+        //        }
+
+        //        AddCell("Employee Name", true); AddCell("Employee Code", true);
+        //        AddCell("Department", true); AddCell("Designation", true);
+
+        //        AddCell(emp.EmpName); AddCell(emp.EmpCode); AddCell(deptName); AddCell(emp.Designation);
+
+        //        AddCell("Month/Year", true); AddCell("Date of Joining", true);
+        //        AddCell("Bank Name || A/C No", true); AddCell("IFSC", true);
+
+        //        AddCell($"{month} {year}");
+        //        AddCell(emp.DOJ?.ToString("dd-MMM-yyyy") ?? "-");
+        //        AddCell($"{es.BankName} ({es.BankACNo})");
+        //        AddCell(es.BankIFSC);
+
+        //        // ALWAYS SHOW PAN / AADHAR
+        //        AddCell("Aadhar", true); AddCell($"{emp.AadhaarNo}");
+        //        AddCell("PAN", true); AddCell($"{emp.PAN}");
+
+        //        // === PF BLOCK (SHOW PF OR NIL) ===
+        //        AddCell("PF No", true); AddCell(emp.PFInd == true ? emp.PFNo ?? "-" : "NIL");
+        //        AddCell("UAN", true); AddCell(emp.PFInd == true ? emp.UAN ?? "-" : "NIL");
+
+        //        // === ESI BLOCK (SHOW ESI OR NIL) ===
+        //        AddCell("ESI Number", true); AddCell(emp.ESIInd == true ? emp.ESINo ?? "-" : "NIL");
+        //        AddCell("Insurance", true); AddCell(emp.IsInsuranceApplicable == true ? emp.InsuranceNo ?? "-" : "NIL");
+
+        //        //ctc for month and ctc amount
+        //        AddCell("CTC Month", true); AddCell($"{es.SalMonth}");
+        //        AddCell("CTC Amount", true); AddCell($"Rs. {es.Total_Earning.ToString("0.00")}");
+        //        doc.Add(empTable);
+
+        //        // ======================================
+        //        //      SALARY TABLE (6-COLUMN)
+        //        // ======================================
+        //        var salTable = new PdfPTable(6) { WidthPercentage = 100, SpacingBefore = 6f };
+        //        salTable.SetWidths(new float[] { 25, 15, 15, 25, 15, 15 });
+
+        //        void AddHeader(string t) =>
+        //            salTable.AddCell(new PdfPCell(new Phrase(t, headFont))
+        //            {
+        //                BackgroundColor = primary,
+        //                HorizontalAlignment = Element.ALIGN_CENTER,
+        //                Padding = 4f
+        //            });
+
+        //        AddHeader("Earnings"); AddHeader("Scale"); AddHeader("Amount");
+        //        AddHeader("Deductions"); AddHeader("Scale"); AddHeader("Amount");
+
+        //        void AddRow(string e, decimal? se, decimal? ea,
+        //                    string d, decimal? sd, decimal? da)
+        //        {
+        //            salTable.AddCell(new PdfPCell(new Phrase(e, textFont)));
+        //            salTable.AddCell(new PdfPCell(new Phrase(se?.ToString("0.00") ?? "-", textFont)));
+        //            salTable.AddCell(new PdfPCell(new Phrase(ea?.ToString("0.00") ?? "-", textFont)));
+
+        //            salTable.AddCell(new PdfPCell(new Phrase(d, textFont)));
+        //            salTable.AddCell(new PdfPCell(new Phrase(sd?.ToString("0.00") ?? "-", textFont)));
+        //            salTable.AddCell(new PdfPCell(new Phrase(da?.ToString("0.00") ?? "-", textFont)));
+        //        }
+
+        //        // Earnings & Deductions Rows
+        //       // AddRow("Basic", es.Scale_Basic, es.Basic, "PF (Employee)", es.Scale_PF_Employee, es.PF_Employee);
+        //       // AddRow("HRA", es.Scale_HRA, es.HRA, "ESIC (Employee)", es.Scale_ESIC_Employee, es.ESIC_Employee);
+
+        //       // AddRow("Basic", es.Scale_Basic, es.Basic, "PF", (es.Scale_PF_Employee + es.Scale_PF_Employer), (es.PF_Employee + es.PF_Employer));
+
+        //        AddRow("Basic", es.Scale_Basic, es.Basic, "PF", (es.Scale_PF_Employee), (es.PF_Employee));
+        //        //AddRow("HRA", es.Scale_HRA, es.HRA, "ESIC", (es.Scale_ESIC_Employee + es.Scale_ESIC_Employer), (es.ESIC_Employee + es.ESIC_Employer));
+
+        //        AddRow("DA", es.Scale_DA, es.DA, "ESIC", es.Scale_ESIC_Employee, es.ESIC_Employee);
+        //        //AddRow("Conveyance", es.Scale_Conv_Allow, es.Conv_Allow, "Advance", es.Scale_Deduction_Advance, es.Deduction_Advance);
+        //        //AddRow("Education Allow", es.Scale_Edu_Allow, es.Edu_Allow, "Bonus Deduction", es.Scale_Deduction_Bonus, es.Deduction_Bonus);
+        //        //AddRow("Special Allow", es.Scale_Spl_Allow, es.Spl_Allow, "Leave Deduction", es.Scale_Deduction_Leave, es.Deduction_Leave);
+        //        AddRow("Special Allow", es.Scale_Spl_Allow, es.Spl_Allow, "Pro Tax Deduction", es.ProTax_Deduction, es.ProTax_Deduction);
+
+        //        //AddRow("Bonus", es.Scale_Earning_Bonus, es.Earning_Bonus, "Pro Tax Deduction", null, es.ProTax_Deduction);
+        //        var employeeScaleDeduction = es.Scale_PF_Employee + es.Scale_ESIC_Employee + (es.ProTax_Deduction ?? 0);
+        //        var employeeDeduction = es.PF_Employee + es.ESIC_Employee + (es.ProTax_Deduction ?? 0);
+        //        var grossScale = es.Scale_Basic + es.Scale_DA + es.Scale_Spl_Allow;
+        //        var grossAmount = es.Basic + es.DA + es.Spl_Allow;
+        //        // Totals
+        //        //AddRow("Gross (A)", es.Scale_Total_Earning, es.Total_Earning, "Total Deduction (B)", es.Scale_Total_Deduction, es.Total_Deduction);
+        //        AddRow("Gross (A)", grossScale, grossAmount, "Total Deduction (B)", employeeScaleDeduction, employeeDeduction);
+        //        doc.Add(salTable);
+
+
+        //        // === NET PAY ===
+        //        var net = new PdfPTable(2) { WidthPercentage = 100, SpacingBefore = 6f };
+        //        net.SetWidths(new float[] { 70, 30 });
+
+        //        net.AddCell(new PdfPCell(new Phrase(
+        //            $"Net Pay (in words): {NumberToWords((int)es.PaidAmt).ToUpper()} ONLY",
+        //            labelFont)));
+
+        //        net.AddCell(new PdfPCell(new Phrase("Net Pay (A-B): Rs. " + es.PaidAmt.ToString("0.00"), labelFont))
+        //        {
+        //            HorizontalAlignment = Element.ALIGN_RIGHT
+        //        });
+
+        //        doc.Add(net);
+
+
+        //        // ===============================
+        //        // === ATTENDANCE & LEAVE SUMMARY
+        //        // ===============================
+        //        var summaryItems = new List<(string Label, string Value)>
+        //            {
+        //                ("Working Days", es.WorkDays.ToString()),
+        //                ("Payable Days", es.PrsDay.ToString()),
+        //                ("Present", present.ToString()),
+        //                ("Absent", absent.ToString()),
+        //                ("Leave", leave.ToString()),
+        //                ("Off", off.ToString())
+        //            };
+
+        //        if (nh > 0) summaryItems.Add(("NH", nh.ToString()));
+
+        //        int applicableLeaveTypes = 0;
+        //        if (emp.IsPLApplicable == true) { summaryItems.Add(("Remaining PL", remainingPaid.ToString("0.0"))); applicableLeaveTypes++; }
+        //        if (emp.IsCLApplicable == true) { summaryItems.Add(("Remaining CL", remainingCasual.ToString("0.0"))); applicableLeaveTypes++; }
+        //        if (emp.IsFLApplicable == true) { summaryItems.Add(("Remaining FL", remainingFestival.ToString("0.0"))); applicableLeaveTypes++; }
+
+        //        if (applicableLeaveTypes >= 2)
+        //        {
+        //            decimal totalRemaining = (leaveTxn?.RemainingPaidLeave ?? 0) + (leaveTxn?.RemainingCasualLeave ?? 0) + (leaveTxn?.RemainingFestivalLeave ?? 0);
+        //            summaryItems.Add(("Total Remaining", totalRemaining.ToString("0.0")));
+        //        }
+
+        //        PdfPTable summaryTable = new PdfPTable(summaryItems.Count)
+        //        {
+        //            WidthPercentage = 100,
+        //            SpacingBefore = 6f,
+        //            SpacingAfter = 4f
+        //        };
+
+        //        foreach (var item in summaryItems)
+        //        {
+        //            summaryTable.AddCell(new PdfPCell(new Phrase(item.Label, labelFont))
+        //            {
+        //                BackgroundColor = lightGray,
+        //                BorderColor = BaseColor.GRAY,
+        //                HorizontalAlignment = Element.ALIGN_CENTER,
+        //                Padding = 3f
+        //            });
+        //        }
+
+        //        foreach (var item in summaryItems)
+        //        {
+        //            summaryTable.AddCell(new PdfPCell(new Phrase(item.Value, textFont))
+        //            {
+        //                BorderColor = BaseColor.GRAY,
+        //                HorizontalAlignment = Element.ALIGN_CENTER,
+        //                Padding = 3f
+        //            });
+        //        }
+
+        //        doc.Add(summaryTable);
+
+
+
+        //        // === FOOTER ===
+        //        PdfPTable footer = new PdfPTable(1) { WidthPercentage = 100, SpacingBefore = 4f };
+        //        footer.AddCell(new PdfPCell(new Phrase(
+        //            "LIVELIHOOD SYSTEMS || NO-12, Ranapratap Path, Behind ICICI Bank, Kadma, Jamshedpur, Jharkhand - 831005\n" +
+        //            "Email: support@lhsindia.com | www.lhsindia.com | Contact: +91-943130XXXX",
+        //            FontFactory.GetFont(FontFactory.HELVETICA, 7, BaseColor.WHITE)))
+        //        {
+        //            BackgroundColor = primary,
+        //            Border = Rectangle.NO_BORDER,
+        //            HorizontalAlignment = Element.ALIGN_CENTER,
+        //            Padding = 4f
+        //        });
+
+        //        doc.Add(footer);
+        //        doc.Close();
+
+        //        return File(ms.ToArray(), "application/pdf", $"{emp.EmpCode}_{month}_{year}_SalarySlip.pdf");
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        return BadRequest($"Error: {ex.Message}");
+        //    }
+        //}
+
         [HttpGet("ExportSalarySlipPdf")]
         public async Task<IActionResult> ExportSalarySlipPdf(string empCode, string month, int year)
         {
@@ -392,9 +672,6 @@ namespace LHS_WEB_API.Controllers
                 AddCell("ESI Number", true); AddCell(emp.ESIInd == true ? emp.ESINo ?? "-" : "NIL");
                 AddCell("Insurance", true); AddCell(emp.IsInsuranceApplicable == true ? emp.InsuranceNo ?? "-" : "NIL");
 
-                //ctc for month and ctc amount
-                AddCell("CTC Month", true); AddCell($"{es.SalMonth}");
-                AddCell("CTC Amount", true); AddCell($"Rs. {es.Total_Earning.ToString("0.00")}");
                 doc.Add(empTable);
 
                 // ======================================
@@ -427,29 +704,23 @@ namespace LHS_WEB_API.Controllers
                 }
 
                 // Earnings & Deductions Rows
-               // AddRow("Basic", es.Scale_Basic, es.Basic, "PF (Employee)", es.Scale_PF_Employee, es.PF_Employee);
-               // AddRow("HRA", es.Scale_HRA, es.HRA, "ESIC (Employee)", es.Scale_ESIC_Employee, es.ESIC_Employee);
+                // AddRow("Basic", es.Scale_Basic, es.Basic, "PF (Employee)", es.Scale_PF_Employee, es.PF_Employee);
+                // AddRow("HRA", es.Scale_HRA, es.HRA, "ESIC (Employee)", es.Scale_ESIC_Employee, es.ESIC_Employee);
 
-               // AddRow("Basic", es.Scale_Basic, es.Basic, "PF", (es.Scale_PF_Employee + es.Scale_PF_Employer), (es.PF_Employee + es.PF_Employer));
+                AddRow("Basic", es.Scale_Basic, es.Basic, "PF", (es.Scale_PF_Employee + es.Scale_PF_Employer), (es.PF_Employee + es.PF_Employer));
+                AddRow("HRA", es.Scale_HRA, es.HRA, "ESIC", (es.Scale_ESIC_Employee + es.Scale_ESIC_Employer), (es.ESIC_Employee + es.ESIC_Employer));
 
-                AddRow("Basic", es.Scale_Basic, es.Basic, "PF", (es.Scale_PF_Employee), (es.PF_Employee));
-                //AddRow("HRA", es.Scale_HRA, es.HRA, "ESIC", (es.Scale_ESIC_Employee + es.Scale_ESIC_Employer), (es.ESIC_Employee + es.ESIC_Employer));
+                AddRow("DA", es.Scale_DA, es.DA, "TDS", es.Scale_TDS, es.TDS);
+                AddRow("Conveyance", es.Scale_Conv_Allow, es.Conv_Allow, "Advance", es.Scale_Deduction_Advance, es.Deduction_Advance);
+                AddRow("Education Allow", es.Scale_Edu_Allow, es.Edu_Allow, "Bonus Deduction", es.Scale_Deduction_Bonus, es.Deduction_Bonus);
+                AddRow("Special Allow", es.Scale_Spl_Allow, es.Spl_Allow, "Leave Deduction", es.Scale_Deduction_Leave, es.Deduction_Leave);
+                AddRow("Bonus", es.Scale_Earning_Bonus, es.Earning_Bonus, "Pro Tax Deduction", null, es.ProTax_Deduction);
 
-                AddRow("DA", es.Scale_DA, es.DA, "ESIC", es.Scale_ESIC_Employee, es.ESIC_Employee);
-                //AddRow("Conveyance", es.Scale_Conv_Allow, es.Conv_Allow, "Advance", es.Scale_Deduction_Advance, es.Deduction_Advance);
-                //AddRow("Education Allow", es.Scale_Edu_Allow, es.Edu_Allow, "Bonus Deduction", es.Scale_Deduction_Bonus, es.Deduction_Bonus);
-                //AddRow("Special Allow", es.Scale_Spl_Allow, es.Spl_Allow, "Leave Deduction", es.Scale_Deduction_Leave, es.Deduction_Leave);
-                AddRow("Special Allow", es.Scale_Spl_Allow, es.Spl_Allow, "Pro Tax Deduction", es.ProTax_Deduction, es.ProTax_Deduction);
-               
-                //AddRow("Bonus", es.Scale_Earning_Bonus, es.Earning_Bonus, "Pro Tax Deduction", null, es.ProTax_Deduction);
-                var employeeScaleDeduction = es.Scale_PF_Employee + es.Scale_ESIC_Employee + (es.ProTax_Deduction ?? 0);
-                var employeeDeduction = es.PF_Employee + es.ESIC_Employee + (es.ProTax_Deduction ?? 0);
-                var grossScale = es.Scale_Basic + es.Scale_DA + es.Scale_Spl_Allow;
-                var grossAmount = es.Basic + es.DA + es.Spl_Allow;
                 // Totals
-                //AddRow("Gross (A)", es.Scale_Total_Earning, es.Total_Earning, "Total Deduction (B)", es.Scale_Total_Deduction, es.Total_Deduction);
-                AddRow("Gross (A)", grossScale, grossAmount, "Total Deduction (B)", employeeScaleDeduction, employeeDeduction);
+                AddRow("Total Earnings", es.Scale_Total_Earning, es.Total_Earning, "Total Deduction", es.Scale_Total_Deduction, es.Total_Deduction);
+
                 doc.Add(salTable);
+
 
 
                 // === NET PAY ===
@@ -460,13 +731,12 @@ namespace LHS_WEB_API.Controllers
                     $"Net Pay (in words): {NumberToWords((int)es.PaidAmt).ToUpper()} ONLY",
                     labelFont)));
 
-                net.AddCell(new PdfPCell(new Phrase("Net Pay (A-B): Rs. " + es.PaidAmt.ToString("0.00"), labelFont))
+                net.AddCell(new PdfPCell(new Phrase("₹ " + es.PaidAmt.ToString("0.00"), labelFont))
                 {
                     HorizontalAlignment = Element.ALIGN_RIGHT
                 });
 
                 doc.Add(net);
-
 
                 // ===============================
                 // === ATTENDANCE & LEAVE SUMMARY
@@ -524,7 +794,6 @@ namespace LHS_WEB_API.Controllers
 
                 doc.Add(summaryTable);
 
-              
 
                 // === FOOTER ===
                 PdfPTable footer = new PdfPTable(1) { WidthPercentage = 100, SpacingBefore = 4f };
@@ -549,6 +818,7 @@ namespace LHS_WEB_API.Controllers
                 return BadRequest($"Error: {ex.Message}");
             }
         }
+
 
 
 
