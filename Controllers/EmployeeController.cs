@@ -401,12 +401,30 @@ namespace LHS_WEB_API.Controllers
             return Ok(data);
         }
 
-        [HttpPost("GetEmployeeAttendanceData")]
-        public async Task<IActionResult> GetEmployeeAttendanceData([FromBody] string? EmpCode)
+        public class EmployeeAttendanceRequest
         {
-            var data = await _service.GetEmployeeAttendanceDataAsync(EmpCode);
+            public string? EmpCode { get; set; }
+            public int? Year { get; set; }
+        }
+        [HttpPost("GetEmployeeAttendanceData")]
+        public async Task<IActionResult> GetEmployeeAttendanceData(
+    [FromBody] EmployeeAttendanceRequest request)
+        {
+            var data = await _service.GetEmployeeAttendanceDataAsync(
+                request.EmpCode,
+                request.Year
+            );
+
             return Ok(data);
         }
+
+
+        //[HttpPost("GetEmployeeAttendanceData")]
+        //public async Task<IActionResult> GetEmployeeAttendanceData([FromBody] string? EmpCode ,int? year)
+        //{
+        //    var data = await _service.GetEmployeeAttendanceDataAsync(EmpCode, year);
+        //    return Ok(data);
+        //}
 
 
         [HttpGet("GetAttendanceList")]

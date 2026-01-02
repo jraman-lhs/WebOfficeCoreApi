@@ -1723,20 +1723,60 @@ namespace LHS_WEB_API.InterfaceServices
         }
 
 
-        public async Task<IEnumerable<object>> GetEmployeeAttendanceDataAsync(string? empCode)
-        {
-            //var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
-            //var empCode = code?.EmpCode;
+        //public async Task<IEnumerable<object>> GetEmployeeAttendanceDataAsync(string? empCode ,int? year)
+        //{
+        //    //var code = await _userManager.FindByNameAsync(_httpContextAccessor.HttpContext?.User?.Identity?.Name);
+        //    //var empCode = code?.EmpCode;
 
+        //    if (string.IsNullOrWhiteSpace(empCode))
+        //        return Enumerable.Empty<object>();
+
+        //    var startOfYear = new DateTime(DateTime.Now.Year, 1, 1);
+        //    var endOfYear = new DateTime(DateTime.Now.Year, 12, 31);
+        //    var currentDate = DateTime.Now;
+
+        //    // In case you want to stop at today's date if the year is still ongoing
+        //    var validEndDate = currentDate < endOfYear ? currentDate : endOfYear;
+
+        //    var data = await _context.EmployeeAttendanceDaily
+        //        .Where(a => a.IsActive
+        //                    && a.EmpCode == empCode
+        //                    && a.AttendanceDate >= startOfYear
+        //                    && a.AttendanceDate <= validEndDate)
+        //        .Select(a => new
+        //        {
+        //            a.AttendanceDate,
+        //            InTime = a.InTime ?? string.Empty,
+        //            OutTime = a.OutTime ?? string.Empty,
+        //            //AttendanceRemarks = a.AttendanceRemarks ?? string.Empty,
+        //            InRemarks = a.InRemarks ?? string.Empty,
+        //            OutRemarks = a.OutRemarks ?? string.Empty,
+        //            Status = a.AttendanceStatus ?? string.Empty,
+        //            Shift = a.Shift ?? string.Empty,
+        //            LeaveType = a.LeaveType ?? string.Empty,
+        //            LeaveTypeName = _context.LeaveTypeMasters.Where(w => w.Code == a.LeaveType).Select(s => s.Name).FirstOrDefault()
+        //        })
+        //        .ToListAsync();
+
+        //    return data;
+        //}
+
+        public async Task<IEnumerable<object>> GetEmployeeAttendanceDataAsync(
+    string? empCode,
+    int? year)
+        {
             if (string.IsNullOrWhiteSpace(empCode))
                 return Enumerable.Empty<object>();
 
-            var startOfYear = new DateTime(DateTime.Now.Year, 1, 1);
-            var endOfYear = new DateTime(DateTime.Now.Year, 12, 31);
-            var currentDate = DateTime.Now;
+            int selectedYear = year ?? DateTime.Now.Year;
 
-            // In case you want to stop at today's date if the year is still ongoing
-            var validEndDate = currentDate < endOfYear ? currentDate : endOfYear;
+            var startOfYear = new DateTime(selectedYear, 1, 1);
+            var endOfYear = new DateTime(selectedYear, 12, 31);
+
+            // If selected year is current year, stop at today
+            var validEndDate = selectedYear == DateTime.Now.Year
+                ? DateTime.Now
+                : endOfYear;
 
             var data = await _context.EmployeeAttendanceDaily
                 .Where(a => a.IsActive
@@ -1748,18 +1788,21 @@ namespace LHS_WEB_API.InterfaceServices
                     a.AttendanceDate,
                     InTime = a.InTime ?? string.Empty,
                     OutTime = a.OutTime ?? string.Empty,
-                    //AttendanceRemarks = a.AttendanceRemarks ?? string.Empty,
                     InRemarks = a.InRemarks ?? string.Empty,
                     OutRemarks = a.OutRemarks ?? string.Empty,
                     Status = a.AttendanceStatus ?? string.Empty,
                     Shift = a.Shift ?? string.Empty,
                     LeaveType = a.LeaveType ?? string.Empty,
-                    LeaveTypeName = _context.LeaveTypeMasters.Where(w => w.Code == a.LeaveType).Select(s => s.Name).FirstOrDefault()
+                    LeaveTypeName = _context.LeaveTypeMasters
+                        .Where(w => w.Code == a.LeaveType)
+                        .Select(s => s.Name)
+                        .FirstOrDefault()
                 })
                 .ToListAsync();
 
             return data;
         }
+
 
         public async Task<IEnumerable<object>> GetAttendanceListAsync(string empCode)
         {

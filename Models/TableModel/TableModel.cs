@@ -160,7 +160,9 @@ namespace LHS_WEB_API.Models.TableModel
             public Employee Employee { get; set; }            
             public int? DocumentMasterId { get; set; }            
             public bool? IsVisible { get; set; }
-            public string DocumentNo { get; set; }            
+            public string DocumentNo { get; set; }
+
+            public DocumentMaster DocumentMasters { get; set; }
         }
 
 
@@ -713,6 +715,10 @@ namespace LHS_WEB_API.Models.TableModel
             public DateTime? CreatedDate { get; set; }
             public string? UpdatedBy { get; set; }
             public DateTime? UpdatedDate { get; set; }
+            public DateTime? ReminderMailSentDate { get; set; }
+            public DateTime? ExpiredMailSentDate { get; set; }
+            public bool? IsReminderMailSent { get; set; }
+            public bool? IsExpiredMailSent { get; set; }
         }
 
         [Table("EmployeeWODMaster")]

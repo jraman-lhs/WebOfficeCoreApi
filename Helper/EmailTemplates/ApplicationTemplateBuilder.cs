@@ -1,4 +1,6 @@
-﻿namespace LHS_WEB_API.Helper.EmailTemplates
+﻿using static LHS_WEB_API.Models.TableModel.TableModel;
+
+namespace LHS_WEB_API.Helper.EmailTemplates
 { 
     public class ApplicationTemplateBuilder
     {
@@ -239,6 +241,164 @@
     </html>";
         }
 
+        public static string BuildDocumentExpiryEmail(
+    string employeeName,
+    string documentName,
+    DateTime expiryDate,
+    string type // "Reminder" | "Expired"
+)
+        {
+            var titleColor = type == "Expired" ? "#dc3545" : "#ffc107";
+            var titleText = type == "Expired"
+                ? "Document Expired"
+                : "Document Expiry Reminder";
+
+            var message = type == "Expired"
+                ? $"Your document <strong>{documentName}</strong> has <strong>expired</strong>."
+                : $"Your document <strong>{documentName}</strong> is going to <strong>expire soon</strong>.";
+
+            return $@"
+        <html>
+        <body style='font-family: Arial, sans-serif; background-color: #f0f4f8; margin: 0; padding: 0;'>
+
+         <!-- 🔴 TESTING MODE WARNING -->
+            <div style='background-color: #ffdddd; color: #a70000; padding: 10px; border: 1px solid #a70000; font-weight: bold; text-align: center; margin-bottom: 20px;'>
+                ⚠️ SYSTEM IS IN TESTING MODE — Some data may be incomplete or inaccurate.  
+                For any query, please contact to admin at <a href='mailto:dinesh@lhsindia.com'>dinesh@lhsindia.com</a>.
+            </div>
+
+            <table width='100%' style='max-width: 600px; background-color: #ffffff; padding: 30px; border-radius: 12px; margin: 20px auto; box-shadow: 0 4px 8px rgba(0,0,0,0.1);'>
+                <tr>
+                    <td style='text-align: left;'>
+
+                        <h2 style='color: {titleColor}; margin-bottom: 10px;'>
+                            {titleText}
+                        </h2>
+
+                        <p style='font-size: 16px;'>Hi <strong>{employeeName}</strong>,</p>
+
+                        <p style='font-size: 15px; margin-top: 15px;'>
+                            {message}
+                        </p>
+
+                        <p style='font-size: 14px; margin-top: 15px;'>
+                            <strong>Document Name:</strong> {documentName}<br />
+                            <strong>Expiry Date:</strong> {expiryDate:dd-MMM-yyyy}
+                        </p>
+
+                        <p style='margin-top: 20px;'>
+                            Please take the necessary action to renew or update this document.
+                        </p>
+
+                        <p style='margin-top: 25px;'>
+                            If you have already renewed this document, please ignore this message.
+                        </p>
+
+                        <p style='margin-top: 30px;'>
+                            Regards,<br />
+                            <strong>The LHS Team</strong>
+                        </p>
+
+                    </td>
+                </tr>
+            </table>   
+             <!-- SYSTEM GENERATED NOTICE -->
+<div style=""background-color:#fff3cd;
+            color:#856404;
+            padding:8px;
+            border:1px solid #ffeeba;
+            font-size:12px;
+            text-align:center;
+            margin-bottom:15px;"">
+    This is a <strong>system-generated email</strong>. For any queries, please contact the system administrator.
+</div>
+        </body>
+        </html>";
+        }
+
+
+
+        public static string BuildMonthlyAttendanceEmail(
+        string firstName,
+        string lastName,
+        DateTime today,
+        string shiftName,
+        List<EmployeeAttendanceDaily> monthlyAttendance)
+        {
+            // Monthly summary
+            int presentCount = monthlyAttendance.Count(a => a.AttendanceStatus == "Present");
+            int absentCount = monthlyAttendance.Count(a => a.AttendanceStatus == "Absent");
+            int offCount = monthlyAttendance.Count(a => a.AttendanceStatus == "Off");
+            int leaveCount = monthlyAttendance.Count(a => !string.IsNullOrEmpty(a.LeaveType));
+
+            // Day-wise table
+            var tableRows = "";
+            foreach (var att in monthlyAttendance.OrderBy(a => a.AttendanceDate))
+            {
+                tableRows += $@"
+                <tr>
+                    <td style='padding:5px; border:1px solid #ddd;'>{att.AttendanceDate:dd-MMM}</td>
+                    <td style='padding:5px; border:1px solid #ddd;'>{att.AttendanceStatus ?? "Not Submitted"}</td>
+                    <td style='padding:5px; border:1px solid #ddd;'>{att.InTime ?? "-"}</td>
+                    <td style='padding:5px; border:1px solid #ddd;'>{att.OutTime ?? "-"}</td>
+                    <td style='padding:5px; border:1px solid #ddd;'>{att.LeaveType ?? "-"}</td>
+                   <td style='padding:5px; border:1px solid #ddd;'>{att.Remarks ?? "-"}</td>
+                </tr>";
+            }
+
+            return $@"
+            <html>
+            <body style='font-family: Arial, sans-serif;'>
+              <!-- 🔴 TESTING MODE WARNING -->
+                <div style='background-color: #ffdddd; color: #a70000; padding: 10px; border: 1px solid #a70000; font-weight: bold; text-align: center; margin-bottom: 20px;'>
+                    ⚠️ SYSTEM IS IN TESTING MODE — Some data may be incomplete or inaccurate.  
+                    For any query, please contact to admin at <a href='mailto:dinesh@lhsindia.com'>dinesh@lhsindia.com</a>.
+                </div>
+
+                <h3>Attendance Alert</h3>
+                <p>Hi {firstName} {lastName},</p>
+                <p>Your attendance for this month is incomplete or missing.</p>
+                <p>Shift: {shiftName}</p>
+             <p>Please update your attendance.</p>
+
+                <h4>Current Month Summary:</h4>
+                <p>
+                    Present: {presentCount} | Absent: {absentCount} | Off: {offCount} | Leave: {leaveCount}
+                </p>
+
+                <h4>Day-wise Attendance:</h4>
+                <table style='border-collapse: collapse; width:100%;'>
+                    <thead>
+                        <tr>
+                            <th style='padding:5px; border:1px solid #ddd;'>Date</th>
+                            <th style='padding:5px; border:1px solid #ddd;'>Status</th>
+                            <th style='padding:5px; border:1px solid #ddd;'>In Time</th>
+                            <th style='padding:5px; border:1px solid #ddd;'>Out Time</th>
+                            <th style='padding:5px; border:1px solid #ddd;'>Leave Type</th>
+                            <th style='padding:5px; border:1px solid #ddd;'>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {tableRows}
+                    </tbody>
+                </table>
+
+   
+                <p>Regards,<br/>The LHS Team</p>
+             <!-- SYSTEM GENERATED NOTICE -->
+<div style=""background-color:#fff3cd;
+            color:#856404;
+            padding:8px;
+            border:1px solid #ffeeba;
+            font-size:12px;
+            text-align:center;
+            margin-bottom:15px;"">
+    This is a <strong>system-generated email</strong>. For any queries, please contact the system administrator.
+</div>
+
+            </body>
+            </html>";
+        }
 
     }
 }

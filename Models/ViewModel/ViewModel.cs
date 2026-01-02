@@ -25,6 +25,38 @@ namespace LHS_WEB_API.Models.ViewModel
 
             public List<(string FileName, byte[] FileBytes)> Attachments { get; set; } = new();
         }
+        public class MailRequestScheduler
+        {
+            public List<string> To { get; set; } = new();
+            public List<string>? Cc { get; set; }
+            public List<string>? Bcc { get; set; }
+
+            public string Subject { get; set; }
+            public string Emailbody { get; set; }
+
+            // (FileName, FileBytes)
+            public List<(string FileName, byte[] FileBytes)>? Attachments { get; set; }
+        }
+
+        public class Shift
+        {
+            public string Name { get; set; }
+            public string ShowName { get; set; }
+            public TimeSpan Start { get; set; }
+            public TimeSpan End { get; set; }
+        }
+
+        // You can define this statically or load from DB
+        public static List<Shift> Shifts = new List<Shift>
+        {
+            new() { Name = "Shift-A", ShowName = "Shift-A (6 am - 2 pm)", Start = TimeSpan.Parse("06:00"), End = TimeSpan.Parse("14:00") },
+            new() { Name = "Shift-B", ShowName = "Shift-B (2 pm - 10 pm)", Start = TimeSpan.Parse("14:00"), End = TimeSpan.Parse("22:00") },
+            new() { Name = "Shift-C", ShowName = "Shift-C (10 pm - 6 am)", Start = TimeSpan.Parse("22:00"), End = TimeSpan.Parse("06:00") }, // overnight
+            new() { Name = "Shift-G", ShowName = "Shift-G (9 am - 6 pm)", Start = TimeSpan.Parse("09:00"), End = TimeSpan.Parse("18:00") },
+            new() { Name = "Other-1", ShowName = "Other-1 (12 pm - 8 pm)", Start = TimeSpan.Parse("12:00"), End = TimeSpan.Parse("20:00") },
+            new() { Name = "Other-2", ShowName = "Other-2 (1 pm - 9 pm)", Start = TimeSpan.Parse("13:00"), End = TimeSpan.Parse("21:00") }
+        };
+
 
         public class CandidateRegisterDto
         {

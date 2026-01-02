@@ -479,11 +479,13 @@ namespace LHS_WEB_API.InterfaceServices
 
                             if (salaryMaster.Rate <= 0 && salaryMaster.Basic > 0)
                             {
+                                //fixed type
                                 empSalary.Scale_Basic = Math.Round((decimal)salaryMaster.Basic, 2, MidpointRounding.AwayFromZero);
                                 empSalary.Basic = Math.Round((decimal)salaryMaster.Basic * empSalary.Qty, 2, MidpointRounding.AwayFromZero);
                             }
                             else
                             {
+                                //wages type
                                 empSalary.Scale_Basic = Math.Round(salaryMaster.Rate * empSalary.WorkDays, 2, MidpointRounding.AwayFromZero);
                                 empSalary.Basic = Math.Round(salaryMaster.Rate * empSalary.PrsDay, 2, MidpointRounding.AwayFromZero);
                             }
