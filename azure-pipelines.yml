@@ -1,4 +1,4 @@
-﻿trigger:
+trigger:
   branches:
     include:
     - Development
@@ -167,3 +167,4 @@ stages:
                 }
                 Write-Host "DEPLOYED to: $(DEPLOY_PATH)"
                 Write-Host "URL: http://103.61.225.80/WebOfficeCoreAPI_Dev/swagger"
+
