@@ -1,0 +1,169 @@
+﻿trigger:
+  branches:
+    include:
+    - Development
+    - Qa
+    - Master
+
+pool:
+  name: MyWindowsAgent
+
+variables:
+- group: WebOfficeCore-Dev-Secrets
+- name: buildConfiguration
+  value: 'Release'
+- name: project
+  value: 'LHS_WEB_API.csproj'
+- name: solution
+  value: 'LHS_WEB_API.sln'
+
+stages:
+- stage: Build
+  displayName: 'Build WebOffice CORE API'
+  jobs:
+  - job: BuildJob
+    displayName: 'Build and Publish'
+    steps:
+
+    - task: PowerShell@2
+      displayName: 'Show Build Info'
+      inputs:
+        targetType: 'inline'
+        script: |
+          Write-Host "Branch:   $(Build.SourceBranchName)"
+          Write-Host "Build No: $(Build.BuildNumber)"
+          Write-Host "Agent:    $(Agent.Name)"
+
+    - task: UseDotNet@2
+      displayName: 'Install .NET 8'
+      inputs:
+        packageType: 'sdk'
+        version: '8.x'
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Restore NuGet Packages'
+      inputs:
+        command: 'restore'
+        projects: '$(project)'
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Build Project'
+      inputs:
+        command: 'build'
+        projects: '$(project)'
+        arguments: '--configuration $(buildConfiguration) --no-restore'
+
+    - task: DotNetCoreCLI@2
+      displayName: 'Publish Project'
+      inputs:
+        command: 'publish'
+        projects: '$(project)'
+        arguments: '--configuration $(buildConfiguration) --output $(Build.ArtifactStagingDirectory)\publish --no-restore'
+        zipAfterPublish: false
+        modifyOutputPath: false
+
+    - task: PowerShell@2
+      displayName: 'Verify Build Output'
+      inputs:
+        targetType: 'inline'
+        script: |
+          $path = "$(Build.ArtifactStagingDirectory)\publish"
+          if (Test-Path $path) {
+              $count = (Get-ChildItem $path -Recurse | Measure-Object).Count
+              Write-Host "Build output found: $count files"
+          } else {
+              Write-Error "Build output not found!"
+              exit 1
+          }
+
+    - task: PublishBuildArtifacts@1
+      displayName: 'Save Build Artifact'
+      inputs:
+        PathtoPublish: '$(Build.ArtifactStagingDirectory)\publish'
+        ArtifactName:  'weboffice-api-drop'
+
+- stage: Test
+  displayName: 'Run Tests'
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+  - job: TestJob
+    displayName: 'Skip Tests - No test project yet'
+    steps:
+    - task: PowerShell@2
+      displayName: 'Tests Skipped'
+      inputs:
+        targetType: 'inline'
+        script: |
+          Write-Host "No test projects yet - skipping"
+          Write-Host "Add test project later"
+
+- stage: Deploy
+  displayName: 'Deploy to Dev'
+  dependsOn: Test
+  condition: succeeded()
+  jobs:
+  - deployment: DeployDev
+    displayName: 'Deploy WebOffice CORE API'
+    environment: 'WebOfficeCore-Dev'
+    strategy:
+      runOnce:
+        deploy:
+          steps:
+
+          - task: PowerShell@2
+            displayName: 'Inject Secrets into appsettings.json'
+            inputs:
+              targetType: 'inline'
+              script: |
+                $appSettingsPath = "$(Pipeline.Workspace)\weboffice-api-drop\appsettings.json"
+                if (Test-Path $appSettingsPath) {
+                    $content = Get-Content $appSettingsPath -Raw | ConvertFrom-Json
+                    $content.ConnectionStrings.DefaultConnection = "$(DB_CONNECTION_STRING)"
+                    $content | ConvertTo-Json -Depth 10 | Set-Content $appSettingsPath
+                    Write-Host "Secrets injected into appsettings.json!"
+                } else {
+                    Write-Error "appsettings.json not found!"
+                    exit 1
+                }
+
+          - task: PowerShell@2
+            displayName: 'Stop IIS App Pool'
+            inputs:
+              targetType: 'inline'
+              script: |
+                Import-Module WebAdministration
+                try {
+                    Stop-WebAppPool -Name "$(APP_POOL_NAME)" -ErrorAction Stop
+                    Start-Sleep -Seconds 3
+                    Write-Host "Stopped: $(APP_POOL_NAME)"
+                } catch {
+                    Write-Host "App pool already stopped - continuing"
+                }
+
+          - task: CopyFiles@2
+            displayName: 'Copy Files to Server'
+            inputs:
+              SourceFolder:      '$(Pipeline.Workspace)\weboffice-api-drop'
+              Contents:          '**'
+              TargetFolder:      '$(DEPLOY_PATH)'
+              OverWrite:         true
+              CleanTargetFolder: false
+
+          - task: PowerShell@2
+            displayName: 'Start IIS App Pool'
+            inputs:
+              targetType: 'inline'
+              script: |
+                Import-Module WebAdministration
+                Start-Sleep -Seconds 2
+                Start-WebAppPool -Name "$(APP_POOL_NAME)"
+                Start-Sleep -Seconds 3
+                $state = (Get-WebAppPoolState -Name "$(APP_POOL_NAME)").Value
+                Write-Host "AppPool state: $state"
+                if ($state -ne "Started") {
+                    Write-Error "App pool failed to start!"
+                    exit 1
+                }
+                Write-Host "DEPLOYED to: $(DEPLOY_PATH)"
+                Write-Host "URL: http://103.61.225.80/WebOfficeCoreAPI_Dev/swagger"
