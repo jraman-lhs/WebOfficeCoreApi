@@ -1,4 +1,4 @@
-trigger:
+﻿trigger:
   branches:
     include:
     - Development
@@ -118,12 +118,12 @@ stages:
               script: |
                 $appSettingsPath = "$(Pipeline.Workspace)\weboffice-api-drop\appsettings.json"
                 if (Test-Path $appSettingsPath) {
-                    $content = Get-Content $appSettingsPath -Raw | ConvertFrom-Json
-                    $content.ConnectionStrings.DefaultConnection = "$(DB_CONNECTION_STRING)"
-                    $content | ConvertTo-Json -Depth 10 | Set-Content $appSettingsPath
+                    $content = Get-Content $appSettingsPath -Raw
+                    $content = $content -replace 'Data Source=103\.61\.225\.80; User id=lhsindia_weboffice; Password=hwisakynf9udzxvpejbm;  Initial Catalog=lhsindia_weboffice; multipleactiveresultsets=True;Encrypt=True;TrustServerCertificate=True;', '$(DB_CONNECTION_STRING)'
+                    $content | Set-Content $appSettingsPath
                     Write-Host "Secrets injected into appsettings.json!"
                 } else {
-                    Write-Error "appsettings.json not found!"
+                    Write-Error "appsettings.json not found at $appSettingsPath"
                     exit 1
                 }
 
@@ -167,4 +167,3 @@ stages:
                 }
                 Write-Host "DEPLOYED to: $(DEPLOY_PATH)"
                 Write-Host "URL: http://103.61.225.80/WebOfficeCoreAPI_Dev/swagger"
-
