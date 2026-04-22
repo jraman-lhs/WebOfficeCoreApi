@@ -1,10 +1,9 @@
-﻿################################################################################
-# This .gitignore file was automatically created by Microsoft(R) Visual Studio.
-################################################################################
-
-/.config
-/appsettings.Development.json
-/.vs
-/bin
-/obj
-/Properties/PublishProfiles
+appsettings.Development.json
+bin/
+obj/
+.vs/
+bin/
+obj/
+LHS_WEB_API.csproj.user
+appsettings.json
+appsettings.Development.json
